@@ -33,7 +33,14 @@ Future<void> launchDelivery(BuildContext context, List<int> areaIds) async {
   final all = {for (final a in await db.areas()) a.id!: a};
   final input = <(Area, List<Stop>)>[
     for (final id in areaIds)
-      if (all[id] != null) (all[id]!, await db.stops(id, onlyActive: true)),
+      if (all[id] != null)
+        (
+          all[id]!,
+          (await db.stops(
+            id,
+            onlyActive: true,
+          )).where((s) => s.households > 0).toList(),
+        ),
   ];
   input.removeWhere((e) => e.$2.isEmpty);
   if (input.isEmpty) return;

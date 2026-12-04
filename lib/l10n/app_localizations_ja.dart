@@ -784,4 +784,96 @@ class L10nJa extends L10n {
   @override
   String get compassCalibrateBody =>
       'コンパスの精度が低下しています。スマホを8の字に数回動かしてください。車や鉄柱、磁石付きケースから離してください。';
+
+  @override
+  String get kindHouse => '戸建て';
+
+  @override
+  String get kindBuilding => '集合住宅';
+
+  @override
+  String get buildingInfo => '建物';
+
+  @override
+  String get buildingName => '建物名（例: メゾン桜）';
+
+  @override
+  String get buildingAddress => '番地';
+
+  @override
+  String get dropMode => '配達方法';
+
+  @override
+  String get dropMailbox => '集合ポスト';
+
+  @override
+  String get dropDoor => '各戸（ドアポスト）';
+
+  @override
+  String get rooms => '部屋';
+
+  @override
+  String roomsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count室',
+      zero: '部屋なし',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get roomNo => '部屋番号';
+
+  @override
+  String get roomName => '居住者名（任意）';
+
+  @override
+  String get addRoom => '追加';
+
+  @override
+  String get addRoomRange => 'まとめて追加';
+
+  @override
+  String get roomFrom => 'から';
+
+  @override
+  String get roomTo => 'まで';
+
+  @override
+  String get roomRangeInvalid => '範囲が正しくありません（例: 101 から 108）。';
+
+  @override
+  String get roomsEmpty => '部屋がまだありません。下に部屋番号を入力して「追加」。';
+
+  @override
+  String get quickAddHint => '次の番号は自動入力。新聞は前の部屋からコピーされます。';
+
+  @override
+  String get editRoom => '部屋を編集';
+
+  @override
+  String roomFallback(int n) {
+    return '部屋 #$n';
+  }
+
+  @override
+  String buildingFallback(int seq) {
+    return '建物 #$seq';
+  }
+
+  @override
+  String get addBuilding => '＋ 集合住宅';
+
+  @override
+  String get nextRoom => '次の部屋';
+
+  @override
+  String roomsLeft(int count) {
+    return '残り$count室';
+  }
+
+  @override
+  String get roomDeleteConfirm => 'この部屋を削除しますか？';
 }

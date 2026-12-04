@@ -6,7 +6,8 @@ import 'paper_presets.dart';
 ///  v1: areas → routes → stops, papers global
 ///  v2: companies → (papers, areas) ; areas → stops ; deliveries (riwayat)
 ///  v3: papers.romaji (cara baca nama koran)
-const schemaVersion = 3;
+///  v4: gedung/apartemen — stops.kind & drop_mode, tabel units & unit_papers
+const schemaVersion = 4;
 
 Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE companies(
@@ -28,6 +29,7 @@ Future<void> createSchema(DatabaseExecutor db) async {
     qty INTEGER NOT NULL, PRIMARY KEY(stop_id, paper_id))''');
   await db.execute('CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
   await _createDeliveries(db);
+  await migrateV3ToV4(db);
 }
 
 Future<void> _createAreasStops(
@@ -136,4 +138,26 @@ Future<void> migrateV2ToV3(DatabaseExecutor db) async {
       whereArgs: [p.name],
     );
   }
+}
+
+/// Migrasi v3 → v4: gedung dengan beberapa kamar dalam satu titik.
+/// Rumah lama otomatis menjadi kind = 'house' (tidak ada yang berubah).
+Future<void> migrateV3ToV4(DatabaseExecutor db) async {
+  await db.execute(
+    "ALTER TABLE stops ADD COLUMN kind TEXT NOT NULL DEFAULT 'house'",
+  );
+  await db.execute(
+    "ALTER TABLE stops ADD COLUMN drop_mode TEXT NOT NULL DEFAULT 'mailbox'",
+  );
+  await db.execute('''CREATE TABLE units(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stop_id INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL, room TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '',
+    active INTEGER NOT NULL DEFAULT 1)''');
+  await db.execute('''CREATE TABLE unit_papers(
+    unit_id INTEGER NOT NULL REFERENCES units(id) ON DELETE CASCADE,
+    paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    qty INTEGER NOT NULL, PRIMARY KEY(unit_id, paper_id))''');
+  await db.execute('CREATE INDEX units_stop ON units(stop_id)');
 }

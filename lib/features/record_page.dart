@@ -106,7 +106,7 @@ class _RecordPageState extends State<RecordPage> {
     if (mounted) toast(context, msg);
   }
 
-  Future<void> _addHouse() async {
+  Future<void> _addHouse({bool building = false}) async {
     final pos = _me;
     if (pos == null) {
       toast(context, L10n.of(context).waitingGps);
@@ -129,6 +129,7 @@ class _RecordPageState extends State<RecordPage> {
           newPos: pos,
           suggestedSide: side,
           openCamera: true,
+          building: building,
         ),
       ),
     );
@@ -250,28 +251,50 @@ class _RecordPageState extends State<RecordPage> {
                         Row(
                           children: [
                             Expanded(
-                              flex: 2,
                               child: FilledButton.icon(
                                 style: FilledButton.styleFrom(
                                   minimumSize: const Size(0, 60),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
                                 ),
                                 onPressed: _me == null ? null : _addHouse,
-                                icon: const Icon(Icons.add_home, size: 28),
+                                icon: const Icon(Icons.add_home, size: 26),
                                 label: Text(
                                   l.addHouse,
-                                  style: const TextStyle(fontSize: 20),
+                                  style: const TextStyle(fontSize: 18),
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             Expanded(
-                              child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
+                              child: FilledButton.tonalIcon(
+                                style: FilledButton.styleFrom(
                                   minimumSize: const Size(0, 60),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
                                 ),
-                                onPressed: _finish,
-                                child: Text(l.finish),
+                                onPressed: _me == null
+                                    ? null
+                                    : () => _addHouse(building: true),
+                                icon: const Icon(Icons.apartment, size: 26),
+                                label: FittedBox(
+                                  child: Text(
+                                    l.addBuilding,
+                                    style: const TextStyle(fontSize: 18),
+                                  ),
+                                ),
                               ),
+                            ),
+                            const SizedBox(width: 8),
+                            IconButton.outlined(
+                              tooltip: l.finish,
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size(60, 60),
+                              ),
+                              onPressed: _finish,
+                              icon: const Icon(Icons.check),
                             ),
                           ],
                         ),

@@ -800,4 +800,98 @@ class L10nId extends L10n {
   @override
   String get compassCalibrateBody =>
       'Kompas HP sedang kurang akurat. Gerakkan HP membentuk angka 8 beberapa kali, dan jauhkan dari mobil, tiang besi, atau casing bermagnet.';
+
+  @override
+  String get kindHouse => 'Rumah';
+
+  @override
+  String get kindBuilding => 'Gedung / Apt.';
+
+  @override
+  String get buildingInfo => 'Gedung';
+
+  @override
+  String get buildingName => 'Nama gedung (mis. メゾン桜)';
+
+  @override
+  String get buildingAddress => 'Alamat / nomor (番地)';
+
+  @override
+  String get dropMode => 'Cara antar';
+
+  @override
+  String get dropMailbox => 'Kotak surat lobi';
+
+  @override
+  String get dropDoor => 'Ke pintu kamar';
+
+  @override
+  String get rooms => 'Kamar';
+
+  @override
+  String roomsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kamar',
+      zero: 'Belum ada kamar',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get roomNo => 'No. kamar';
+
+  @override
+  String get roomName => 'Nama penghuni (opsional)';
+
+  @override
+  String get addRoom => 'Tambah';
+
+  @override
+  String get addRoomRange => 'Tambah rentang';
+
+  @override
+  String get roomFrom => 'Dari';
+
+  @override
+  String get roomTo => 'Sampai';
+
+  @override
+  String get roomRangeInvalid => 'Rentang tidak valid (mis. 101 sampai 108).';
+
+  @override
+  String get roomsEmpty =>
+      'Belum ada kamar. Ketik nomor kamar di bawah lalu tekan Tambah.';
+
+  @override
+  String get quickAddHint =>
+      'Nomor berikutnya terisi otomatis; koran disalin dari kamar sebelumnya.';
+
+  @override
+  String get editRoom => 'Ubah kamar';
+
+  @override
+  String roomFallback(int n) {
+    return 'Kamar #$n';
+  }
+
+  @override
+  String buildingFallback(int seq) {
+    return 'Gedung #$seq';
+  }
+
+  @override
+  String get addBuilding => '+ Gedung';
+
+  @override
+  String get nextRoom => 'Kamar berikutnya';
+
+  @override
+  String roomsLeft(int count) {
+    return '$count kamar lagi';
+  }
+
+  @override
+  String get roomDeleteConfirm => 'Hapus kamar ini?';
 }

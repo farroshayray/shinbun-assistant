@@ -54,6 +54,11 @@ class _DeliverPageState extends State<DeliverPage> {
   bool _recorded = false;
   List<NewspaperType> _types = [];
   final Set<int> _done = {};
+
+  /// Gedung mode ke pintu: indeks kamar aktif yang sudah diantar / dilewati.
+  final Map<int, Set<int>> _unitsDone = {};
+  final Map<int, Set<int>> _unitsSkipped = {};
+  late final int _totalHouseholds = householdsOf(_stops);
   int _idx = 0;
   bool _atStart = false; // sudah sampai/lewati titik start
   bool _arrived = false;
@@ -115,7 +120,7 @@ class _DeliverPageState extends State<DeliverPage> {
 
   /// Simpan ke Riwayat (sekali), bila ada rumah yang sudah diantar.
   Future<void> _saveRecord() async {
-    if (_recorded || _done.isEmpty) return;
+    if (_recorded || _doneCount == 0) return;
     _recorded = true;
     final segs = widget.plan.segments;
     await db.saveDelivery(
@@ -124,8 +129,8 @@ class _DeliverPageState extends State<DeliverPage> {
         finishedAt: DateTime.now(),
         areaIds: [for (final s in segs) s.area.id!],
         areaNames: [for (final s in segs) s.area.name],
-        done: _done.length,
-        skipped: _stops.length - _done.length,
+        done: _doneCount,
+        skipped: _totalHouseholds - _doneCount,
         distanceM: _walked,
       ),
     );
@@ -153,7 +158,11 @@ class _DeliverPageState extends State<DeliverPage> {
       if (!_arrived && d <= arriveRadius) {
         _arrived = true;
         _buzz();
-      } else if (_arrived && _autoAdvance && d >= leaveRadius) {
+      } else if (_arrived &&
+          _autoAdvance &&
+          d >= leaveRadius &&
+          !_isDoor(_current!)) {
+        // Gedung mode ke pintu tidak ditutup otomatis: kamar dicentang manual.
         _markDone();
       }
     }
@@ -167,14 +176,64 @@ class _DeliverPageState extends State<DeliverPage> {
     } catch (_) {}
   }
 
+  bool _isDoor(Stop s) => s.isBuilding && s.dropMode == DropMode.door;
+
+  /// Kamar berikutnya (indeks di activeUnits) di gedung mode ke pintu.
+  int? _nextUnit(Stop s) {
+    final done = _unitsDone[s.id] ?? const {};
+    final skipped = _unitsSkipped[s.id] ?? const {};
+    final n = s.activeUnits.length;
+    for (var i = 0; i < n; i++) {
+      if (!done.contains(i) && !skipped.contains(i)) return i;
+    }
+    return null;
+  }
+
+  /// Jumlah rumah tangga yang sudah diantar (kamar dihitung satu per satu).
+  int get _doneCount {
+    var n = 0;
+    for (final s in _stops) {
+      if (_isDoor(s)) {
+        n += _unitsDone[s.id]?.length ?? 0;
+      } else if (_done.contains(s.id)) {
+        n += s.households;
+      }
+    }
+    return n;
+  }
+
   void _markDone() {
     final s = _current;
     if (s == null) return;
     setState(() {
-      _done.add(s.id!);
+      if (_isDoor(s)) {
+        final u = _nextUnit(s);
+        if (u != null) (_unitsDone[s.id!] ??= {}).add(u);
+        if (_nextUnit(s) != null) return; // masih ada kamar
+        if ((_unitsDone[s.id] ?? const {}).length == s.activeUnits.length) {
+          _done.add(s.id!);
+        }
+      } else {
+        _done.add(s.id!);
+      }
       _goNext();
     });
   }
+
+  /// Ketuk kamar di kartu (mode ke pintu): centang / batalkan.
+  void _toggleUnit(Stop s, int i) => setState(() {
+    final done = _unitsDone[s.id!] ??= {};
+    if (!done.remove(i)) {
+      done.add(i);
+      _unitsSkipped[s.id]?.remove(i);
+    }
+    if (done.length == s.activeUnits.length) {
+      _done.add(s.id!);
+      _goNext();
+    } else {
+      _done.remove(s.id);
+    }
+  });
 
   void _goNext() {
     _arrived = false;
@@ -186,12 +245,23 @@ class _DeliverPageState extends State<DeliverPage> {
     if (_idx >= _stops.length) _finishedDialog();
   }
 
-  void _skip() => setState(_goNext);
+  void _skip() => setState(() {
+    final s = _current;
+    if (s != null && _isDoor(s)) {
+      final u = _nextUnit(s);
+      if (u != null) (_unitsSkipped[s.id!] ??= {}).add(u);
+      if (_nextUnit(s) != null) return; // lewati satu kamar saja
+    }
+    _goNext();
+  });
 
   void _prev() => setState(() {
     _arrived = false;
     if (_idx > 0) _idx--;
-    _done.remove(_stops[_idx].id);
+    final s = _stops[_idx];
+    _done.remove(s.id);
+    _unitsDone.remove(s.id);
+    _unitsSkipped.remove(s.id);
   });
 
   void _jumpTo(int i) => setState(() {
@@ -199,13 +269,15 @@ class _DeliverPageState extends State<DeliverPage> {
     _arrived = false;
     _idx = i;
     _done.remove(_stops[i].id);
+    _unitsSkipped.remove(_stops[i].id); // kamar yang dilewati dicoba lagi
   });
 
   Future<void> _finishedDialog() async {
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
     final l = L10n.of(context);
-    final skipped = _stops.length - _done.length;
+    final done = _doneCount;
+    final skipped = _totalHouseholds - done;
     await showDialog(
       context: context,
       builder: (c) => AlertDialog(
@@ -213,7 +285,7 @@ class _DeliverPageState extends State<DeliverPage> {
         title: Text(l.finishedTitle),
         content: Text(
           [
-            l.deliveredCount(_done.length),
+            l.deliveredCount(done),
             if (skipped > 0) l.skippedCount(skipped),
           ].join(' · '),
         ),
@@ -283,7 +355,7 @@ class _DeliverPageState extends State<DeliverPage> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final cs = Theme.of(context).colorScheme;
-    final total = _stops.length;
+    final total = _totalHouseholds;
     final segs = widget.plan.segments;
     return PopScope(
       onPopInvokedWithResult: (didPop, _) {
@@ -311,13 +383,13 @@ class _DeliverPageState extends State<DeliverPage> {
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
                               minHeight: 8,
-                              value: _done.length / total,
+                              value: _doneCount / total,
                             ),
                           ),
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          '${_done.length}/$total',
+                          '$_doneCount/$total',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ],
@@ -424,6 +496,102 @@ class _DeliverPageState extends State<DeliverPage> {
                 ],
               ),
       ),
+    );
+  }
+
+  /// Daftar kamar di kartu antar.
+  ///  - Kotak surat: total koran + semua kamar (nomor besar + koran).
+  ///  - Ke pintu: kamar berikutnya disorot, sisanya bisa dicentang manual.
+  Widget _unitsPanel(Stop s) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final units = s.activeUnits;
+    final door = _isDoor(s);
+    final next = door ? _nextUnit(s) : null;
+    final done = _unitsDone[s.id] ?? const {};
+    final skipped = _unitsSkipped[s.id] ?? const {};
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (door && next != null)
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: cs.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      l.nextRoom,
+                      style: TextStyle(
+                        color: cs.onPrimaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      l.roomsLeft(units.length - done.length),
+                      style: TextStyle(color: cs.onPrimaryContainer),
+                    ),
+                  ],
+                ),
+                Text(
+                  unitTitle(l, units[next], next),
+                  style: TextStyle(
+                    color: cs.onPrimaryContainer,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                PaperChips(
+                  papers: units[next].papers,
+                  types: _types,
+                  big: true,
+                ),
+                if (units[next].note.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      units[next].note,
+                      style: TextStyle(color: cs.onPrimaryContainer),
+                    ),
+                  ),
+              ],
+            ),
+          )
+        else if (!door)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PaperChips(papers: s.papers, types: _types, big: true),
+          ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 150),
+          child: SingleChildScrollView(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (var i = 0; i < units.length; i++)
+                  _UnitChip(
+                    unit: units[i],
+                    title: unitTitle(l, units[i], i),
+                    types: _types,
+                    done: done.contains(i),
+                    skipped: skipped.contains(i),
+                    current: i == next,
+                    onTap: door ? () => _toggleUnit(s, i) : null,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -656,7 +824,7 @@ class _DeliverPageState extends State<DeliverPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            s.houseNo.isEmpty ? '' : s.houseNo,
+                            s.isBuilding ? s.namePlate : s.houseNo,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 26,
@@ -666,16 +834,20 @@ class _DeliverPageState extends State<DeliverPage> {
                         ),
                       ],
                     ),
-                    if (s.namePlate.isNotEmpty)
+                    if ((s.isBuilding ? s.houseNo : s.namePlate).isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
                         child: Text(
-                          s.namePlate,
+                          s.isBuilding ? s.houseNo : s.namePlate,
                           style: tt.titleMedium?.copyWith(
                             color: cs.onSurfaceVariant,
                           ),
                         ),
                       ),
+                    if (s.isBuilding) ...[
+                      const SizedBox(height: 6),
+                      _BuildingModeChip(stop: s),
+                    ],
                     const SizedBox(height: 8),
                     SideBadge(s.side, big: true),
                     const SizedBox(height: 6),
@@ -698,7 +870,10 @@ class _DeliverPageState extends State<DeliverPage> {
             ],
           ),
           const SizedBox(height: 12),
-          PaperChips(papers: s.papers, types: _types, big: true),
+          if (s.isBuilding)
+            _unitsPanel(s)
+          else
+            PaperChips(papers: s.papers, types: _types, big: true),
           if (s.note.isNotEmpty)
             Container(
               margin: const EdgeInsets.only(top: 8),
@@ -733,12 +908,145 @@ class _DeliverPageState extends State<DeliverPage> {
                   style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
                   onPressed: _markDone,
                   icon: const Icon(Icons.check_rounded, size: 28),
-                  label: Text(l.done, style: const TextStyle(fontSize: 20)),
+                  label: FittedBox(
+                    child: Text(
+                      _isDoor(s) && _nextUnit(s) != null
+                          ? '${l.done} · ${unitTitle(l, s.activeUnits[_nextUnit(s)!], _nextUnit(s)!)}'
+                          : l.done,
+                      style: const TextStyle(fontSize: 20),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Label cara antar gedung + jumlah kamar.
+class _BuildingModeChip extends StatelessWidget {
+  const _BuildingModeChip({required this.stop});
+  final Stop stop;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final door = stop.dropMode == DropMode.door;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: cs.tertiaryContainer,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            door
+                ? Icons.door_front_door_outlined
+                : Icons.markunread_mailbox_outlined,
+            size: 16,
+            color: cs.onTertiaryContainer,
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              '${door ? l.dropDoor : l.dropMailbox} · '
+              '${l.roomsCount(stop.activeUnits.length)}',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: cs.onTertiaryContainer,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu kamar di kartu antar: nomor besar + koran kecil.
+class _UnitChip extends StatelessWidget {
+  const _UnitChip({
+    required this.unit,
+    required this.title,
+    required this.types,
+    required this.done,
+    required this.skipped,
+    required this.current,
+    this.onTap,
+  });
+
+  final Unit unit;
+  final String title;
+  final List<NewspaperType> types;
+  final bool done, skipped, current;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final bg = done
+        ? cs.surfaceContainerHighest
+        : current
+        ? cs.primary
+        : cs.surfaceContainerHigh;
+    final fg = current && !done ? cs.onPrimary : cs.onSurface;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (done)
+                Icon(Icons.check_circle, size: 16, color: cs.primary)
+              else if (skipped)
+                Icon(Icons.skip_next, size: 16, color: cs.error),
+              if (done || skipped) const SizedBox(width: 3),
+              Text(
+                title,
+                style: TextStyle(
+                  color: fg,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+              const SizedBox(width: 6),
+              for (final t in types)
+                if ((unit.papers[t.id] ?? 0) > 0)
+                  Container(
+                    margin: const EdgeInsets.only(left: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    decoration: BoxDecoration(
+                      color: Color(t.color),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      unit.papers[t.id]! > 1
+                          ? '${t.name}×${unit.papers[t.id]}'
+                          : t.name,
+                      style: TextStyle(
+                        color: onColor(Color(t.color)),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }

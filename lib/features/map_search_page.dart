@@ -76,9 +76,26 @@ class _MapSearchPageState extends State<MapSearchPage> {
               s.houseNo.toLowerCase().contains(q) ||
               s.namePlate.toLowerCase().contains(q) ||
               s.note.toLowerCase().contains(q) ||
+              s.units.any(
+                (u) =>
+                    u.room.toLowerCase().contains(q) ||
+                    u.name.toLowerCase().contains(q),
+              ) ||
               (_areas[s.areaId]?.name.toLowerCase().contains(q) ?? false),
         )
         .toList();
+  }
+
+  /// Nomor/nama kamar di gedung [s] yang cocok dengan kata pencarian.
+  List<String> _matchedRooms(Stop s) {
+    final q = _query.text.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    return [
+      for (final u in s.units)
+        if (u.room.toLowerCase().contains(q) ||
+            u.name.toLowerCase().contains(q))
+          u.titleOr('?'),
+    ];
   }
 
   Color _colorOf(Stop s) {
@@ -247,6 +264,31 @@ class _MapSearchPageState extends State<MapSearchPage> {
               ),
             ],
           ),
+          // Gedung: tampilkan kamar yang cocok dengan pencarian.
+          if (s.isBuilding && _matchedRooms(s).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.meeting_room_outlined,
+                    size: 15,
+                    color: cs.tertiary,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      _matchedRooms(s).join(', '),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: cs.tertiary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           if (s.papers.isNotEmpty) ...[
             const SizedBox(height: 4),
             PaperChips(papers: s.papers, types: _types),

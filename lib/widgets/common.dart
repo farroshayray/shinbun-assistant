@@ -12,7 +12,12 @@ import '../services/location_service.dart';
 Color onColor(Color bg) =>
     bg.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
 
-String stopTitle(L10n l, Stop s) => s.titleOr(l.houseFallback(s.seq));
+String stopTitle(L10n l, Stop s) => s.titleOr(
+  s.isBuilding ? l.buildingFallback(s.seq) : l.houseFallback(s.seq),
+);
+
+String unitTitle(L10n l, Unit u, int index) =>
+    u.titleOr(l.roomFallback(index + 1));
 
 String locationIssueText(L10n l, LocationIssue issue) => switch (issue) {
   LocationIssue.serviceOff => l.errLocationOff,

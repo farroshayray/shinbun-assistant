@@ -54,6 +54,7 @@ class AppDb {
           );
         }
         if (from < 3) await migrateV2ToV3(db);
+        if (from < 4) await migrateV3ToV4(db);
       },
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
@@ -214,12 +215,14 @@ class AppDb {
     for (final r in photoRows) {
       (photos[r['stop_id'] as int] ??= []).add(StopPhoto.fromMap(r));
     }
+    final units = await _unitsOf(ids, inList);
     return [
       for (final m in rows)
         Stop.fromMap(
           m,
           papers: papers[m['id']] ?? const {},
           photos: photos[m['id']] ?? const [],
+          units: units[m['id']] ?? const [],
         ),
     ];
   }
@@ -234,6 +237,38 @@ class AppDb {
 
   /// Simpan rumah beserta koran & foto. Foto yang dihapus dari daftar
   /// juga dihapus file-nya.
+  /// Kamar (beserta korannya) untuk titik-titik [stopIds].
+  Future<Map<int, List<Unit>>> _unitsOf(
+    List<int> stopIds,
+    String inList,
+  ) async {
+    final rows = await db.query(
+      'units',
+      where: 'stop_id IN ($inList)',
+      whereArgs: stopIds,
+      orderBy: 'stop_id, seq, id',
+    );
+    if (rows.isEmpty) return const {};
+    final unitIds = rows.map((r) => r['id'] as int).toList();
+    final paperRows = await db.query(
+      'unit_papers',
+      where: 'unit_id IN (${List.filled(unitIds.length, '?').join(',')})',
+      whereArgs: unitIds,
+    );
+    final papers = <int, Map<int, int>>{};
+    for (final r in paperRows) {
+      (papers[r['unit_id'] as int] ??= {})[r['paper_id'] as int] =
+          r['qty'] as int;
+    }
+    final out = <int, List<Unit>>{};
+    for (final r in rows) {
+      (out[r['stop_id'] as int] ??= []).add(
+        Unit.fromMap(r, papers: papers[r['id']] ?? const {}),
+      );
+    }
+    return out;
+  }
+
   Future<int> saveStop(Stop s) async {
     final id = await db.transaction((txn) async {
       int id;
@@ -244,7 +279,41 @@ class AppDb {
         await txn.update('stops', s.toMap(), where: 'id=?', whereArgs: [id]);
       }
       await txn.delete('stop_papers', where: 'stop_id=?', whereArgs: [id]);
-      for (final e in s.papers.entries) {
+      // Kamar: ganti seluruhnya (id kamar lama dipertahankan).
+      final oldUnits = await txn.query(
+        'units',
+        columns: ['id'],
+        where: 'stop_id=?',
+        whereArgs: [id],
+      );
+      for (final u in oldUnits) {
+        await txn.delete(
+          'unit_papers',
+          where: 'unit_id=?',
+          whereArgs: [u['id']],
+        );
+      }
+      await txn.delete('units', where: 'stop_id=?', whereArgs: [id]);
+      if (s.isBuilding) {
+        for (var i = 0; i < s.units.length; i++) {
+          final u = s.units[i];
+          final m = u.copyWith(seq: i + 1).toMap(id);
+          if (u.id == null) m.remove('id');
+          final uid = await txn.insert('units', m);
+          for (final e in u.papers.entries) {
+            if (e.value > 0) {
+              await txn.insert('unit_papers', {
+                'unit_id': uid,
+                'paper_id': e.key,
+                'qty': e.value,
+              });
+            }
+          }
+        }
+      }
+      // Koran gedung = jumlah kamar (dihitung saat dimuat), jadi tidak
+      // disimpan di stop_papers.
+      for (final e in (s.isBuilding ? const <int, int>{} : s.papers).entries) {
         if (e.value > 0) {
           await txn.insert('stop_papers', {
             'stop_id': id,

@@ -81,7 +81,7 @@ class _AreaPageState extends State<AreaPage> {
     if (r == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
-    final active = _stops.where((s) => s.active).length;
+    final active = householdsOf(_stops);
     return Scaffold(
       appBar: AppBar(
         title: Text(r.name),
@@ -308,6 +308,36 @@ class _AreaPageState extends State<AreaPage> {
                             SideBadge(s.side),
                           ],
                         ),
+                        if (s.isBuilding)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.apartment,
+                                  size: 15,
+                                  color: cs.tertiary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  l.roomsCount(s.activeUnits.length),
+                                  style: TextStyle(
+                                    color: cs.tertiary,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Icon(
+                                  s.dropMode == DropMode.door
+                                      ? Icons.door_front_door_outlined
+                                      : Icons.markunread_mailbox_outlined,
+                                  size: 15,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
                         const SizedBox(height: 6),
                         PaperChips(papers: s.papers, types: _types),
                       ],

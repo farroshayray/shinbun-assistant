@@ -53,7 +53,7 @@ class _CompaniesPageState extends State<CompaniesPage> {
         _CompanyInfo(
           c,
           areas.where((a) => a.companyId == c.id).length,
-          stops.where((s) => s.active && areaCompany[s.areaId] == c.id).length,
+          householdsOf(stops.where((s) => areaCompany[s.areaId] == c.id)),
         ),
     ];
     if (!mounted) return;

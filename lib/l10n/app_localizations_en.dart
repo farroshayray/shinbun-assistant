@@ -844,4 +844,105 @@ class L10nEn extends L10n {
   @override
   String get compassCalibrateBody =>
       'The phone\'s compass is inaccurate. Move the phone in a figure-8 a few times, and keep it away from cars, metal poles and magnetic cases.';
+
+  @override
+  String get kindHouse => 'House';
+
+  @override
+  String get kindBuilding => 'Apartment';
+
+  @override
+  String get buildingInfo => 'Building';
+
+  @override
+  String get buildingName => 'Building name (e.g. メゾン桜)';
+
+  @override
+  String get buildingAddress => 'Address / number (番地)';
+
+  @override
+  String get dropMode => 'How to deliver';
+
+  @override
+  String get dropMailbox => 'Lobby mailboxes';
+
+  @override
+  String get dropDoor => 'To each door';
+
+  @override
+  String get rooms => 'Rooms';
+
+  @override
+  String roomsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooms',
+      one: '1 room',
+      zero: 'No rooms',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get roomNo => 'Room no.';
+
+  @override
+  String get roomName => 'Resident name (optional)';
+
+  @override
+  String get addRoom => 'Add';
+
+  @override
+  String get addRoomRange => 'Add range';
+
+  @override
+  String get roomFrom => 'From';
+
+  @override
+  String get roomTo => 'To';
+
+  @override
+  String get roomRangeInvalid => 'Invalid range (e.g. 101 to 108).';
+
+  @override
+  String get roomsEmpty =>
+      'No rooms yet. Type a room number below and tap Add.';
+
+  @override
+  String get quickAddHint =>
+      'The next number fills in automatically; newspapers are copied from the previous room.';
+
+  @override
+  String get editRoom => 'Edit room';
+
+  @override
+  String roomFallback(int n) {
+    return 'Room #$n';
+  }
+
+  @override
+  String buildingFallback(int seq) {
+    return 'Building #$seq';
+  }
+
+  @override
+  String get addBuilding => '+ Apartment';
+
+  @override
+  String get nextRoom => 'Next room';
+
+  @override
+  String roomsLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rooms left',
+      one: '1 room left',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get roomDeleteConfirm => 'Delete this room?';
 }

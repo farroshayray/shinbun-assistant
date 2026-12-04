@@ -174,6 +174,9 @@ class _RouteMapState extends State<RouteMap> {
                             color: widget.markerColor?.call(i),
                             highlighted: i == widget.highlightIndex,
                             done: widget.doneIds.contains(widget.stops[i].id),
+                            rooms: widget.stops[i].isBuilding
+                                ? widget.stops[i].activeUnits.length
+                                : 0,
                           ),
                         ),
                       ),
@@ -276,11 +279,15 @@ class _StopMarker extends StatelessWidget {
     required this.highlighted,
     required this.done,
     this.color,
+    this.rooms = 0,
   });
   final String label;
   final bool highlighted;
   final bool done;
   final Color? color;
+
+  /// > 0 = gedung: kotak bersudut + jumlah kamar.
+  final int rooms;
 
   @override
   Widget build(BuildContext context) {
@@ -289,22 +296,62 @@ class _StopMarker extends StatelessWidget {
         : highlighted
         ? Colors.red.shade700
         : (color ?? const Color(0xFF1F4E79));
-    return Container(
+    final body = Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: fill,
-        shape: BoxShape.circle,
+        shape: rooms > 0 ? BoxShape.rectangle : BoxShape.circle,
+        borderRadius: rooms > 0 ? BorderRadius.circular(7) : null,
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black26)],
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: highlighted ? 16 : 12,
+      child: FittedBox(
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+              fontSize: highlighted ? 16 : 12,
+            ),
+          ),
         ),
       ),
+    );
+    if (rooms == 0) return body;
+    // Gedung: lencana kecil berisi jumlah kamar di pojok kanan atas.
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: body),
+        Positioned(
+          right: -8,
+          top: -8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: fill, width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.apartment, size: 10, color: fill),
+                Text(
+                  '$rooms',
+                  style: TextStyle(
+                    color: fill,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

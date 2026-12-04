@@ -170,10 +170,7 @@ class _CompanyPageState extends State<CompanyPage> {
         .withLightness((hsl.lightness * 0.7).clamp(0.12, 0.35))
         .toColor();
     final fg = onColor(dark);
-    final houses = _areas.fold<int>(
-      0,
-      (n, a) => n + a.$2.where((s) => s.active).length,
-    );
+    final houses = _areas.fold<int>(0, (n, a) => n + householdsOf(a.$2));
     final copies = cargoOf(
       _areas.expand((a) => a.$2),
     ).values.fold<int>(0, (n, v) => n + v);
@@ -346,7 +343,7 @@ class _CompanyPageState extends State<CompanyPage> {
   Widget _areaCard(Company c, Area area, List<Stop> stops) {
     final l = L10n.of(context);
     final cs = Theme.of(context).colorScheme;
-    final active = stops.where((s) => s.active).length;
+    final active = householdsOf(stops);
     final cargo = cargoOf(stops);
     final copies = cargo.values.fold<int>(0, (n, v) => n + v);
     final accent = Color(c.color);

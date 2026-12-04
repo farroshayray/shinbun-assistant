@@ -173,18 +173,101 @@ class StopPhoto {
   );
 }
 
+/// Cara antar di gedung: kotak surat lobi (集合ポスト) atau ke pintu kamar.
+enum DropMode { mailbox, door }
+
+/// Satu kamar di dalam gedung/apartemen.
+class Unit {
+  final int? id;
+  final int seq;
+  final String room; // nomor kamar, mis. 203
+  final String name; // nama penghuni (opsional)
+  final String note;
+  final bool active;
+
+  /// newspaperTypeId -> jumlah
+  final Map<int, int> papers;
+
+  Unit({
+    this.id,
+    this.seq = 0,
+    this.room = '',
+    this.name = '',
+    this.note = '',
+    this.active = true,
+    this.papers = const {},
+  });
+
+  Unit copyWith({
+    int? seq,
+    String? room,
+    String? name,
+    String? note,
+    bool? active,
+    Map<int, int>? papers,
+  }) => Unit(
+    id: id,
+    seq: seq ?? this.seq,
+    room: room ?? this.room,
+    name: name ?? this.name,
+    note: note ?? this.note,
+    active: active ?? this.active,
+    papers: papers ?? this.papers,
+  );
+
+  /// Judul kamar: "203 · Tanaka", atau [fallback].
+  String titleOr(String fallback) {
+    final parts = [room, name].where((s) => s.trim().isNotEmpty);
+    return parts.isEmpty ? fallback : parts.join(' · ');
+  }
+
+  Map<String, Object?> toMap(int stopId) => {
+    'id': id,
+    'stop_id': stopId,
+    'seq': seq,
+    'room': room,
+    'name': name,
+    'note': note,
+    'active': active ? 1 : 0,
+  };
+
+  factory Unit.fromMap(
+    Map<String, Object?> m, {
+    Map<int, int> papers = const {},
+  }) => Unit(
+    id: m['id'] as int,
+    seq: m['seq'] as int,
+    room: (m['room'] as String?) ?? '',
+    name: (m['name'] as String?) ?? '',
+    note: (m['note'] as String?) ?? '',
+    active: (m['active'] as int? ?? 1) == 1,
+    papers: papers,
+  );
+}
+
+/// Satu titik di rute: rumah biasa, atau gedung berisi beberapa kamar.
 class Stop {
   final int? id;
   final int areaId;
   final int seq;
   final LatLng pos;
+
+  /// Rumah: nomor rumah. Gedung: alamat/番地.
   final String houseNo;
+
+  /// Rumah: nama di papan (表札). Gedung: nama gedung.
   final String namePlate;
   final Side? side;
   final String note;
   final bool active;
 
-  /// newspaperTypeId -> jumlah
+  /// true = gedung/apartemen dengan [units].
+  final bool isBuilding;
+  final DropMode dropMode;
+  final List<Unit> units;
+
+  /// newspaperTypeId -> jumlah. Untuk gedung: total semua kamar aktif
+  /// (diisi saat dimuat), sehingga muatan & ringkasan tetap benar.
   final Map<int, int> papers;
   final List<StopPhoto> photos;
 
@@ -198,9 +281,19 @@ class Stop {
     this.side,
     this.note = '',
     this.active = true,
-    this.papers = const {},
+    this.isBuilding = false,
+    this.dropMode = DropMode.mailbox,
+    this.units = const [],
+    Map<int, int>? papers,
     this.photos = const [],
-  });
+  }) : papers = papers ?? (isBuilding ? unitsCargo(units) : const {});
+
+  /// Kamar aktif (berlangganan).
+  List<Unit> get activeUnits => units.where((u) => u.active).toList();
+
+  /// Jumlah rumah tangga yang diantar: kamar aktif untuk gedung, 1 untuk
+  /// rumah aktif.
+  int get households => !active ? 0 : (isBuilding ? activeUnits.length : 1);
 
   /// Salinan dengan sisi lain (dipakai saat wilayah dijalani mundur).
   Stop withSide(Side? s) => Stop(
@@ -213,13 +306,18 @@ class Stop {
     side: s,
     note: note,
     active: active,
+    isBuilding: isBuilding,
+    dropMode: dropMode,
+    units: units,
     papers: papers,
     photos: photos,
   );
 
-  /// Judul rumah: nomor · nama papan, atau [fallback] bila keduanya kosong.
+  /// Judul: nomor · nama papan (gedung: nama gedung · alamat), atau
+  /// [fallback] bila kosong.
   String titleOr(String fallback) {
-    final parts = [houseNo, namePlate].where((s) => s.trim().isNotEmpty);
+    final parts = (isBuilding ? [namePlate, houseNo] : [houseNo, namePlate])
+        .where((s) => s.trim().isNotEmpty);
     return parts.isEmpty ? fallback : parts.join(' · ');
   }
 
@@ -234,26 +332,48 @@ class Stop {
     'side': side?.code,
     'note': note,
     'active': active ? 1 : 0,
+    'kind': isBuilding ? 'building' : 'house',
+    'drop_mode': dropMode.name,
   };
 
   factory Stop.fromMap(
     Map<String, Object?> m, {
     Map<int, int> papers = const {},
     List<StopPhoto> photos = const [],
-  }) => Stop(
-    id: m['id'] as int,
-    areaId: m['area_id'] as int,
-    seq: m['seq'] as int,
-    pos: LatLng(m['lat'] as double, m['lng'] as double),
-    houseNo: (m['house_no'] as String?) ?? '',
-    namePlate: (m['name_plate'] as String?) ?? '',
-    side: SideX.fromCode(m['side'] as String?),
-    note: (m['note'] as String?) ?? '',
-    active: (m['active'] as int? ?? 1) == 1,
-    papers: papers,
-    photos: photos,
-  );
+    List<Unit> units = const [],
+  }) {
+    final building = m['kind'] == 'building';
+    return Stop(
+      id: m['id'] as int,
+      areaId: m['area_id'] as int,
+      seq: m['seq'] as int,
+      pos: LatLng(m['lat'] as double, m['lng'] as double),
+      houseNo: (m['house_no'] as String?) ?? '',
+      namePlate: (m['name_plate'] as String?) ?? '',
+      side: SideX.fromCode(m['side'] as String?),
+      note: (m['note'] as String?) ?? '',
+      active: (m['active'] as int? ?? 1) == 1,
+      isBuilding: building,
+      dropMode: m['drop_mode'] == 'door' ? DropMode.door : DropMode.mailbox,
+      units: units,
+      papers: building ? null : papers,
+      photos: photos,
+    );
+  }
 }
+
+/// Total koran semua kamar aktif.
+Map<int, int> unitsCargo(Iterable<Unit> units) {
+  final total = <int, int>{};
+  for (final u in units.where((u) => u.active)) {
+    u.papers.forEach((k, v) => total[k] = (total[k] ?? 0) + v);
+  }
+  return total;
+}
+
+/// Jumlah rumah tangga aktif dari sekumpulan titik.
+int householdsOf(Iterable<Stop> stops) =>
+    stops.fold(0, (n, s) => n + s.households);
 
 /// Satu catatan pengantaran (untuk Riwayat).
 class DeliveryRecord {

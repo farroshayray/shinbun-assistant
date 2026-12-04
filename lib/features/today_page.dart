@@ -12,7 +12,7 @@ class _AreaInfo {
   _AreaInfo(this.area, this.stops);
   final Area area;
   final List<Stop> stops;
-  int get active => stops.where((s) => s.active).length;
+  int get active => householdsOf(stops);
 }
 
 /// Beranda (Antar hari ini): pilih wilayah → muatan gabungan → mulai antar.

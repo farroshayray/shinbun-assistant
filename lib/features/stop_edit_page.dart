@@ -11,8 +11,10 @@ import '../services/geo.dart';
 import '../services/location_service.dart';
 import '../services/photo_service.dart';
 import '../widgets/common.dart';
+import '../widgets/paper_counter.dart';
+import '../widgets/units_editor.dart';
 
-/// Tambah / ubah data satu rumah.
+/// Tambah / ubah data satu rumah atau gedung (apartemen dengan kamar).
 class StopEditPage extends StatefulWidget {
   const StopEditPage({
     super.key,
@@ -21,6 +23,7 @@ class StopEditPage extends StatefulWidget {
     this.newPos,
     this.suggestedSide,
     this.openCamera = false,
+    this.building = false,
   });
 
   final int areaId;
@@ -28,6 +31,9 @@ class StopEditPage extends StatefulWidget {
   final LatLng? newPos;
   final Side? suggestedSide;
   final bool openCamera;
+
+  /// Untuk titik baru: langsung sebagai gedung.
+  final bool building;
 
   @override
   State<StopEditPage> createState() => _StopEditPageState();
@@ -41,7 +47,12 @@ class _StopEditPageState extends State<StopEditPage> {
   late LatLng? _pos = widget.stop?.pos ?? widget.newPos;
   late Side? _side = widget.stop?.side ?? widget.suggestedSide;
   late bool _active = widget.stop?.active ?? true;
-  late final Map<int, int> _papers = {...?widget.stop?.papers};
+  late final Map<int, int> _papers = {
+    if (!(widget.stop?.isBuilding ?? false)) ...?widget.stop?.papers,
+  };
+  late bool _isBuilding = widget.stop?.isBuilding ?? widget.building;
+  late DropMode _dropMode = widget.stop?.dropMode ?? DropMode.mailbox;
+  late List<Unit> _units = [...?widget.stop?.units];
   late final List<StopPhoto> _photos = [...?widget.stop?.photos];
   final List<StopPhoto> _newUnsaved = [];
   List<NewspaperType> _types = [];
@@ -131,7 +142,10 @@ class _StopEditPageState extends State<StopEditPage> {
         side: _side,
         note: _note.text.trim(),
         active: _active,
-        papers: _papers,
+        isBuilding: _isBuilding,
+        dropMode: _dropMode,
+        units: _isBuilding ? _units : const [],
+        papers: _isBuilding ? null : _papers,
         photos: _photos,
       ),
     );
@@ -145,6 +159,18 @@ class _StopEditPageState extends State<StopEditPage> {
     _saved = true;
     if (mounted) Navigator.pop(context, true);
   }
+
+  /// Ganti Rumah ⇄ Gedung. Koran rumah pindah ke kamar pertama (dan
+  /// sebaliknya total koran kamar menjadi koran rumah).
+  void _setBuilding(bool b) => setState(() {
+    if (b == _isBuilding) return;
+    _isBuilding = b;
+    if (b && _units.isEmpty && _papers.values.any((q) => q > 0)) {
+      _units = [Unit(papers: Map.of(_papers)..removeWhere((_, q) => q <= 0))];
+    } else if (!b && _papers.isEmpty && _units.isNotEmpty) {
+      _papers.addAll(unitsCargo(_units));
+    }
+  });
 
   void _removePhoto(StopPhoto ph) {
     setState(() => _photos.remove(ph));
@@ -162,6 +188,31 @@ class _StopEditPageState extends State<StopEditPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isNew ? l.stopNew : l.stopEdit(widget.stop!.seq)),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(56),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    icon: const Icon(Icons.home_outlined),
+                    label: Text(l.kindHouse),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    icon: const Icon(Icons.apartment),
+                    label: Text(l.kindBuilding),
+                  ),
+                ],
+                selected: {_isBuilding},
+                onSelectionChanged: (v) => _setBuilding(v.first),
+              ),
+            ),
+          ),
+        ),
         actions: [
           if (!_isNew)
             IconButton(
@@ -280,31 +331,56 @@ class _StopEditPageState extends State<StopEditPage> {
               ),
             ),
 
-            // ---- Rumah ----
-            SectionHeader(l.houseInfo, icon: Icons.home_outlined),
+            // ---- Rumah / gedung ----
+            SectionHeader(
+              _isBuilding ? l.buildingInfo : l.houseInfo,
+              icon: _isBuilding ? Icons.apartment : Icons.home_outlined,
+            ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: [
-                  TextField(
-                    controller: _houseNo,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
+                  if (_isBuilding) ...[
+                    TextField(
+                      controller: _namePlate,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l.buildingName,
+                        prefixIcon: const Icon(Icons.apartment),
+                      ),
                     ),
-                    decoration: InputDecoration(
-                      labelText: l.houseNo,
-                      prefixIcon: const Icon(Icons.tag),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _houseNo,
+                      decoration: InputDecoration(
+                        labelText: l.buildingAddress,
+                        prefixIcon: const Icon(Icons.tag),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _namePlate,
-                    decoration: InputDecoration(
-                      labelText: l.namePlate,
-                      prefixIcon: const Icon(Icons.badge_outlined),
+                  ] else ...[
+                    TextField(
+                      controller: _houseNo,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: l.houseNo,
+                        prefixIcon: const Icon(Icons.tag),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _namePlate,
+                      decoration: InputDecoration(
+                        labelText: l.namePlate,
+                        prefixIcon: const Icon(Icons.badge_outlined),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -343,23 +419,66 @@ class _StopEditPageState extends State<StopEditPage> {
                 padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
               ),
 
-            // ---- Koran ----
-            SectionHeader(l.papers, icon: Icons.newspaper),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final t in _types)
-                    _PaperCounter(
-                      type: t,
-                      qty: _papers[t.id] ?? 0,
-                      onChanged: (q) => setState(() => _papers[t.id!] = q),
-                    ),
-                ],
+            if (_isBuilding) ...[
+              // ---- Cara antar ----
+              SectionHeader(
+                l.dropMode,
+                icon: Icons.markunread_mailbox_outlined,
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: SegmentedButton<DropMode>(
+                  segments: [
+                    ButtonSegment(
+                      value: DropMode.mailbox,
+                      icon: const Icon(Icons.markunread_mailbox_outlined),
+                      label: Text(l.dropMailbox),
+                    ),
+                    ButtonSegment(
+                      value: DropMode.door,
+                      icon: const Icon(Icons.door_front_door_outlined),
+                      label: Text(l.dropDoor),
+                    ),
+                  ],
+                  selected: {_dropMode},
+                  onSelectionChanged: (v) =>
+                      setState(() => _dropMode = v.first),
+                ),
+              ),
+              // ---- Kamar ----
+              SectionHeader(
+                '${l.rooms} · ${l.roomsCount(_units.where((u) => u.active).length)}',
+                icon: Icons.meeting_room_outlined,
+              ),
+              if (_units.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: PaperChips(papers: unitsCargo(_units), types: _types),
+                ),
+              UnitsEditor(
+                units: _units,
+                types: _types,
+                onChanged: (u) => setState(() => _units = u),
+              ),
+            ] else ...[
+              // ---- Koran ----
+              SectionHeader(l.papers, icon: Icons.newspaper),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in _types)
+                      PaperCounter(
+                        type: t,
+                        qty: _papers[t.id] ?? 0,
+                        onChanged: (q) => setState(() => _papers[t.id!] = q),
+                      ),
+                  ],
+                ),
+              ),
+            ],
 
             // ---- Catatan ----
             Padding(
@@ -451,79 +570,6 @@ class _SideButton extends StatelessWidget {
                   Icons.arrow_forward_rounded,
                   color: selected ? Colors.white : color,
                 ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Kartu koran: ketuk untuk +1, tombol − untuk mengurangi.
-class _PaperCounter extends StatelessWidget {
-  const _PaperCounter({
-    required this.type,
-    required this.qty,
-    required this.onChanged,
-  });
-  final NewspaperType type;
-  final int qty;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final color = Color(type.color);
-    final on = qty > 0;
-    final fg = on ? onColor(color) : cs.onSurface;
-    return Material(
-      color: on ? color : cs.surfaceContainerHigh,
-      shape: StadiumBorder(
-        side: BorderSide(color: on ? color : color.withValues(alpha: 0.6)),
-      ),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: () => onChanged(qty + 1),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(14, 6, on ? 4 : 14, 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!on)
-                Container(
-                  width: 10,
-                  height: 10,
-                  margin: const EdgeInsets.only(right: 8),
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              Text(
-                type.name,
-                style: TextStyle(
-                  color: fg,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
-              ),
-              if (on) ...[
-                Text(
-                  '  ×$qty',
-                  style: TextStyle(
-                    color: fg,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  iconSize: 20,
-                  color: fg,
-                  onPressed: () => onChanged(qty - 1),
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-              ],
             ],
           ),
         ),

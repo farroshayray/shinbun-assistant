@@ -1472,6 +1472,162 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'The phone\'s compass is inaccurate. Move the phone in a figure-8 a few times, and keep it away from cars, metal poles and magnetic cases.'**
   String get compassCalibrateBody;
+
+  /// No description provided for @kindHouse.
+  ///
+  /// In en, this message translates to:
+  /// **'House'**
+  String get kindHouse;
+
+  /// No description provided for @kindBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'Apartment'**
+  String get kindBuilding;
+
+  /// No description provided for @buildingInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Building'**
+  String get buildingInfo;
+
+  /// No description provided for @buildingName.
+  ///
+  /// In en, this message translates to:
+  /// **'Building name (e.g. メゾン桜)'**
+  String get buildingName;
+
+  /// No description provided for @buildingAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address / number (番地)'**
+  String get buildingAddress;
+
+  /// No description provided for @dropMode.
+  ///
+  /// In en, this message translates to:
+  /// **'How to deliver'**
+  String get dropMode;
+
+  /// No description provided for @dropMailbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Lobby mailboxes'**
+  String get dropMailbox;
+
+  /// No description provided for @dropDoor.
+  ///
+  /// In en, this message translates to:
+  /// **'To each door'**
+  String get dropDoor;
+
+  /// No description provided for @rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get rooms;
+
+  /// No description provided for @roomsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No rooms} =1{1 room} other{{count} rooms}}'**
+  String roomsCount(int count);
+
+  /// No description provided for @roomNo.
+  ///
+  /// In en, this message translates to:
+  /// **'Room no.'**
+  String get roomNo;
+
+  /// No description provided for @roomName.
+  ///
+  /// In en, this message translates to:
+  /// **'Resident name (optional)'**
+  String get roomName;
+
+  /// No description provided for @addRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addRoom;
+
+  /// No description provided for @addRoomRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Add range'**
+  String get addRoomRange;
+
+  /// No description provided for @roomFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get roomFrom;
+
+  /// No description provided for @roomTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get roomTo;
+
+  /// No description provided for @roomRangeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid range (e.g. 101 to 108).'**
+  String get roomRangeInvalid;
+
+  /// No description provided for @roomsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms yet. Type a room number below and tap Add.'**
+  String get roomsEmpty;
+
+  /// No description provided for @quickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The next number fills in automatically; newspapers are copied from the previous room.'**
+  String get quickAddHint;
+
+  /// No description provided for @editRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit room'**
+  String get editRoom;
+
+  /// No description provided for @roomFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Room #{n}'**
+  String roomFallback(int n);
+
+  /// No description provided for @buildingFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Building #{seq}'**
+  String buildingFallback(int seq);
+
+  /// No description provided for @addBuilding.
+  ///
+  /// In en, this message translates to:
+  /// **'+ Apartment'**
+  String get addBuilding;
+
+  /// No description provided for @nextRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Next room'**
+  String get nextRoom;
+
+  /// No description provided for @roomsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 room left} other{{count} rooms left}}'**
+  String roomsLeft(int count);
+
+  /// No description provided for @roomDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this room?'**
+  String get roomDeleteConfirm;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
