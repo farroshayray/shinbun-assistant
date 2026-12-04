@@ -988,4 +988,101 @@ class L10nId extends L10n {
 
   @override
   String get completed => 'Selesai';
+
+  @override
+  String get driveBackup => 'Backup Google Drive';
+
+  @override
+  String get driveSub => 'Backup & pulihkan lewat akun Google';
+
+  @override
+  String get driveNotSignedIn => 'Belum masuk';
+
+  @override
+  String get driveNotConfiguredTitle => 'Login Google belum disiapkan';
+
+  @override
+  String get driveNotConfiguredBody =>
+      'Versi aplikasi ini belum punya Google Client ID. Isi di lib/services/drive_config.dart (lihat README → Backup Google Drive), lalu build ulang aplikasi.';
+
+  @override
+  String get driveSignInTitle => 'Simpan datamu dengan aman di Google Drive';
+
+  @override
+  String get driveSignIn => 'Masuk dengan Google';
+
+  @override
+  String get driveSignInFailed =>
+      'Gagal masuk Google. Periksa koneksi dan pengaturan aplikasi.';
+
+  @override
+  String get driveSignOut => 'Keluar';
+
+  @override
+  String get driveSignOutConfirm =>
+      'Keluar dari akun Google? Backup yang sudah ada di Drive tetap tersimpan.';
+
+  @override
+  String driveIntro(String folder) {
+    return 'Semua data (perusahaan, koran, wilayah, rumah, kamar, foto, riwayat) dan semua pengaturan dicadangkan ke Google Drive kamu, di folder \"$folder\". Aplikasi hanya bisa melihat file yang ia buat sendiri. Peta offline tidak ikut.';
+  }
+
+  @override
+  String get driveBackupNow => 'Backup sekarang';
+
+  @override
+  String get driveUploading => 'Mengunggah backup…';
+
+  @override
+  String get driveDownloading => 'Mengunduh & memulihkan…';
+
+  @override
+  String get driveBackupDone => 'Backup tersimpan di Google Drive';
+
+  @override
+  String get driveListTitle => 'Backup di Drive';
+
+  @override
+  String get driveEmpty => 'Belum ada backup di Drive.';
+
+  @override
+  String get driveLatest => 'Terbaru';
+
+  @override
+  String get driveRestore => 'Pulihkan';
+
+  @override
+  String driveRestoreConfirm(String date) {
+    return 'Pulihkan backup $date? Semua data & pengaturan di HP ini akan diganti isi backup.';
+  }
+
+  @override
+  String driveDeleteConfirm(String date) {
+    return 'Hapus backup $date dari Google Drive?';
+  }
+
+  @override
+  String get driveDeleteOld => 'Hapus yang lama';
+
+  @override
+  String driveDeleteOldConfirm(int count) {
+    return 'Hapus $count backup lama? Hanya backup terbaru yang disimpan.';
+  }
+
+  @override
+  String get driveDeleted => 'Backup dihapus';
+
+  @override
+  String get deleting => 'Menghapus…';
+
+  @override
+  String get refresh => 'Muat ulang';
+
+  @override
+  String zonesSelected(int count) {
+    return '$count wilayah dipilih · urutan rute';
+  }
+
+  @override
+  String get zoneGone => 'dihapus';
 }

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'app_settings.dart';
 import 'data/db.dart';
 import 'features/shell_page.dart';
 import 'l10n/app_localizations.dart';
+import 'services/drive_backup.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -12,6 +15,8 @@ Future<void> main() async {
   await loadLocale();
   await loadLook();
   runApp(const HaitatsuNaviApp());
+  // Masuk Google diam-diam (akun terakhir) agar status backup Drive siap.
+  unawaited(DriveBackup.instance.init().catchError((Object _) {}));
 }
 
 class HaitatsuNaviApp extends StatelessWidget {

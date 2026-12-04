@@ -1790,6 +1790,174 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Completed'**
   String get completed;
+
+  /// No description provided for @driveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive backup'**
+  String get driveBackup;
+
+  /// No description provided for @driveSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up & restore with your Google account'**
+  String get driveSub;
+
+  /// No description provided for @driveNotSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get driveNotSignedIn;
+
+  /// No description provided for @driveNotConfiguredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in not set up yet'**
+  String get driveNotConfiguredTitle;
+
+  /// No description provided for @driveNotConfiguredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This build has no Google Client ID yet. Fill it in lib/services/drive_config.dart (see README → Google Drive backup), then rebuild the app.'**
+  String get driveNotConfiguredBody;
+
+  /// No description provided for @driveSignInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your data safe in Google Drive'**
+  String get driveSignInTitle;
+
+  /// No description provided for @driveSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Google'**
+  String get driveSignIn;
+
+  /// No description provided for @driveSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in failed. Check your connection and the app setup.'**
+  String get driveSignInFailed;
+
+  /// No description provided for @driveSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get driveSignOut;
+
+  /// No description provided for @driveSignOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Google? Backups already in Drive stay there.'**
+  String get driveSignOutConfirm;
+
+  /// No description provided for @driveIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'All data (companies, papers, areas, houses, rooms, photos, history) and all settings are backed up to your Google Drive, folder \"{folder}\". The app can only see the files it created. Offline maps are not included.'**
+  String driveIntro(String folder);
+
+  /// No description provided for @driveBackupNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up now'**
+  String get driveBackupNow;
+
+  /// No description provided for @driveUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading backup…'**
+  String get driveUploading;
+
+  /// No description provided for @driveDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading & restoring…'**
+  String get driveDownloading;
+
+  /// No description provided for @driveBackupDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved to Google Drive'**
+  String get driveBackupDone;
+
+  /// No description provided for @driveListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups in Drive'**
+  String get driveListTitle;
+
+  /// No description provided for @driveEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No backups in Drive yet.'**
+  String get driveEmpty;
+
+  /// No description provided for @driveLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get driveLatest;
+
+  /// No description provided for @driveRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get driveRestore;
+
+  /// No description provided for @driveRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore the backup from {date}? All data & settings on this phone will be replaced.'**
+  String driveRestoreConfirm(String date);
+
+  /// No description provided for @driveDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the backup from {date} from Google Drive?'**
+  String driveDeleteConfirm(String date);
+
+  /// No description provided for @driveDeleteOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete old'**
+  String get driveDeleteOld;
+
+  /// No description provided for @driveDeleteOldConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} old backups? Only the latest one is kept.'**
+  String driveDeleteOldConfirm(int count);
+
+  /// No description provided for @driveDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup deleted'**
+  String get driveDeleted;
+
+  /// No description provided for @deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting…'**
+  String get deleting;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @zonesSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} areas selected · route order'**
+  String zonesSelected(int count);
+
+  /// No description provided for @zoneGone.
+  ///
+  /// In en, this message translates to:
+  /// **'deleted'**
+  String get zoneGone;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

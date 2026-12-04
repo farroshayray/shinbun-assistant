@@ -10,6 +10,7 @@ import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import '../app_settings.dart';
 import '../data/db.dart';
+import 'map_service.dart';
 import 'tile_math.dart';
 
 /// Penyimpanan tile peta yang diunduh langsung dari HP (di sekitar GPS).
@@ -57,6 +58,7 @@ class OfflineTileStore {
     _db = null;
     final f = File(_path);
     if (await f.exists()) await f.delete();
+    MapService.instance.changed();
   }
 
   Future<Uint8List?> read(int z, int x, int y) async {
@@ -159,6 +161,8 @@ class OfflineTileStore {
       }
     } finally {
       await archive.close();
+      // Peta yang sedang tampil langsung memakai tile yang baru diunduh.
+      if (done > 0) MapService.instance.changed();
     }
     return bytes;
   }

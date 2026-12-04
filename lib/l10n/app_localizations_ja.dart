@@ -967,4 +967,99 @@ class L10nJa extends L10n {
 
   @override
   String get completed => '完了';
+
+  @override
+  String get driveBackup => 'Googleドライブにバックアップ';
+
+  @override
+  String get driveSub => 'Googleアカウントでバックアップ・復元';
+
+  @override
+  String get driveNotSignedIn => '未ログイン';
+
+  @override
+  String get driveNotConfiguredTitle => 'Googleログインが未設定です';
+
+  @override
+  String get driveNotConfiguredBody =>
+      'このビルドにはGoogleクライアントIDがありません。lib/services/drive_config.dart に設定し（README参照）、アプリを再ビルドしてください。';
+
+  @override
+  String get driveSignInTitle => 'データをGoogleドライブに安全に保存';
+
+  @override
+  String get driveSignIn => 'Googleでログイン';
+
+  @override
+  String get driveSignInFailed => 'Googleログインに失敗しました。接続とアプリ設定を確認してください。';
+
+  @override
+  String get driveSignOut => 'ログアウト';
+
+  @override
+  String get driveSignOutConfirm => 'Googleからログアウトしますか？ドライブのバックアップは残ります。';
+
+  @override
+  String driveIntro(String folder) {
+    return 'すべてのデータ（販売店・新聞・区域・家・部屋・写真・履歴）とすべての設定を、Googleドライブの「$folder」フォルダにバックアップします。アプリが見られるのは自分で作ったファイルだけです。オフライン地図は含まれません。';
+  }
+
+  @override
+  String get driveBackupNow => '今すぐバックアップ';
+
+  @override
+  String get driveUploading => 'バックアップをアップロード中…';
+
+  @override
+  String get driveDownloading => 'ダウンロードして復元中…';
+
+  @override
+  String get driveBackupDone => 'Googleドライブに保存しました';
+
+  @override
+  String get driveListTitle => 'ドライブのバックアップ';
+
+  @override
+  String get driveEmpty => 'ドライブにバックアップはまだありません。';
+
+  @override
+  String get driveLatest => '最新';
+
+  @override
+  String get driveRestore => '復元';
+
+  @override
+  String driveRestoreConfirm(String date) {
+    return '$date のバックアップを復元しますか？この端末のデータと設定はすべて置き換わります。';
+  }
+
+  @override
+  String driveDeleteConfirm(String date) {
+    return '$date のバックアップをGoogleドライブから削除しますか？';
+  }
+
+  @override
+  String get driveDeleteOld => '古いものを削除';
+
+  @override
+  String driveDeleteOldConfirm(int count) {
+    return '古いバックアップ$count件を削除しますか？最新の1件だけ残ります。';
+  }
+
+  @override
+  String get driveDeleted => 'バックアップを削除しました';
+
+  @override
+  String get deleting => '削除中…';
+
+  @override
+  String get refresh => '再読み込み';
+
+  @override
+  String zonesSelected(int count) {
+    return '$count区域を選択・ルート順';
+  }
+
+  @override
+  String get zoneGone => '削除済み';
 }

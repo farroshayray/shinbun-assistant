@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
@@ -15,6 +16,18 @@ class MapService {
   static final MapService instance = MapService._();
 
   static const _key = 'map_file';
+
+  /// Naik setiap sumber peta berubah (unduh, impor, hapus, pulihkan backup).
+  /// Semua peta yang sedang tampil mendengarkan ini dan langsung memakai
+  /// sumber terbaru tanpa perlu dibuka ulang.
+  final ValueNotifier<int> version = ValueNotifier(0);
+
+  /// Beri tahu bahwa sumber peta berubah.
+  void changed() {
+    reset();
+    version.value++;
+  }
+
   Future<PmTilesVectorTileProvider?>? _provider;
   String? _loadedRel;
 
@@ -75,7 +88,7 @@ class MapService {
       if (await f.exists()) await f.delete();
     }
     await db.setSetting(_key, rel);
-    _provider = null;
+    changed();
     return File(db.abs(rel)).length();
   }
 
@@ -87,7 +100,7 @@ class MapService {
       if (await f.exists()) await f.delete();
     }
     await db.setSetting(_key, null);
-    _provider = null;
+    changed();
   }
 
   void reset() {

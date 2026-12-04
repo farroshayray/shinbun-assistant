@@ -70,8 +70,39 @@ class RouteMap extends StatefulWidget {
 }
 
 class _RouteMapState extends State<RouteMap> {
-  late Future<VectorTileProvider?> _provider = MapService.instance.provider();
   static final _theme = ProtomapsThemes.lightV4();
+
+  /// Sumber peta offline saat ini (null = peta online cadangan).
+  VectorTileProvider? _provider;
+  bool _loaded = false;
+
+  /// Versi sumber peta yang dipakai; berubah → lapisan peta diganti di
+  /// tempat (posisi & zoom tetap), tanpa membuka ulang halaman.
+  int _mapVersion = MapService.instance.version.value;
+
+  @override
+  void initState() {
+    super.initState();
+    MapService.instance.version.addListener(_reloadProvider);
+    _reloadProvider();
+  }
+
+  @override
+  void dispose() {
+    MapService.instance.version.removeListener(_reloadProvider);
+    super.dispose();
+  }
+
+  Future<void> _reloadProvider() async {
+    final v = MapService.instance.version.value;
+    final p = await MapService.instance.provider();
+    if (!mounted || v != MapService.instance.version.value) return;
+    setState(() {
+      _provider = p;
+      _loaded = true;
+      _mapVersion = v;
+    });
+  }
 
   LatLng get _center =>
       widget.initialCenter ??
@@ -98,13 +129,10 @@ class _RouteMapState extends State<RouteMap> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<VectorTileProvider?>(
-      future: _provider,
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final provider = snap.data;
+    if (!_loaded) return const Center(child: CircularProgressIndicator());
+    final provider = _provider;
+    return Builder(
+      builder: (context) {
         return Stack(
           children: [
             FlutterMap(
@@ -125,6 +153,7 @@ class _RouteMapState extends State<RouteMap> {
               children: [
                 if (provider != null)
                   VectorTileLayer(
+                    key: ValueKey('tiles-$_mapVersion'),
                     theme: _theme,
                     tileProviders: TileProviders({'protomaps': provider}),
                     // File peta sudah lokal; matikan cache file agar tidak
@@ -222,14 +251,9 @@ class _RouteMapState extends State<RouteMap> {
                           ),
                         ),
                         TextButton.icon(
-                          onPressed: () async {
-                            if (await downloadMapAroundMe(context)) {
-                              setState(
-                                () =>
-                                    _provider = MapService.instance.provider(),
-                              );
-                            }
-                          },
+                          // Setelah selesai, peta ini (dan peta lain yang
+                          // sedang terbuka) otomatis berganti ke hasil unduhan.
+                          onPressed: () => downloadMapAroundMe(context),
                           icon: const Icon(Icons.download, size: 18),
                           label: Text(L10n.of(context).download),
                         ),

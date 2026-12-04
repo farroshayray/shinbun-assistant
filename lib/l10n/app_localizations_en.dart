@@ -1040,4 +1040,101 @@ class L10nEn extends L10n {
 
   @override
   String get completed => 'Completed';
+
+  @override
+  String get driveBackup => 'Google Drive backup';
+
+  @override
+  String get driveSub => 'Back up & restore with your Google account';
+
+  @override
+  String get driveNotSignedIn => 'Not signed in';
+
+  @override
+  String get driveNotConfiguredTitle => 'Google sign-in not set up yet';
+
+  @override
+  String get driveNotConfiguredBody =>
+      'This build has no Google Client ID yet. Fill it in lib/services/drive_config.dart (see README → Google Drive backup), then rebuild the app.';
+
+  @override
+  String get driveSignInTitle => 'Keep your data safe in Google Drive';
+
+  @override
+  String get driveSignIn => 'Sign in with Google';
+
+  @override
+  String get driveSignInFailed =>
+      'Google sign-in failed. Check your connection and the app setup.';
+
+  @override
+  String get driveSignOut => 'Sign out';
+
+  @override
+  String get driveSignOutConfirm =>
+      'Sign out of Google? Backups already in Drive stay there.';
+
+  @override
+  String driveIntro(String folder) {
+    return 'All data (companies, papers, areas, houses, rooms, photos, history) and all settings are backed up to your Google Drive, folder \"$folder\". The app can only see the files it created. Offline maps are not included.';
+  }
+
+  @override
+  String get driveBackupNow => 'Back up now';
+
+  @override
+  String get driveUploading => 'Uploading backup…';
+
+  @override
+  String get driveDownloading => 'Downloading & restoring…';
+
+  @override
+  String get driveBackupDone => 'Backup saved to Google Drive';
+
+  @override
+  String get driveListTitle => 'Backups in Drive';
+
+  @override
+  String get driveEmpty => 'No backups in Drive yet.';
+
+  @override
+  String get driveLatest => 'Latest';
+
+  @override
+  String get driveRestore => 'Restore';
+
+  @override
+  String driveRestoreConfirm(String date) {
+    return 'Restore the backup from $date? All data & settings on this phone will be replaced.';
+  }
+
+  @override
+  String driveDeleteConfirm(String date) {
+    return 'Delete the backup from $date from Google Drive?';
+  }
+
+  @override
+  String get driveDeleteOld => 'Delete old';
+
+  @override
+  String driveDeleteOldConfirm(int count) {
+    return 'Delete $count old backups? Only the latest one is kept.';
+  }
+
+  @override
+  String get driveDeleted => 'Backup deleted';
+
+  @override
+  String get deleting => 'Deleting…';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String zonesSelected(int count) {
+    return '$count areas selected · route order';
+  }
+
+  @override
+  String get zoneGone => 'deleted';
 }

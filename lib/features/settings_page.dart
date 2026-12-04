@@ -6,12 +6,14 @@ import '../app_settings.dart';
 import '../data/db.dart';
 import '../l10n/app_localizations.dart';
 import '../services/backup_service.dart';
+import '../services/drive_backup.dart';
 import '../services/map_service.dart';
 import '../services/offline_tiles.dart';
 import '../services/photo_service.dart';
 import '../widgets/common.dart';
 import '../widgets/map_download.dart';
 import '../widgets/palette_picker.dart';
+import 'drive_backup_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -314,6 +316,26 @@ class _SettingsPageState extends State<SettingsPage> {
               SectionHeader(l.backup, icon: Icons.backup_outlined),
               _Group(
                 children: [
+                  ValueListenableBuilder(
+                    valueListenable: DriveBackup.instance.account,
+                    builder: (context, user, _) => ListTile(
+                      leading: const Icon(Icons.add_to_drive),
+                      title: Text(l.driveBackup),
+                      subtitle: Text(
+                        user == null
+                            ? l.driveSub
+                            : '${l.driveSub} · ${user.email}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DriveBackupPage(),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: 1, indent: 56),
                   ListTile(
                     leading: const Icon(Icons.upload_file),
                     title: Text(l.exportBackup),

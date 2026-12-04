@@ -7,14 +7,89 @@ import '../services/geo.dart';
 import '../widgets/common.dart';
 import 'plan_page.dart';
 
+/// Progres satu zona (wilayah) di dalam catatan belum selesai.
+class ZoneProgress {
+  const ZoneProgress({
+    required this.name,
+    required this.color,
+    this.done = 0,
+    this.total = 0,
+    this.gone = false,
+  });
+  final String name;
+  final Color color;
+  final int done;
+  final int total;
+
+  /// Wilayah sudah dihapus (tidak ikut saat dilanjutkan).
+  final bool gone;
+}
+
+/// Hitung progres per zona untuk catatan belum selesai, dari keadaan yang
+/// tersimpan + data rumah terbaru. Kunci = id catatan.
+Future<Map<int, List<ZoneProgress>>> loadZoneProgress(
+  Iterable<DeliveryRecord> records,
+) async {
+  final list = records.where((r) => r.unfinished && r.state != null).toList();
+  if (list.isEmpty) return {};
+  final db = AppDb.instance;
+  final areas = {for (final a in await db.areas()) a.id!: a};
+  final colors = await areaColors(areas.values);
+  final byArea = <int, List<Stop>>{};
+  for (final s in await db.allStops()) {
+    if (s.active && s.households > 0) (byArea[s.areaId] ??= []).add(s);
+  }
+  return {
+    for (final r in list)
+      r.id!: [
+        for (final (i, id) in r.areaIds.indexed)
+          if (areas[id] == null)
+            ZoneProgress(
+              name: i < r.areaNames.length ? r.areaNames[i] : '?',
+              color: Colors.grey,
+              gone: true,
+            )
+          else
+            _zoneOf(areas[id]!, byArea[id] ?? const [], r.state!, colors),
+      ],
+  };
+}
+
+ZoneProgress _zoneOf(
+  Area a,
+  List<Stop> stops,
+  DeliveryState st,
+  Map<int, Color> colors,
+) {
+  var done = 0;
+  for (final s in stops) {
+    if (s.isBuilding && s.dropMode == DropMode.door) {
+      final n = s.activeUnits.length;
+      done += (st.unitsDone[s.id] ?? const <int>{}).where((u) => u < n).length;
+    } else if (st.doneStops.contains(s.id)) {
+      done += s.households;
+    }
+  }
+  return ZoneProgress(
+    name: a.name,
+    color: colors[a.id] ?? Colors.indigo,
+    done: done,
+    total: householdsOf(stops),
+  );
+}
+
 /// Kartu progres pengantaran yang belum selesai: lanjutkan atau hapus.
 class UnfinishedCard extends StatelessWidget {
   const UnfinishedCard({
     super.key,
     required this.record,
     this.showAreas = true,
+    this.zones,
   });
   final DeliveryRecord record;
+
+  /// Rincian per zona (urutan rute). null = tampilkan nama saja.
+  final List<ZoneProgress>? zones;
 
   /// Tampilkan nama wilayah (tidak perlu di halaman wilayah itu sendiri,
   /// kecuali rute gabungan).
@@ -85,7 +160,12 @@ class UnfinishedCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (names)
+              if (names && zones != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 10, bottom: 8),
+                  child: _ZoneList(zones!),
+                )
+              else if (names)
                 Padding(
                   padding: const EdgeInsets.only(right: 10, bottom: 6),
                   child: Text(
@@ -148,16 +228,18 @@ class DeliveryCard extends StatelessWidget {
     required this.record,
     this.showAreas = true,
     this.showDate = false,
+    this.zones,
   });
   final DeliveryRecord record;
   final bool showAreas;
 
   /// Tampilkan tanggal di kartu (bila tidak ada judul tanggal di atasnya).
   final bool showDate;
+  final List<ZoneProgress>? zones;
 
   @override
   Widget build(BuildContext context) => record.unfinished
-      ? UnfinishedCard(record: record, showAreas: showAreas)
+      ? UnfinishedCard(record: record, showAreas: showAreas, zones: zones)
       : DoneDeliveryCard(
           record: record,
           showAreas: showAreas,
@@ -318,6 +400,99 @@ class _Info extends StatelessWidget {
             style: TextStyle(fontSize: 13, color: c),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Daftar zona sesuai urutan rute: nomor berwarna perusahaan, nama, progres.
+class _ZoneList extends StatelessWidget {
+  const _ZoneList(this.zones);
+  final List<ZoneProgress> zones;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (zones.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Text(
+              l.zonesSelected(zones.length),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+        for (final (i, z) in zones.indexed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: z.gone ? cs.surfaceContainerHighest : z.color,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${i + 1}',
+                    style: TextStyle(
+                      color: z.gone ? cs.onSurfaceVariant : onColor(z.color),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    z.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      decoration: z.gone ? TextDecoration.lineThrough : null,
+                      color: z.gone ? cs.onSurfaceVariant : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                if (z.gone)
+                  Text(
+                    l.zoneGone,
+                    style: TextStyle(fontSize: 12, color: cs.error),
+                  )
+                else ...[
+                  if (z.total > 0 && z.done >= z.total)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
+                      child: Icon(
+                        Icons.check_circle,
+                        size: 16,
+                        color: cs.primary,
+                      ),
+                    ),
+                  Text(
+                    '${z.done}/${z.total}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
       ],
     );
   }

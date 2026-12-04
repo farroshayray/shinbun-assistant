@@ -35,8 +35,14 @@ class AppDb {
     return v;
   }
 
+  DatabaseFactory? _factory;
+
+  /// Buka lagi database yang sama (setelah [close], mis. saat backup).
+  Future<void> reopen() => open(dir: docsDir, factory: _factory);
+
   /// [dir] & [factory] hanya diisi saat tes.
   Future<void> open({String? dir, DatabaseFactory? factory}) async {
+    _factory = factory;
     docsDir = dir ?? (await getApplicationDocumentsDirectory()).path;
     final path = p.join(docsDir, dbFileName);
     final options = OpenDatabaseOptions(

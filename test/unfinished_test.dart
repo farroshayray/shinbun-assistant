@@ -3,8 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haitatsu_navi/features/history_page.dart';
+import 'package:haitatsu_navi/features/shell_page.dart';
 import 'package:haitatsu_navi/l10n/app_localizations.dart';
 import 'package:haitatsu_navi/theme.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:haitatsu_navi/data/db.dart';
 import 'package:haitatsu_navi/data/models.dart';
 import 'package:haitatsu_navi/data/schema.dart';
@@ -218,9 +220,95 @@ void main() {
       expect(find.text('6/10'), findsOneWidget);
       expect(find.text('4/10'), findsNothing, reason: 'wilayah 2 saja');
       // Nama wilayah hanya tampil untuk rute gabungan.
-      expect(find.text('A1 + A2'), findsOneWidget);
-      expect(find.text('A1'), findsNothing);
+      // Rute gabungan: rincian per wilayah (wilayah tes tidak ada → dihapus).
+      expect(find.text('A1'), findsOneWidget);
+      expect(find.text('A2'), findsOneWidget);
+      expect(find.text('dihapus'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+      'Beranda: progres belum selesai + rincian wilayah yang dipilih',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        late int a1, a2;
+        await tester.runAsync(() async {
+          final c = await db.saveCompany(Company(name: 'Yomiuri'));
+          final paper = await db.savePaper(
+            NewspaperType(companyId: c, name: '読売'),
+          );
+          final ids = <int>[];
+          for (final (i, name) in [(0, 'Chuo 1'), (1, 'Chuo 2')]) {
+            final a = await db.saveArea(Area(companyId: c, name: name));
+            i == 0 ? a1 = a : a2 = a;
+            for (var k = 0; k < 3; k++) {
+              ids.add(
+                await db.saveStop(
+                  Stop(
+                    areaId: a,
+                    seq: k + 1,
+                    pos: LatLng(35 + i * 0.01, 139 + k * 0.0005),
+                    papers: {paper: 1},
+                  ),
+                ),
+              );
+            }
+          }
+          // Rute gabungan Chuo 2 → Chuo 1: dua rumah Chuo 2 sudah diantar.
+          await db.saveDelivery(
+            DeliveryRecord(
+              startedAt: DateTime.now(),
+              finishedAt: DateTime.now(),
+              areaIds: [a2, a1],
+              areaNames: const ['Chuo 2', 'Chuo 1'],
+              done: 2,
+              skipped: 4,
+              distanceM: 0,
+              status: DeliveryStatus.unfinished,
+              state: DeliveryState(
+                segments: [
+                  (areaId: a2, reversed: false),
+                  (areaId: a1, reversed: true),
+                ],
+                doneStops: {ids[3], ids[4]},
+                currentStopId: ids[5],
+                atStart: true,
+              ),
+            ),
+          );
+        });
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('id'),
+            theme: buildTheme(AppPalette.ai, Brightness.light),
+            localizationsDelegates: L10n.localizationsDelegates,
+            supportedLocales: L10n.supportedLocales,
+            home: const ShellPage(),
+          ),
+        );
+        for (var i = 0; i < 6; i++) {
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 60)),
+          );
+          await tester.pump();
+        }
+        final card = find.byType(Card).first;
+        expect(find.text('Progres belum selesai'), findsOneWidget);
+        expect(find.text('2 wilayah dipilih · urutan rute'), findsOneWidget);
+        expect(find.text('2/6'), findsOneWidget, reason: 'total');
+        expect(find.text('2/3'), findsOneWidget, reason: 'Chuo 2');
+        expect(find.text('0/3'), findsOneWidget, reason: 'Chuo 1');
+        expect(find.text('Lanjutkan'), findsOneWidget);
+        expect(card, findsOneWidget);
+        // Urutan rute: Chuo 2 (nomor 1) di atas Chuo 1 (nomor 2).
+        expect(
+          tester.getTopLeft(find.text('Chuo 2').first).dy,
+          lessThan(tester.getTopLeft(find.text('Chuo 1').first).dy),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

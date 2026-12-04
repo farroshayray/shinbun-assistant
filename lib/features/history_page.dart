@@ -10,8 +10,16 @@ import 'delivery_cards.dart';
 /// selesai dan progres belum selesai (bisa langsung dilanjutkan).
 /// Dengan [areaId]: hanya catatan yang melibatkan wilayah itu.
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key, this.areaId, this.title});
+  const HistoryPage({
+    super.key,
+    this.areaId,
+    this.title,
+    this.onlyUnfinished = false,
+  });
   final int? areaId;
+
+  /// Hanya progres belum selesai (dari "Lihat semua" di Beranda).
+  final bool onlyUnfinished;
 
   /// Judul AppBar (default: "Riwayat").
   final String? title;
@@ -23,6 +31,7 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> {
   final db = AppDb.instance;
   List<DeliveryRecord> _records = [];
+  Map<int, List<ZoneProgress>> _zones = {};
   bool _loading = true;
 
   @override
@@ -40,12 +49,18 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _load() async {
     final id = widget.areaId;
-    final r = id == null
-        ? await db.deliveries()
-        : await db.deliveriesOfArea(id);
+    var r = id == null ? await db.deliveries() : await db.deliveriesOfArea(id);
+    if (widget.onlyUnfinished) {
+      r = [
+        for (final x in r)
+          if (x.unfinished) x,
+      ];
+    }
+    final zones = await loadZoneProgress(r);
     if (!mounted) return;
     setState(() {
       _records = r;
+      _zones = zones;
       _loading = false;
     });
   }
@@ -86,7 +101,11 @@ class _HistoryPageState extends State<HistoryPage> {
                         ).formatFullDate(r.finishedAt),
                         padding: EdgeInsets.fromLTRB(4, i == 0 ? 4 : 16, 4, 6),
                       ),
-                    DeliveryCard(record: r, showAreas: !single),
+                    DeliveryCard(
+                      record: r,
+                      showAreas: !single,
+                      zones: _zones[r.id],
+                    ),
                   ],
                 );
               },

@@ -6,6 +6,8 @@ import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'companies_page.dart';
+import 'delivery_cards.dart';
+import 'history_page.dart';
 import 'plan_page.dart';
 
 class _AreaInfo {
@@ -29,6 +31,11 @@ class _TodayPageState extends State<TodayPage> {
   List<(Company, List<_AreaInfo>)> _data = [];
   List<NewspaperType> _types = [];
   List<DeliveryRecord> _recent = [];
+
+  /// Progres belum selesai (terbaru dulu) + rincian per wilayahnya.
+  List<DeliveryRecord> _unfinished = [];
+  Map<int, List<ZoneProgress>> _zones = {};
+  static const _unfinishedPreview = 3;
   final Set<int> _selected = {};
   bool _loading = true;
 
@@ -65,8 +72,15 @@ class _TodayPageState extends State<TodayPage> {
     ];
     final types = await db.papers();
     final recent = await db.deliveries(limit: 20);
+    final unfinished = [
+      for (final r in await db.deliveries(limit: 500))
+        if (r.unfinished) r,
+    ];
+    final zones = await loadZoneProgress(unfinished.take(_unfinishedPreview));
     if (!mounted) return;
     setState(() {
+      _unfinished = unfinished;
+      _zones = zones;
       _data = data;
       _types = types;
       // Pintasan "terakhir": kombinasi wilayah unik yang masih ada.
@@ -154,6 +168,7 @@ class _TodayPageState extends State<TodayPage> {
                 else if (!hasAreas)
                   _emptyCall(l.areasEmpty, l.homeNoAreasBody)
                 else ...[
+                  if (_unfinished.isNotEmpty) _unfinishedSection(),
                   if (_recent.isNotEmpty) ...[
                     SectionHeader(
                       l.recent,
@@ -188,6 +203,46 @@ class _TodayPageState extends State<TodayPage> {
                 ],
               ],
             ),
+    );
+  }
+
+  /// Progres belum selesai: bisa langsung dilanjutkan dari Beranda, lengkap
+  /// dengan wilayah mana saja yang dulu dipilih (urutan rute) & progresnya.
+  Widget _unfinishedSection() {
+    final l = L10n.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SectionHeader(
+                l.unfinishedTitle,
+                icon: Icons.pending_actions_outlined,
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 6),
+              ),
+            ),
+            if (_unfinished.length > _unfinishedPreview)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => HistoryPage(
+                        title: l.unfinishedTitle,
+                        onlyUnfinished: true,
+                      ),
+                    ),
+                  ),
+                  child: Text(l.seeAll(_unfinished.length)),
+                ),
+              ),
+          ],
+        ),
+        for (final r in _unfinished.take(_unfinishedPreview))
+          UnfinishedCard(record: r, zones: _zones[r.id]),
+      ],
     );
   }
 

@@ -619,5 +619,68 @@
         "type": "int"
       }
     }
+  },
+  "driveBackup": "Google Drive backup",
+  "driveSub": "Back up & restore with your Google account",
+  "driveNotSignedIn": "Not signed in",
+  "driveNotConfiguredTitle": "Google sign-in not set up yet",
+  "driveNotConfiguredBody": "This build has no Google Client ID yet. Fill it in lib/services/drive_config.dart (see README → Google Drive backup), then rebuild the app.",
+  "driveSignInTitle": "Keep your data safe in Google Drive",
+  "driveSignIn": "Sign in with Google",
+  "driveSignInFailed": "Google sign-in failed. Check your connection and the app setup.",
+  "driveSignOut": "Sign out",
+  "driveSignOutConfirm": "Sign out of Google? Backups already in Drive stay there.",
+  "driveIntro": "All data (companies, papers, areas, houses, rooms, photos, history) and all settings are backed up to your Google Drive, folder \"{folder}\". The app can only see the files it created. Offline maps are not included.",
+  "driveBackupNow": "Back up now",
+  "driveUploading": "Uploading backup…",
+  "driveDownloading": "Downloading & restoring…",
+  "driveBackupDone": "Backup saved to Google Drive",
+  "driveListTitle": "Backups in Drive",
+  "driveEmpty": "No backups in Drive yet.",
+  "driveLatest": "Latest",
+  "driveRestore": "Restore",
+  "driveRestoreConfirm": "Restore the backup from {date}? All data & settings on this phone will be replaced.",
+  "driveDeleteConfirm": "Delete the backup from {date} from Google Drive?",
+  "driveDeleteOld": "Delete old",
+  "driveDeleteOldConfirm": "Delete {count} old backups? Only the latest one is kept.",
+  "driveDeleted": "Backup deleted",
+  "deleting": "Deleting…",
+  "refresh": "Refresh",
+  "@driveIntro": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "@driveRestoreConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@driveDeleteConfirm": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@driveDeleteOldConfirm": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "zonesSelected": "{count} areas selected · route order",
+  "zoneGone": "deleted",
+  "@zonesSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

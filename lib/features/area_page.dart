@@ -29,6 +29,7 @@ class _AreaPageState extends State<AreaPage> {
 
   /// Riwayat wilayah ini: selesai & belum selesai (terbaru dulu).
   List<DeliveryRecord> _history = [];
+  Map<int, List<ZoneProgress>> _zones = {};
 
   /// Jumlah catatan yang ditampilkan langsung di halaman ini.
   static const _historyPreview = 3;
@@ -49,7 +50,13 @@ class _AreaPageState extends State<AreaPage> {
 
   Future<void> _loadHistory() async {
     final h = await db.deliveriesOfArea(widget.areaId);
-    if (mounted) setState(() => _history = h);
+    final z = await loadZoneProgress(h.take(_historyPreview));
+    if (mounted) {
+      setState(() {
+        _history = h;
+        _zones = z;
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -199,7 +206,12 @@ class _AreaPageState extends State<AreaPage> {
                     ),
                     const SizedBox(height: 4),
                     for (final h in _history.take(_historyPreview))
-                      DeliveryCard(record: h, showAreas: false, showDate: true),
+                      DeliveryCard(
+                        record: h,
+                        showAreas: false,
+                        showDate: true,
+                        zones: _zones[h.id],
+                      ),
                   ],
                 ),
               ),

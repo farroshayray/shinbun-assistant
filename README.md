@@ -15,6 +15,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\make_map.ps1 -BBox "139.70,35.6
 ```
 Salin file `.pmtiles` ke HP, lalu buka **Pengaturan → Cara lain → Impor .pmtiles**.
 
+Setelah peta diunduh atau diimpor, semua peta yang sedang terbuka (tab Peta, halaman wilayah, mode antar) **langsung berganti** ke peta hasil unduhan di posisi dan zoom yang sama, tanpa perlu membuka ulang halaman.
+
 ## Cara pakai
 Menu bawah: **Beranda · Perusahaan · Peta · Riwayat · Pengaturan**.
 
@@ -25,12 +27,36 @@ Struktur data: **Perusahaan** (販売店, punya jenis koran sendiri) → **Wilay
 3. **Beranda**: centang satu atau beberapa wilayah (boleh dari perusahaan berbeda). Muatan gabungan per jenis koran langsung terlihat. Tekan **Mulai antar**.
    - **2+ wilayah**: aplikasi menyusun **rute gabungan terpendek**. Urutan rumah di tiap wilayah tetap; yang diatur hanya urutan wilayah dan arahnya. Wilayah yang dijalani **mundur** otomatis menukar **KIRI ⇄ KANAN**. Di layar pratinjau, urutan bisa digeser dan arah bisa dibalik manual.
 4. **Mode antar**: aplikasi menuntun rumah demi rumah. HP bergetar saat sudah dekat (±15 m). Tekan **Selesai** untuk lanjut. Tombol ⏩ di kanan atas menyalakan **maju otomatis** setelah kamu lewat (default mati; pilihan terakhir diingat). Saat pindah wilayah, muncul banner "Wilayah baru". Progres **tersimpan otomatis** setiap ada perubahan, jadi tetap aman walau aplikasi tertutup (sengaja atau tidak). Tombol kembali meminta konfirmasi: **Simpan & keluar** (tersimpan sebagai *Belum selesai*), **Selesai di sini**, **Hapus progres**, atau **Lanjut antar**. Tombol daftar (☰ nomor) di kanan atas menampilkan semua titik di rute: ketuk satu titik untuk lanjut dari sana, dan pilih **Tandai sebelumnya sudah diantar** bila tadi sudah sampai titik itu. Saat aplikasi di-minimize (tombol Home), layar antar berubah menjadi **jendela mengambang (Picture-in-Picture)** berisi rumah berikutnya, KIRI/KANAN, arah, dan jarak (Android 8+).
-5. **Progres belum selesai** muncul di tab **Riwayat** (satu daftar bersama pengantaran yang sudah selesai, urut waktu) dan di bagian **Riwayat** halaman wilayahnya (3 terbaru, selesai maupun belum, plus "Lihat semua"), lengkap dengan tombol **Lanjutkan** dan hapus. Yang disimpan paling banyak **5 progres belum selesai per wilayah** (yang paling lama dihapus otomatis). Saat memulai antar untuk wilayah yang sama, aplikasi menawarkan untuk melanjutkan progres terakhir.
+5. **Progres belum selesai** muncul di tab **Riwayat** (satu daftar bersama pengantaran yang sudah selesai, urut waktu) dan di bagian **Riwayat** halaman wilayahnya (3 terbaru, selesai maupun belum, plus "Lihat semua"), lengkap dengan tombol **Lanjutkan** dan hapus. Yang disimpan paling banyak **5 progres belum selesai per wilayah** (yang paling lama dihapus otomatis). Progres belum selesai juga tampil di **Beranda** (3 terbaru, plus "Lihat semua"), lengkap dengan wilayah mana saja yang dulu dipilih, sesuai urutan rute, beserta progres tiap wilayah (mis. Chuo 2 · 2/3). Saat memulai antar untuk wilayah yang sama, aplikasi menawarkan untuk melanjutkan progres terakhir.
 6. **Riwayat**: setiap pengantaran tercatat (waktu, jumlah rumah, jarak jalan). Tombol **Antar lagi** memakai wilayah yang sama.
 7. **Peta**: semua rumah dari semua wilayah, bisa difilter per perusahaan, plus pencarian nomor rumah, nama, atau catatan.
-8. **Pengaturan**: tampilan, bahasa, peta offline, kompres foto, backup/pulihkan ZIP.
+8. **Pengaturan**: tampilan, bahasa, peta offline, kompres foto, backup/pulihkan ZIP, dan **Backup Google Drive** (login Google, backup sekarang, pulihkan, hapus backup lama).
 
 Data versi lama (Area → Rute) dimigrasi otomatis: semua koran masuk ke satu perusahaan "Perusahaan saya", dan tiap rute lama menjadi satu wilayah.
+
+## Backup Google Drive
+
+Backup berisi **semua data** (perusahaan, koran, wilayah, rumah, kamar, foto, riwayat) dan **semua pengaturan** (bahasa, tema, maju otomatis, dll.). Setelah dipulihkan, pengaturan langsung berlaku. File peta offline tidak ikut karena besar; peta yang sudah ada di HP tetap dipakai.
+
+File disimpan di folder **Haitatsu Navi Backup** di Google Drive pengguna. Aplikasi memakai izin `drive.file`, jadi hanya bisa melihat file yang ia buat sendiri.
+
+### Menyiapkan login Google (sekali saja)
+
+1. Buka <https://console.cloud.google.com/>, lalu buat project baru (mis. "Haitatsu Navi").
+2. **APIs & Services → Library**: cari **Google Drive API**, lalu **Enable**.
+3. **Google Auth Platform → Branding / OAuth consent screen**:
+   - Isi nama aplikasi dan email dukungan. Tipe: **External**.
+   - Di **Data Access**, tambahkan scope `.../auth/drive.file`.
+   - Di **Audience**, selama masih *Testing*, tambahkan akun Gmail yang akan dipakai login sebagai **Test users**.
+4. **Clients → Create client → Android**:
+   - Package name: `com.haitatsunavi.app`
+   - SHA-1: sidik jari kunci yang menandatangani APK. Lihat dengan `cd android` lalu `gradlew signingReport`, atau di Android Studio: Gradle → app → signingReport. Kalau APK rilis memakai kunci lain, buat juga client Android untuk SHA-1 kunci itu.
+5. **Clients → Create client → Web application**: beri nama bebas, lalu salin **Client ID**-nya (`xxxx.apps.googleusercontent.com`).
+6. Tempel Client ID **Web** itu di [lib/services/drive_config.dart](lib/services/drive_config.dart) (ganti `defaultValue: ''`), atau isi saat build:
+   `flutter build apk --dart-define=GOOGLE_WEB_CLIENT_ID=xxxx.apps.googleusercontent.com`
+7. Build ulang aplikasi. Di **Pengaturan → Backup Google Drive**, tekan **Masuk dengan Google**.
+
+Kalau login gagal atau langsung "dibatalkan", biasanya SHA-1, package name, atau Client ID Web-nya tidak cocok.
 
 ## Foto
 Setiap foto disimpan ±1280 px JPEG 70% (≈100–250 KB) + thumbnail 320 px, tanpa EXIF. File sementara kamera dihapus.
