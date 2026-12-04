@@ -15,7 +15,6 @@
   "noPapers": "Belum ada koran",
   "houseFallback": "Rumah #{seq}",
   "housesCount": "{count, plural, =0{Belum ada rumah} other{{count} rumah}}",
-
   "errLocationOff": "GPS mati. Nyalakan lokasi di HP.",
   "errLocationDenied": "Izin lokasi ditolak.",
   "errCompress": "Gagal mengompres foto.",
@@ -23,7 +22,6 @@
   "errNotBackup": "Bukan file backup Haitatsu Navi.",
   "errMapList": "Gagal mengambil daftar peta. Cek internet.",
   "errFailed": "Gagal: {error}",
-
   "homeEmptyTitle": "Belum ada area",
   "homeEmptyBody": "Buat area (mis. wilayah antarmu), tambah rute, lalu rekam rumah-rumah yang diantar.",
   "areaNew": "Area baru",
@@ -33,7 +31,6 @@
   "routeNewIn": "Rute baru di {area}",
   "routeHint": "mis. Pagi",
   "addRoute": "Tambah rute",
-
   "routeRename": "Ganti nama rute",
   "routeClearTrack": "Hapus jejak GPS",
   "routeClearTrackConfirm": "Hapus jejak GPS rute ini? (Rumah tidak terhapus.)",
@@ -46,7 +43,6 @@
   "routeEmptyTitle": "Belum ada rumah",
   "routeEmptyBody": "Tekan \"Rekam rute\", jalan dari titik start, lalu tekan \"+ Rumah\" di depan tiap rumah.",
   "reorderHint": "Tekan lama lalu geser untuk mengubah urutan",
-
   "stopNew": "Rumah baru",
   "stopEdit": "Ubah rumah #{seq}",
   "stopDeleteConfirm": "Hapus rumah ini beserta fotonya?",
@@ -66,7 +62,6 @@
   "noLocation": "Lokasi belum ada",
   "useMyPosition": "Pakai posisi saya",
   "needLocation": "Lokasi belum ada. Tekan \"Pakai posisi saya\".",
-
   "recordTitle": "Rekam: {name}",
   "setStart": "Jadikan titik start",
   "startSaved": "Titik start disimpan",
@@ -79,7 +74,6 @@
   "recordHint": "Berdiri di depan rumah, hadapkan HP ke rumah, lalu tekan + Rumah.",
   "addHouse": "+ Rumah",
   "finish": "Selesai",
-
   "delivery": "Antar",
   "autoAdvanceTip": "Maju otomatis setelah melewati rumah",
   "autoOn": "Maju otomatis: ON",
@@ -94,7 +88,6 @@
   "previous": "Sebelumnya",
   "skip": "Lewati",
   "done": "Selesai",
-
   "mapOnlineBanner": "Peta offline belum ada — memakai peta online.",
   "download": "Download",
   "searchingGps": "Mencari posisi GPS…",
@@ -108,7 +101,6 @@
   "dlCancelled": "Dibatalkan (yang sudah terunduh tetap disimpan)",
   "dlAlready": "Area ini sudah terunduh sebelumnya",
   "dlDone": "Peta terunduh ({size}). Sekarang bisa offline.",
-
   "language": "Bahasa",
   "langSystem": "Ikuti HP",
   "offlineMap": "Peta offline",
@@ -126,7 +118,6 @@
   "mapImported": "Peta diimpor ({size})",
   "deleteMapConfirm": "Hapus file peta?",
   "pmHowto": "Buat file di PC dengan tools/make_map.ps1, salin ke HP, lalu impor.",
-
   "paperTypes": "Jenis koran",
   "paperTypesHint": "Nama koran adalah nama merek, jadi tidak diterjemahkan. Ketuk warna untuk menggantinya.",
   "paperNew": "Koran baru",
@@ -143,7 +134,6 @@
   "hue": "Warna dasar",
   "saturation": "Kepekatan",
   "brightness": "Kecerahan",
-
   "photoStorage": "Penyimpanan foto",
   "photoInfo": "{count} foto · {size}",
   "photoInfoSub": "Foto otomatis dikompres (±1280 px, JPEG 70%) + thumbnail.",
@@ -151,7 +141,6 @@
   "recompressConfirm": "Kompres ulang semua foto ke ukuran lebih kecil (1024 px)? Kualitas sedikit turun.",
   "compressing": "Mengompres foto…",
   "recompressResult": "Hemat {saved} ({now} sekarang)",
-
   "backup": "Backup",
   "exportBackup": "Ekspor backup (.zip)",
   "exportSub": "Data + foto. Simpan di Drive / PC.",
@@ -161,5 +150,23 @@
   "restoreSub": "Mengganti SEMUA data di HP ini",
   "restoreConfirm": "Semua data sekarang akan diganti isi backup. Lanjut?",
   "restoring": "Memulihkan…",
-  "restored": "Data dipulihkan"
+  "restored": "Data dipulihkan",
+  "appearance": "Tampilan",
+  "themeColor": "Warna tema",
+  "themeMode": "Mode",
+  "modeSystem": "Ikuti HP",
+  "modeLight": "Terang",
+  "modeDark": "Gelap",
+  "paletteAi": "Indigo",
+  "paletteAsayake": "Fajar",
+  "paletteMatcha": "Matcha",
+  "paletteSumi": "Arang",
+  "paletteSakura": "Sakura",
+  "recommended": "Disarankan",
+  "greetingMorning": "Selamat pagi",
+  "greetingDay": "Selamat siang",
+  "greetingEvening": "Selamat malam",
+  "homeSummary": "{routes} rute · {houses} rumah",
+  "papersTotal": "Total {count} koran",
+  "arrivedHere": "Sudah sampai!"
 }

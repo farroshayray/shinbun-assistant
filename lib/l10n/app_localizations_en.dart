@@ -536,4 +536,80 @@ class L10nEn extends L10n {
 
   @override
   String get restored => 'Data restored';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeColor => 'Theme color';
+
+  @override
+  String get themeMode => 'Mode';
+
+  @override
+  String get modeSystem => 'Phone';
+
+  @override
+  String get modeLight => 'Light';
+
+  @override
+  String get modeDark => 'Dark';
+
+  @override
+  String get paletteAi => 'Indigo';
+
+  @override
+  String get paletteAsayake => 'Sunrise';
+
+  @override
+  String get paletteMatcha => 'Matcha';
+
+  @override
+  String get paletteSumi => 'Charcoal';
+
+  @override
+  String get paletteSakura => 'Sakura';
+
+  @override
+  String get recommended => 'Recommended';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingDay => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String homeSummary(int routes, int houses) {
+    String _temp0 = intl.Intl.pluralLogic(
+      routes,
+      locale: localeName,
+      other: '$routes routes',
+      one: '1 route',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      houses,
+      locale: localeName,
+      other: '$houses houses',
+      one: '1 house',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String papersTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count newspapers',
+      one: '1 newspaper',
+    );
+    return '$_temp0 in total';
+  }
+
+  @override
+  String get arrivedHere => 'You\'re here!';
 }

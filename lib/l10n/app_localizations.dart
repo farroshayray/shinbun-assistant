@@ -1004,6 +1004,114 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Data restored'**
   String get restored;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @themeColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme color'**
+  String get themeColor;
+
+  /// No description provided for @themeMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get themeMode;
+
+  /// No description provided for @modeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get modeSystem;
+
+  /// No description provided for @modeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get modeLight;
+
+  /// No description provided for @modeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get modeDark;
+
+  /// No description provided for @paletteAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Indigo'**
+  String get paletteAi;
+
+  /// No description provided for @paletteAsayake.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunrise'**
+  String get paletteAsayake;
+
+  /// No description provided for @paletteMatcha.
+  ///
+  /// In en, this message translates to:
+  /// **'Matcha'**
+  String get paletteMatcha;
+
+  /// No description provided for @paletteSumi.
+  ///
+  /// In en, this message translates to:
+  /// **'Charcoal'**
+  String get paletteSumi;
+
+  /// No description provided for @paletteSakura.
+  ///
+  /// In en, this message translates to:
+  /// **'Sakura'**
+  String get paletteSakura;
+
+  /// No description provided for @recommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get recommended;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingDay;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @homeSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{routes, plural, =1{1 route} other{{routes} routes}} · {houses, plural, =1{1 house} other{{houses} houses}}'**
+  String homeSummary(int routes, int houses);
+
+  /// No description provided for @papersTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 newspaper} other{{count} newspapers}} in total'**
+  String papersTotal(int count);
+
+  /// No description provided for @arrivedHere.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re here!'**
+  String get arrivedHere;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

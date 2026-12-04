@@ -522,4 +522,62 @@ class L10nId extends L10n {
 
   @override
   String get restored => 'Data dipulihkan';
+
+  @override
+  String get appearance => 'Tampilan';
+
+  @override
+  String get themeColor => 'Warna tema';
+
+  @override
+  String get themeMode => 'Mode';
+
+  @override
+  String get modeSystem => 'Ikuti HP';
+
+  @override
+  String get modeLight => 'Terang';
+
+  @override
+  String get modeDark => 'Gelap';
+
+  @override
+  String get paletteAi => 'Indigo';
+
+  @override
+  String get paletteAsayake => 'Fajar';
+
+  @override
+  String get paletteMatcha => 'Matcha';
+
+  @override
+  String get paletteSumi => 'Arang';
+
+  @override
+  String get paletteSakura => 'Sakura';
+
+  @override
+  String get recommended => 'Disarankan';
+
+  @override
+  String get greetingMorning => 'Selamat pagi';
+
+  @override
+  String get greetingDay => 'Selamat siang';
+
+  @override
+  String get greetingEvening => 'Selamat malam';
+
+  @override
+  String homeSummary(int routes, int houses) {
+    return '$routes rute · $houses rumah';
+  }
+
+  @override
+  String papersTotal(int count) {
+    return 'Total $count koran';
+  }
+
+  @override
+  String get arrivedHere => 'Sudah sampai!';
 }

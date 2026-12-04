@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'data/db.dart';
 import 'l10n/app_localizations.dart';
+import 'theme.dart';
 
 /// Bahasa aplikasi. null = ikuti bahasa HP.
 final ValueNotifier<Locale?> appLocale = ValueNotifier(null);
@@ -16,6 +17,33 @@ Future<void> loadLocale() async {
 Future<void> setLocale(String? code) async {
   await AppDb.instance.setSetting(_localeKey, code);
   appLocale.value = code == null ? null : Locale(code);
+}
+
+/// Tema: warna + mode terang/gelap.
+typedef AppLook = ({AppPalette palette, ThemeMode mode});
+final ValueNotifier<AppLook> appLook =
+    ValueNotifier((palette: AppPalette.ai, mode: ThemeMode.system));
+
+const _paletteKey = 'palette';
+const _modeKey = 'theme_mode';
+
+Future<void> loadLook() async {
+  final db = AppDb.instance;
+  final p = AppPalette.fromName(await db.getSetting(_paletteKey));
+  final modeName = await db.getSetting(_modeKey);
+  final m = ThemeMode.values.firstWhere((m) => m.name == modeName,
+      orElse: () => ThemeMode.system);
+  appLook.value = (palette: p, mode: m);
+}
+
+Future<void> setPalette(AppPalette p) async {
+  await AppDb.instance.setSetting(_paletteKey, p.name);
+  appLook.value = (palette: p, mode: appLook.value.mode);
+}
+
+Future<void> setThemeMode(ThemeMode m) async {
+  await AppDb.instance.setSetting(_modeKey, m.name);
+  appLook.value = (palette: appLook.value.palette, mode: m);
 }
 
 /// Nama bahasa ditulis dalam bahasanya sendiri.

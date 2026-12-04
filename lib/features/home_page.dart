@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
+import 'deliver_page.dart';
 import 'route_page.dart';
 import 'settings_page.dart';
 
@@ -128,20 +130,83 @@ class _HomePageState extends State<HomePage> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : _data.isEmpty
-              ? EmptyState(
-                  icon: Icons.map_outlined,
-                  title: l.homeEmptyTitle,
-                  body: l.homeEmptyBody)
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-                    itemCount: _data.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 16),
-                    itemBuilder: (_, i) => _areaCard(_data[i].$1, _data[i].$2),
-                  ),
-                ),
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                children: [
+                  _header(),
+                  const SizedBox(height: 16),
+                  if (_data.isEmpty)
+                    EmptyState(
+                        icon: Icons.map_outlined,
+                        title: l.homeEmptyTitle,
+                        body: l.homeEmptyBody)
+                  else
+                    for (final (area, routes) in _data) ...[
+                      _areaCard(area, routes),
+                      const SizedBox(height: 16),
+                    ],
+                ],
+              ),
+            ),
+    );
+  }
+
+  /// Kartu sapaan + ringkasan semua rute.
+  Widget _header() {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final hour = DateTime.now().hour;
+    final greeting = hour >= 4 && hour < 11
+        ? l.greetingMorning
+        : hour >= 11 && hour < 17
+            ? l.greetingDay
+            : l.greetingEvening;
+    final routes = _data.fold<int>(0, (n, a) => n + a.$2.length);
+    final houses = _data.fold<int>(
+        0, (n, a) => n + a.$2.fold<int>(0, (m, r) => m + r.active));
+    final papers = _data.fold<int>(
+        0,
+        (n, a) =>
+            n +
+            a.$2.fold<int>(
+                0, (m, r) => m + r.cargo.values.fold<int>(0, (x, y) => x + y)));
+    final (hStart, hEnd, fg) = headerColors(cs);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [hStart, hEnd],
+        ),
+      ),
+      child: Row(children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(greeting,
+                  style: TextStyle(
+                      color: fg, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(l.homeSummary(routes, houses),
+                  style: TextStyle(color: fg.withValues(alpha: 0.9))),
+              if (papers > 0)
+                Text(l.papersTotal(papers),
+                    style: TextStyle(color: fg.withValues(alpha: 0.9))),
+            ],
+          ),
+        ),
+        Icon(
+            hour >= 4 && hour < 17
+                ? Icons.wb_sunny_outlined
+                : Icons.nights_stay_outlined,
+            size: 44,
+            color: fg.withValues(alpha: 0.85)),
+      ]),
     );
   }
 
@@ -236,7 +301,13 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: cs.outline),
+              IconButton.filledTonal(
+                tooltip: l.startDelivery,
+                onPressed: info.active == 0
+                    ? null
+                    : () => _open(DeliverPage(routeId: info.route.id!)),
+                icon: const Icon(Icons.navigation_rounded),
+              ),
             ]),
           ),
         ),

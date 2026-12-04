@@ -15,7 +15,6 @@
   "noPapers": "新聞が未設定",
   "houseFallback": "{seq}軒目",
   "housesCount": "{count, plural, =0{家なし} other{{count}軒}}",
-
   "errLocationOff": "GPSがオフです。位置情報をオンにしてください。",
   "errLocationDenied": "位置情報の許可がありません。",
   "errCompress": "写真の圧縮に失敗しました。",
@@ -23,7 +22,6 @@
   "errNotBackup": "配達ナビのバックアップファイルではありません。",
   "errMapList": "地図リストを取得できません。ネット接続を確認してください。",
   "errFailed": "失敗しました: {error}",
-
   "homeEmptyTitle": "区域がまだありません",
   "homeEmptyBody": "区域を作り、ルートを追加して、配達する家を記録しましょう。",
   "areaNew": "新しい区域",
@@ -33,7 +31,6 @@
   "routeNewIn": "{area} に新しいルート",
   "routeHint": "例: 朝刊",
   "addRoute": "ルート追加",
-
   "routeRename": "ルート名を変更",
   "routeClearTrack": "GPS軌跡を削除",
   "routeClearTrackConfirm": "このルートのGPS軌跡を削除しますか？（家は残ります）",
@@ -46,7 +43,6 @@
   "routeEmptyTitle": "家がまだありません",
   "routeEmptyBody": "「ルートを記録」を押し、スタート地点から歩いて、各家の前で「+ 家」を押してください。",
   "reorderHint": "長押しでドラッグすると順番を変えられます",
-
   "stopNew": "新しい家",
   "stopEdit": "{seq}軒目を編集",
   "stopDeleteConfirm": "この家と写真を削除しますか？",
@@ -66,7 +62,6 @@
   "noLocation": "位置が未設定",
   "useMyPosition": "現在地を使う",
   "needLocation": "位置が未設定です。「現在地を使う」を押してください。",
-
   "recordTitle": "記録: {name}",
   "setStart": "スタート地点に設定",
   "startSaved": "スタート地点を保存しました",
@@ -79,7 +74,6 @@
   "recordHint": "家の前に立ち、スマホを家に向けてから「+ 家」を押してください。",
   "addHouse": "+ 家",
   "finish": "終了",
-
   "delivery": "配達",
   "autoAdvanceTip": "家を通り過ぎたら自動で次へ",
   "autoOn": "自動で次へ: オン",
@@ -94,7 +88,6 @@
   "previous": "前へ",
   "skip": "スキップ",
   "done": "完了",
-
   "mapOnlineBanner": "オフライン地図がありません — オンライン地図を使用中。",
   "download": "ダウンロード",
   "searchingGps": "GPSで現在地を検索中…",
@@ -108,7 +101,6 @@
   "dlCancelled": "キャンセルしました（取得済みの分は保存されます）",
   "dlAlready": "この範囲はダウンロード済みです",
   "dlDone": "地図をダウンロードしました（{size}）。オフラインで使えます。",
-
   "language": "言語",
   "langSystem": "端末の設定に従う",
   "offlineMap": "オフライン地図",
@@ -126,7 +118,6 @@
   "mapImported": "地図を取り込みました（{size}）",
   "deleteMapConfirm": "地図ファイルを削除しますか？",
   "pmHowto": "PCで tools/make_map.ps1 を使ってファイルを作り、スマホにコピーして取り込んでください。",
-
   "paperTypes": "新聞の種類",
   "paperTypesHint": "新聞名はブランド名なので翻訳されません。色をタップすると変更できます。",
   "paperNew": "新聞を追加",
@@ -143,7 +134,6 @@
   "hue": "色相",
   "saturation": "彩度",
   "brightness": "明るさ",
-
   "photoStorage": "写真の容量",
   "photoInfo": "写真 {count} 枚 · {size}",
   "photoInfoSub": "写真は自動で圧縮されます（約1280 px、JPEG 70%）＋サムネイル。",
@@ -151,7 +141,6 @@
   "recompressConfirm": "すべての写真をさらに小さく（1024 px）しますか？画質が少し下がります。",
   "compressing": "写真を圧縮中…",
   "recompressResult": "{saved} 節約しました（現在 {now}）",
-
   "backup": "バックアップ",
   "exportBackup": "バックアップを書き出す (.zip)",
   "exportSub": "データと写真。Drive や PC に保存してください。",
@@ -161,5 +150,23 @@
   "restoreSub": "このスマホのデータがすべて置き換わります",
   "restoreConfirm": "現在のデータはすべてバックアップの内容に置き換わります。続けますか？",
   "restoring": "復元中…",
-  "restored": "データを復元しました"
+  "restored": "データを復元しました",
+  "appearance": "表示",
+  "themeColor": "テーマカラー",
+  "themeMode": "モード",
+  "modeSystem": "端末に従う",
+  "modeLight": "ライト",
+  "modeDark": "ダーク",
+  "paletteAi": "藍色",
+  "paletteAsayake": "朝焼け",
+  "paletteMatcha": "抹茶",
+  "paletteSumi": "墨",
+  "paletteSakura": "桜",
+  "recommended": "おすすめ",
+  "greetingMorning": "おはようございます",
+  "greetingDay": "こんにちは",
+  "greetingEvening": "こんばんは",
+  "homeSummary": "{routes}ルート · {houses}軒",
+  "papersTotal": "合計 {count} 部",
+  "arrivedHere": "到着しました！"
 }

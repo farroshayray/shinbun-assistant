@@ -513,4 +513,62 @@ class L10nJa extends L10n {
 
   @override
   String get restored => 'データを復元しました';
+
+  @override
+  String get appearance => '表示';
+
+  @override
+  String get themeColor => 'テーマカラー';
+
+  @override
+  String get themeMode => 'モード';
+
+  @override
+  String get modeSystem => '端末に従う';
+
+  @override
+  String get modeLight => 'ライト';
+
+  @override
+  String get modeDark => 'ダーク';
+
+  @override
+  String get paletteAi => '藍色';
+
+  @override
+  String get paletteAsayake => '朝焼け';
+
+  @override
+  String get paletteMatcha => '抹茶';
+
+  @override
+  String get paletteSumi => '墨';
+
+  @override
+  String get paletteSakura => '桜';
+
+  @override
+  String get recommended => 'おすすめ';
+
+  @override
+  String get greetingMorning => 'おはようございます';
+
+  @override
+  String get greetingDay => 'こんにちは';
+
+  @override
+  String get greetingEvening => 'こんばんは';
+
+  @override
+  String homeSummary(int routes, int houses) {
+    return '$routesルート · $houses軒';
+  }
+
+  @override
+  String papersTotal(int count) {
+    return '合計 $count 部';
+  }
+
+  @override
+  String get arrivedHere => '到着しました！';
 }

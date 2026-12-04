@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/route_map.dart';
 
@@ -375,11 +376,31 @@ class _DeliverPageState extends State<DeliverPage> {
     }
 
     return _CardShell(
-      color: _arrived ? cs.tertiaryContainer : null,
+      color: _arrived
+          ? Color.alphaBlend(arrivalColor.withValues(alpha: 0.18), cs.surface)
+          : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_arrived)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(
+                color: arrivalColor,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.where_to_vote, color: Colors.white),
+                const SizedBox(width: 6),
+                Text(l.arrivedHere,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800)),
+              ]),
+            ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

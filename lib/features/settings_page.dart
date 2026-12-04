@@ -14,6 +14,7 @@ import '../services/photo_service.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/map_download.dart';
+import '../widgets/palette_picker.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -180,14 +181,47 @@ class _SettingsPageState extends State<SettingsPage> {
         ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
-            // ---------- Bahasa ----------
-            SectionHeader(l.language,
-                icon: Icons.translate,
+            // ---------- Tampilan & bahasa ----------
+            SectionHeader(l.appearance,
+                icon: Icons.palette_outlined,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 8)),
             _Group(children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                child: Text(l.themeColor,
+                    style: Theme.of(context).textTheme.labelLarge),
+              ),
+              const PalettePicker(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: const Icon(Icons.brightness_auto_outlined),
+                        label: Text(l.modeSystem)),
+                    ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: const Icon(Icons.light_mode_outlined),
+                        label: Text(l.modeLight)),
+                    ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: const Icon(Icons.dark_mode_outlined),
+                        label: Text(l.modeDark)),
+                  ],
+                  selected: {appLook.value.mode},
+                  onSelectionChanged: (v) async {
+                    await setThemeMode(v.first);
+                    setState(() {});
+                  },
+                ),
+              ),
+              const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(langCode == null
+                leading: const Icon(Icons.translate),
+                title: Text(l.language),
+                subtitle: Text(langCode == null
                     ? l.langSystem
                     : languageNames[langCode] ?? langCode),
                 trailing: const Icon(Icons.chevron_right),

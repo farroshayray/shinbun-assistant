@@ -1,23 +1,74 @@
 import 'package:flutter/material.dart';
 
-/// Warna utama: biru tinta koran.
-const brandColor = Color(0xFF1E5AA8);
+/// Pilihan warna tema bergaya warna tradisional Jepang.
+enum AppPalette {
+  ai(Color(0xFF1F4E79), DynamicSchemeVariant.fidelity, '藍'), // 藍 indigo (default)
+  asayake(Color(0xFFE2683C), DynamicSchemeVariant.fidelity, '朝焼け'), // 朝焼け fajar
+  matcha(Color(0xFF5B8C3A), DynamicSchemeVariant.fidelity, '抹茶'), // 抹茶
+  sumi(Color(0xFF3A3F44), DynamicSchemeVariant.neutral, '墨'), // 墨 arang
+  sakura(Color(0xFFC85A7C), DynamicSchemeVariant.fidelity, '桜'); // 桜
 
-ThemeData buildTheme(Brightness brightness) {
-  final scheme =
-      ColorScheme.fromSeed(seedColor: brandColor, brightness: brightness);
-  final radius = BorderRadius.circular(16);
+  const AppPalette(this.seed, this.variant, this.kanji);
+  final Color seed;
+  final DynamicSchemeVariant variant;
+
+  /// Nama Jepang, ditampilkan kecil di bawah nama bila bahasa bukan Jepang.
+  final String kanji;
+
+  static AppPalette fromName(String? n) =>
+      AppPalette.values.firstWhere((p) => p.name == n, orElse: () => ai);
+}
+
+/// Aksen "朝焼け" untuk momen penting (mis. sudah sampai di rumah).
+const arrivalColor = Color(0xFFF08A3E);
+
+/// Latar kertas washi: putih hangat yang tidak silau di luar ruangan.
+const _washi = Color(0xFFFAF8F3);
+const _sumiNight = Color(0xFF121417);
+
+ThemeData buildTheme(AppPalette palette, Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  var scheme = ColorScheme.fromSeed(
+    seedColor: palette.seed,
+    brightness: brightness,
+    dynamicSchemeVariant: palette.variant,
+  );
+  // Permukaan bernuansa kertas (terang) / tinta (gelap), sedikit diwarnai tema.
+  final base = dark ? _sumiNight : _washi;
+  Color tint(double a) => Color.alphaBlend(scheme.primary.withValues(alpha: a), base);
+  scheme = scheme.copyWith(
+    surface: base,
+    surfaceContainerLowest: base,
+    surfaceContainerLow: tint(dark ? 0.05 : 0.025),
+    surfaceContainer: tint(dark ? 0.08 : 0.045),
+    surfaceContainerHigh: tint(dark ? 0.11 : 0.07),
+    surfaceContainerHighest: tint(dark ? 0.15 : 0.10),
+  );
+
+  final radius = BorderRadius.circular(18);
+  final textTheme = ThemeData(brightness: brightness).textTheme.apply(
+        bodyColor: scheme.onSurface,
+        displayColor: scheme.onSurface,
+      );
+
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surfaceContainerLowest,
+    textTheme: textTheme.copyWith(
+      titleLarge: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium:
+          textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+    ),
+    scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surfaceContainerLowest,
+      backgroundColor: scheme.surface,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0.5,
       titleTextStyle: TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         color: scheme.onSurface,
+        letterSpacing: 0.2,
       ),
     ),
     cardTheme: CardThemeData(
@@ -25,42 +76,72 @@ ThemeData buildTheme(Brightness brightness) {
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
       ),
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(48, 50),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size(48, 48),
+        minimumSize: const Size(48, 50),
+        side: BorderSide(color: scheme.outlineVariant),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      fillColor: scheme.surfaceContainerHigh,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: scheme.primary, width: 2),
       ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
       shape: RoundedRectangleBorder(borderRadius: radius),
     ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+    ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.5)),
     listTileTheme: const ListTileThemeData(
       contentPadding: EdgeInsets.symmetric(horizontal: 16),
     ),
   );
+}
+
+/// Warna kartu sapaan: tegas di mode terang, dalam & redup di mode gelap
+/// supaya tidak silau saat subuh. Mengembalikan (warna awal, akhir, teks).
+(Color, Color, Color) headerColors(ColorScheme cs) {
+  final dark = cs.brightness == Brightness.dark;
+  var start = dark ? cs.primaryContainer : cs.primary;
+  if (dark) {
+    final h = HSLColor.fromColor(start);
+    if (h.lightness > 0.30) start = h.withLightness(0.30).toColor();
+  }
+  final hsl = HSLColor.fromColor(start);
+  final end = hsl
+      .withHue((hsl.hue + 18) % 360)
+      .withLightness((hsl.lightness + (dark ? -0.06 : 0.12)).clamp(0.0, 1.0))
+      .toColor();
+  // Mode gelap: teks terang bernuansa warna tema (kontras tinggi di latar gelap).
+  return (start, end, dark ? Color.lerp(cs.primary, Colors.white, 0.55)! : cs.onPrimary);
 }

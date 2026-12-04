@@ -10,6 +10,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await AppDb.instance.open();
   await loadLocale();
+  await loadLook();
   runApp(const HaitatsuNaviApp());
 }
 
@@ -18,14 +19,15 @@ class HaitatsuNaviApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale?>(
-      valueListenable: appLocale,
-      builder: (context, locale, _) => MaterialApp(
+    return ListenableBuilder(
+      listenable: Listenable.merge([appLocale, appLook]),
+      builder: (context, _) => MaterialApp(
         onGenerateTitle: (c) => L10n.of(c).appTitle,
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
-        locale: locale, // null = ikuti bahasa HP
+        theme: buildTheme(appLook.value.palette, Brightness.light),
+        darkTheme: buildTheme(appLook.value.palette, Brightness.dark),
+        themeMode: appLook.value.mode,
+        locale: appLocale.value, // null = ikuti bahasa HP
         localizationsDelegates: L10n.localizationsDelegates,
         supportedLocales: L10n.supportedLocales,
         // Bahasa HP yang tidak didukung -> English.

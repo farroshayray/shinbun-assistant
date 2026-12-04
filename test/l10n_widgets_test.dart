@@ -9,7 +9,7 @@ import 'package:haitatsu_navi/widgets/common.dart';
 
 Widget _app(Locale locale, Widget child) => MaterialApp(
       locale: locale,
-      theme: buildTheme(Brightness.light),
+      theme: buildTheme(AppPalette.ai, Brightness.light),
       localizationsDelegates: L10n.localizationsDelegates,
       supportedLocales: L10n.supportedLocales,
       home: Scaffold(body: child),
