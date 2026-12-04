@@ -44,7 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# ---------- Khusus Shinbun Loc ----------
+# ---------- Khusus Haitatsu Navi ----------
 # File peta (besar, bisa dibuat ulang dengan tools/make_map.ps1)
 *.pmtiles
 *.mbtiles
@@ -52,6 +52,7 @@ app.*.map.json
 /tools/bin/
 
 # Backup data dari aplikasi (berisi foto rumah & alamat pelanggan: privat!)
+haitatsu-navi-backup-*.zip
 shinbun-backup-*.zip
 *.db
 

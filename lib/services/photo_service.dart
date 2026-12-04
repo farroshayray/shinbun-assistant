@@ -4,6 +4,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 
+import '../app_settings.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 
@@ -87,7 +88,7 @@ class PhotoService {
       keepExif: false,
     );
     if (result == null) {
-      throw Exception('Gagal mengompres foto');
+      throw const AppError(AppErrorCode.compress);
     }
     return File(result.path);
   }

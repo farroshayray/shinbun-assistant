@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 
+import '../app_settings.dart';
 import '../data/db.dart';
 import 'map_service.dart';
 
@@ -36,7 +37,7 @@ class BackupService {
     final zip = ZipEncoder().encode(archive, level: Deflate.NO_COMPRESSION)!;
     final stamp = DateTime.now().toIso8601String().substring(0, 10);
     final uri = await FilePicker.saveFile(
-      fileName: 'shinbun-backup-$stamp.zip',
+      fileName: 'haitatsu-navi-backup-$stamp.zip',
       bytes: Uint8List.fromList(zip),
       mimeType: 'application/zip',
     );
@@ -49,7 +50,7 @@ class BackupService {
     final bytes = await File(files.first.path!).readAsBytes();
     final archive = ZipDecoder().decodeBytes(bytes);
     if (archive.findFile(AppDb.dbFileName) == null) {
-      throw Exception('Bukan file backup Shinbun Loc');
+      throw const AppError(AppErrorCode.notBackup);
     }
 
     final db = AppDb.instance;

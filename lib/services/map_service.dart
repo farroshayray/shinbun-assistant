@@ -5,6 +5,7 @@ import 'package:path/path.dart' as p;
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
+import '../app_settings.dart';
 import '../data/db.dart';
 import 'offline_tiles.dart';
 
@@ -52,7 +53,7 @@ class MapService {
     if (files.isEmpty || files.first.path == null) return null;
     final src = File(files.first.path!);
     if (!src.path.toLowerCase().endsWith('.pmtiles')) {
-      throw Exception('File harus berekstensi .pmtiles');
+      throw const AppError(AppErrorCode.notPmtiles);
     }
     final db = AppDb.instance;
     final dir = Directory(db.abs('maps'));

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shinbun_loc/services/geo.dart';
+import 'package:haitatsu_navi/services/geo.dart';
 
 void main() {
   group('angleDiff', () {

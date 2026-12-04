@@ -8,6 +8,7 @@ import 'package:pmtiles/pmtiles.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 
+import '../app_settings.dart';
 import '../data/db.dart';
 import 'tile_math.dart';
 
@@ -71,7 +72,7 @@ class OfflineTileStore {
       final req = await client.getUrl(Uri.parse(_buildsUrl));
       final res = await req.close();
       if (res.statusCode != 200) {
-        throw Exception('Gagal mengambil daftar peta (${res.statusCode})');
+        throw const AppError(AppErrorCode.mapList);
       }
       final list = jsonDecode(await res.transform(utf8.decoder).join()) as List;
       final keys = list.map((e) => (e as Map)['key'] as String).toList()

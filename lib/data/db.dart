@@ -5,12 +5,14 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
+import 'paper_presets.dart';
 
 /// Akses database SQLite lokal (offline).
 class AppDb {
   AppDb._();
   static final AppDb instance = AppDb._();
 
+  // Nama file lama dipertahankan agar backup lama tetap bisa dipulihkan.
   static const dbFileName = 'shinbun.db';
   Database? _db;
   late String docsDir;
@@ -48,16 +50,9 @@ class AppDb {
           qty INTEGER NOT NULL, PRIMARY KEY(stop_id, paper_id))''');
         await db.execute(
             'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
-        // Contoh jenis koran awal (bisa diubah di Pengaturan).
-        const defaults = {
-          '読売': 0xFF1565C0,
-          '朝日': 0xFFC62828,
-          '毎日': 0xFF2E7D32,
-          '日経': 0xFFEF6C00,
-          '産経': 0xFF6A1B9A,
-        };
-        for (final e in defaults.entries) {
-          await db.insert('papers', {'name': e.key, 'color': e.value});
+        // Koran awal: 5 koran nasional Jepang (bisa diubah di Pengaturan).
+        for (final p in defaultPapers) {
+          await db.insert('papers', {'name': p.name, 'color': p.color});
         }
       },
     );

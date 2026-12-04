@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
+import '../l10n/app_localizations.dart';
 import '../services/location_service.dart';
 import '../services/offline_tiles.dart';
 import '../services/photo_service.dart';
@@ -9,17 +11,18 @@ import 'common.dart';
 /// Alur "Download peta sekitar saya": baca GPS -> pilih radius -> unduh.
 /// Mengembalikan true bila ada tile yang tersimpan.
 Future<bool> downloadMapAroundMe(BuildContext context) async {
-  final err = await LocationService.ensurePermission();
-  if (err != null) {
-    if (context.mounted) toast(context, err);
+  final l = L10n.of(context);
+  final issue = await LocationService.ensurePermission();
+  if (issue != null) {
+    if (context.mounted) toast(context, locationIssueText(l, issue));
     return false;
   }
   if (!context.mounted) return false;
-  toast(context, 'Mencari posisi GPS…');
+  toast(context, l.searchingGps);
   final me = await LocationService.current();
   if (!context.mounted) return false;
   if (me == null) {
-    toast(context, 'Posisi GPS tidak ditemukan. Coba di luar ruangan.');
+    toast(context, l.gpsNotFound);
     return false;
   }
 
@@ -27,24 +30,27 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
   final radius = await showDialog<double>(
     context: context,
     builder: (c) => SimpleDialog(
-      title: const Text('Download peta sekitar posisimu'),
+      title: Text(l.dlTitle),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text(
-            'Posisi: ${me.latitude.toStringAsFixed(5)}, '
-            '${me.longitude.toStringAsFixed(5)}\n'
-            'Butuh internet sekali ini saja. Pilih jangkauan:',
-            style: const TextStyle(fontSize: 13),
-          ),
+          child: HintText(l.dlBody('${me.latitude.toStringAsFixed(5)}, '
+              '${me.longitude.toStringAsFixed(5)}')),
         ),
-        for (final km in [1.0, 2.0, 3.0, 5.0])
+        for (final km in [1, 2, 3, 5])
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(c, km),
-            child: Text(
-                'Radius ${km.toStringAsFixed(0)} km  '
-                '(±${formatBytes(tilesAround(me, km, maxZoom: OfflineTileStore.maxZoom).length * 70 * 1024)})',
-                style: const TextStyle(fontSize: 16)),
+            onPressed: () => Navigator.pop(c, km.toDouble()),
+            child: Row(children: [
+              const Icon(Icons.radar, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                  child: Text(l.dlRadius(km),
+                      style: const TextStyle(fontSize: 16))),
+              Text(
+                  '±${formatBytes(tilesAround(me, km.toDouble(), maxZoom: OfflineTileStore.maxZoom).length * 70 * 1024)}',
+                  style: TextStyle(
+                      color: Theme.of(c).colorScheme.onSurfaceVariant)),
+            ]),
           ),
       ],
     ),
@@ -57,18 +63,17 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
     context: context,
     barrierDismissible: false,
     builder: (c) => AlertDialog(
-      title: const Text('Mengunduh peta…'),
+      title: Text(l.dlProgress),
       content: ValueListenableBuilder<(int, int)>(
         valueListenable: progress,
         builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, children: [
           LinearProgressIndicator(value: v.$2 == 0 ? null : v.$1 / v.$2),
           const SizedBox(height: 8),
-          Text(v.$2 == 0 ? 'Menyiapkan…' : '${v.$1} / ${v.$2} tile'),
+          Text(v.$2 == 0 ? l.preparing : l.tilesProgress(v.$1, v.$2)),
         ]),
       ),
       actions: [
-        TextButton(
-            onPressed: () => cancelled = true, child: const Text('Batal')),
+        TextButton(onPressed: () => cancelled = true, child: Text(l.cancel)),
       ],
     ),
   );
@@ -84,12 +89,12 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
     );
     ok = await OfflineTileStore.instance.hasTiles();
     msg = cancelled
-        ? 'Dibatalkan (yang sudah terunduh tetap disimpan)'
+        ? l.dlCancelled
         : bytes == 0
-            ? 'Area ini sudah terunduh sebelumnya'
-            : 'Peta terunduh (${formatBytes(bytes)}). Sekarang bisa offline.';
+            ? l.dlAlready
+            : l.dlDone(formatBytes(bytes));
   } catch (e) {
-    msg = 'Gagal mengunduh: $e';
+    msg = errorText(l, e);
   }
   if (context.mounted) {
     Navigator.of(context, rootNavigator: true).pop(); // tutup dialog progres

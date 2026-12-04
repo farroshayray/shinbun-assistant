@@ -1,4 +1,4 @@
-# Shinbun Loc 📰
+# 配達ナビ · Haitatsu Navi 📰
 
 Aplikasi Android (Flutter) untuk pengantar koran: menyimpan **foto rumah, titik GPS, nomor rumah, dan jenis koran** per rute, lalu menuntun saat mengantar (rumah berikutnya, **KIRI/KANAN**, jarak, foto). Semua jalan **offline**.
 

@@ -1,0 +1,1042 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_id.dart';
+import 'app_localizations_ja.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of L10n
+/// returned by `L10n.of(context)`.
+///
+/// Applications need to include `L10n.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: L10n.localizationsDelegates,
+///   supportedLocales: L10n.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the L10n.supportedLocales
+/// property.
+abstract class L10n {
+  L10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static L10n of(BuildContext context) {
+    return Localizations.of<L10n>(context, L10n)!;
+  }
+
+  static const LocalizationsDelegate<L10n> delegate = _L10nDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('id'),
+    Locale('ja'),
+  ];
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Haitatsu Navi'**
+  String get appTitle;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @yes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get yes;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @area.
+  ///
+  /// In en, this message translates to:
+  /// **'Area'**
+  String get area;
+
+  /// No description provided for @route.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get route;
+
+  /// No description provided for @sideLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'LEFT'**
+  String get sideLeft;
+
+  /// No description provided for @sideRight.
+  ///
+  /// In en, this message translates to:
+  /// **'RIGHT'**
+  String get sideRight;
+
+  /// No description provided for @noPapers.
+  ///
+  /// In en, this message translates to:
+  /// **'No newspapers yet'**
+  String get noPapers;
+
+  /// No description provided for @houseFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'House #{seq}'**
+  String houseFallback(int seq);
+
+  /// No description provided for @housesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No houses} =1{1 house} other{{count} houses}}'**
+  String housesCount(int count);
+
+  /// No description provided for @errLocationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS is off. Turn on location on your phone.'**
+  String get errLocationOff;
+
+  /// No description provided for @errLocationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission denied.'**
+  String get errLocationDenied;
+
+  /// No description provided for @errCompress.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to compress the photo.'**
+  String get errCompress;
+
+  /// No description provided for @errNotPmtiles.
+  ///
+  /// In en, this message translates to:
+  /// **'The file must be a .pmtiles file.'**
+  String get errNotPmtiles;
+
+  /// No description provided for @errNotBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a Haitatsu Navi backup file.'**
+  String get errNotBackup;
+
+  /// No description provided for @errMapList.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get the map list. Check your internet.'**
+  String get errMapList;
+
+  /// No description provided for @errFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String errFailed(String error);
+
+  /// No description provided for @homeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No areas yet'**
+  String get homeEmptyTitle;
+
+  /// No description provided for @homeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an area (e.g. your delivery zone), add a route, then record the houses you deliver to.'**
+  String get homeEmptyBody;
+
+  /// No description provided for @areaNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New area'**
+  String get areaNew;
+
+  /// No description provided for @areaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Zone 3 / Chuo 2-chome'**
+  String get areaHint;
+
+  /// No description provided for @areaRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename area'**
+  String get areaRename;
+
+  /// No description provided for @areaDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete area \"{name}\" with all its routes, houses and photos?'**
+  String areaDeleteConfirm(String name);
+
+  /// No description provided for @routeNewIn.
+  ///
+  /// In en, this message translates to:
+  /// **'New route in {area}'**
+  String routeNewIn(String area);
+
+  /// No description provided for @routeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Morning'**
+  String get routeHint;
+
+  /// No description provided for @addRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Add route'**
+  String get addRoute;
+
+  /// No description provided for @routeRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename route'**
+  String get routeRename;
+
+  /// No description provided for @routeClearTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete GPS track'**
+  String get routeClearTrack;
+
+  /// No description provided for @routeClearTrackConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this route\'s GPS track? (Houses are kept.)'**
+  String get routeClearTrackConfirm;
+
+  /// No description provided for @routeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete route'**
+  String get routeDelete;
+
+  /// No description provided for @routeDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete route \"{name}\" with all its houses and photos?'**
+  String routeDeleteConfirm(String name);
+
+  /// No description provided for @recordRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Record route'**
+  String get recordRoute;
+
+  /// No description provided for @recordMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Record / add'**
+  String get recordMore;
+
+  /// No description provided for @startDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Start delivery'**
+  String get startDelivery;
+
+  /// No description provided for @cargo.
+  ///
+  /// In en, this message translates to:
+  /// **'Load to bring'**
+  String get cargo;
+
+  /// No description provided for @routeEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No houses yet'**
+  String get routeEmptyTitle;
+
+  /// No description provided for @routeEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Record route\", walk from the start point and tap \"+ House\" in front of each house.'**
+  String get routeEmptyBody;
+
+  /// No description provided for @reorderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press and drag to change the order'**
+  String get reorderHint;
+
+  /// No description provided for @stopNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New house'**
+  String get stopNew;
+
+  /// No description provided for @stopEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit house #{seq}'**
+  String stopEdit(int seq);
+
+  /// No description provided for @stopDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this house and its photos?'**
+  String get stopDeleteConfirm;
+
+  /// No description provided for @photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photos;
+
+  /// No description provided for @photoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo saved ({size})'**
+  String photoSaved(String size);
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get takePhoto;
+
+  /// No description provided for @houseInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'House'**
+  String get houseInfo;
+
+  /// No description provided for @houseNo.
+  ///
+  /// In en, this message translates to:
+  /// **'House number'**
+  String get houseNo;
+
+  /// No description provided for @namePlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Name plate (表札) — optional'**
+  String get namePlate;
+
+  /// No description provided for @sideQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Which side is the house while walking?'**
+  String get sideQuestion;
+
+  /// No description provided for @sideAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Detected from the phone direction — fix it if wrong.'**
+  String get sideAuto;
+
+  /// No description provided for @papers.
+  ///
+  /// In en, this message translates to:
+  /// **'Newspapers'**
+  String get papers;
+
+  /// No description provided for @note.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (e.g. blue mailbox, no delivery on Sunday)'**
+  String get note;
+
+  /// No description provided for @activeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active (delivered)'**
+  String get activeTitle;
+
+  /// No description provided for @activeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off if the subscription is paused'**
+  String get activeSub;
+
+  /// No description provided for @location.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get location;
+
+  /// No description provided for @noLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'No location yet'**
+  String get noLocation;
+
+  /// No description provided for @useMyPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my position'**
+  String get useMyPosition;
+
+  /// No description provided for @needLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'No location yet. Tap \"Use my position\".'**
+  String get needLocation;
+
+  /// No description provided for @recordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record: {name}'**
+  String recordTitle(String name);
+
+  /// No description provided for @setStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as start point'**
+  String get setStart;
+
+  /// No description provided for @startSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Start point saved'**
+  String get startSaved;
+
+  /// No description provided for @pauseTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause track recording'**
+  String get pauseTrack;
+
+  /// No description provided for @resumeTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume track recording'**
+  String get resumeTrack;
+
+  /// No description provided for @waitingGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for GPS…'**
+  String get waitingGps;
+
+  /// No description provided for @gpsAccuracy.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS ±{m} m'**
+  String gpsAccuracy(int m);
+
+  /// No description provided for @recording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording'**
+  String get recording;
+
+  /// No description provided for @paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get paused;
+
+  /// No description provided for @recordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand in front of the house, point the phone at it, then tap + House.'**
+  String get recordHint;
+
+  /// No description provided for @addHouse.
+  ///
+  /// In en, this message translates to:
+  /// **'+ House'**
+  String get addHouse;
+
+  /// No description provided for @finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get finish;
+
+  /// No description provided for @delivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get delivery;
+
+  /// No description provided for @autoAdvanceTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-advance after passing a house'**
+  String get autoAdvanceTip;
+
+  /// No description provided for @autoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-advance: ON'**
+  String get autoOn;
+
+  /// No description provided for @autoOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-advance: OFF (tap Done)'**
+  String get autoOff;
+
+  /// No description provided for @toStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Head to the START point'**
+  String get toStart;
+
+  /// No description provided for @start.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get start;
+
+  /// No description provided for @allDone.
+  ///
+  /// In en, this message translates to:
+  /// **'All houses done.'**
+  String get allDone;
+
+  /// No description provided for @finishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished! 🎉'**
+  String get finishedTitle;
+
+  /// No description provided for @deliveredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 house delivered} other{{count} houses delivered}}'**
+  String deliveredCount(int count);
+
+  /// No description provided for @skippedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 skipped} other{{count} skipped}}'**
+  String skippedCount(int count);
+
+  /// No description provided for @goSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to skipped houses'**
+  String get goSkipped;
+
+  /// No description provided for @previous.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// No description provided for @skip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skip;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @mapOnlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'No offline map yet — using the online map.'**
+  String get mapOnlineBanner;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @searchingGps.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your GPS position…'**
+  String get searchingGps;
+
+  /// No description provided for @gpsNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'GPS position not found. Try outdoors.'**
+  String get gpsNotFound;
+
+  /// No description provided for @dlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download map around you'**
+  String get dlTitle;
+
+  /// No description provided for @dlBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Position: {pos}\nInternet is needed only this once. Choose a range:'**
+  String dlBody(String pos);
+
+  /// No description provided for @dlRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Radius {km} km'**
+  String dlRadius(int km);
+
+  /// No description provided for @dlProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading map…'**
+  String get dlProgress;
+
+  /// No description provided for @preparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get preparing;
+
+  /// No description provided for @tilesProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} / {total} tiles'**
+  String tilesProgress(int done, int total);
+
+  /// No description provided for @dlCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled (what was downloaded is kept)'**
+  String get dlCancelled;
+
+  /// No description provided for @dlAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'This area was already downloaded'**
+  String get dlAlready;
+
+  /// No description provided for @dlDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Map downloaded ({size}). Works offline now.'**
+  String dlDone(String size);
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @langSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow phone'**
+  String get langSystem;
+
+  /// No description provided for @offlineMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline map'**
+  String get offlineMap;
+
+  /// No description provided for @tilesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No downloaded map yet'**
+  String get tilesNone;
+
+  /// No description provided for @tilesInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded: {count} tiles · {size}'**
+  String tilesInfo(int count, String size);
+
+  /// No description provided for @tilesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand in your work area, then tap Download. Repeat elsewhere to add more areas.'**
+  String get tilesHint;
+
+  /// No description provided for @downloadAroundMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Download map around me'**
+  String get downloadAroundMe;
+
+  /// No description provided for @deleteTilesConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all downloaded maps?'**
+  String get deleteTilesConfirm;
+
+  /// No description provided for @importAlt.
+  ///
+  /// In en, this message translates to:
+  /// **'Other way: import a .pmtiles file from a PC'**
+  String get importAlt;
+
+  /// No description provided for @pmNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No .pmtiles file'**
+  String get pmNone;
+
+  /// No description provided for @pmInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Map file installed ({size})'**
+  String pmInstalled(String size);
+
+  /// No description provided for @pmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'If present, this file is used instead of the downloaded map.'**
+  String get pmHint;
+
+  /// No description provided for @importPm.
+  ///
+  /// In en, this message translates to:
+  /// **'Import .pmtiles'**
+  String get importPm;
+
+  /// No description provided for @copyingMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying map…'**
+  String get copyingMap;
+
+  /// No description provided for @mapImported.
+  ///
+  /// In en, this message translates to:
+  /// **'Map imported ({size})'**
+  String mapImported(String size);
+
+  /// No description provided for @deleteMapConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the map file?'**
+  String get deleteMapConfirm;
+
+  /// No description provided for @pmHowto.
+  ///
+  /// In en, this message translates to:
+  /// **'Create the file on a PC with tools/make_map.ps1, copy it to the phone, then import it.'**
+  String get pmHowto;
+
+  /// No description provided for @paperTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Newspaper types'**
+  String get paperTypes;
+
+  /// No description provided for @paperTypesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are brand names, so they are not translated. Tap a color to change it.'**
+  String get paperTypesHint;
+
+  /// No description provided for @paperNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New newspaper'**
+  String get paperNew;
+
+  /// No description provided for @paperEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit newspaper'**
+  String get paperEdit;
+
+  /// No description provided for @paperName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get paperName;
+
+  /// No description provided for @paperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 読売 / 朝日 / スポーツ報知'**
+  String get paperHint;
+
+  /// No description provided for @paperColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get paperColor;
+
+  /// No description provided for @paperDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? It is also removed from every house.'**
+  String paperDeleteConfirm(String name);
+
+  /// No description provided for @addPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Add newspaper'**
+  String get addPaper;
+
+  /// No description provided for @addFromPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'From list'**
+  String get addFromPreset;
+
+  /// No description provided for @presetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese newspapers'**
+  String get presetsTitle;
+
+  /// No description provided for @presetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add ({count})'**
+  String presetsAdd(int count);
+
+  /// No description provided for @alreadyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'already added'**
+  String get alreadyAdded;
+
+  /// No description provided for @hue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get hue;
+
+  /// No description provided for @saturation.
+  ///
+  /// In en, this message translates to:
+  /// **'Saturation'**
+  String get saturation;
+
+  /// No description provided for @brightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get brightness;
+
+  /// No description provided for @photoStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo storage'**
+  String get photoStorage;
+
+  /// No description provided for @photoInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} photos · {size}'**
+  String photoInfo(int count, String size);
+
+  /// No description provided for @photoInfoSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are compressed automatically (~1280 px, JPEG 70%) plus a thumbnail.'**
+  String get photoInfoSub;
+
+  /// No description provided for @recompressAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Recompress all photos'**
+  String get recompressAll;
+
+  /// No description provided for @recompressConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Recompress all photos to a smaller size (1024 px)? Quality drops slightly.'**
+  String get recompressConfirm;
+
+  /// No description provided for @compressing.
+  ///
+  /// In en, this message translates to:
+  /// **'Compressing photos…'**
+  String get compressing;
+
+  /// No description provided for @recompressResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {saved} ({now} now)'**
+  String recompressResult(String saved, String now);
+
+  /// No description provided for @backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup'**
+  String get backup;
+
+  /// No description provided for @exportBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Export backup (.zip)'**
+  String get exportBackup;
+
+  /// No description provided for @exportSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Data and photos. Keep it on Drive or a PC.'**
+  String get exportSub;
+
+  /// No description provided for @creatingBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating backup…'**
+  String get creatingBackup;
+
+  /// No description provided for @backupSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup saved'**
+  String get backupSaved;
+
+  /// No description provided for @restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get restore;
+
+  /// No description provided for @restoreSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces ALL data on this phone'**
+  String get restoreSub;
+
+  /// No description provided for @restoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'All current data will be replaced by the backup. Continue?'**
+  String get restoreConfirm;
+
+  /// No description provided for @restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Restoring…'**
+  String get restoring;
+
+  /// No description provided for @restored.
+  ///
+  /// In en, this message translates to:
+  /// **'Data restored'**
+  String get restored;
+}
+
+class _L10nDelegate extends LocalizationsDelegate<L10n> {
+  const _L10nDelegate();
+
+  @override
+  Future<L10n> load(Locale locale) {
+    return SynchronousFuture<L10n>(lookupL10n(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'id', 'ja'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_L10nDelegate old) => false;
+}
+
+L10n lookupL10n(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return L10nEn();
+    case 'id':
+      return L10nId();
+    case 'ja':
+      return L10nJa();
+  }
+
+  throw FlutterError(
+    'L10n.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

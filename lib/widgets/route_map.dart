@@ -5,6 +5,7 @@ import 'package:vector_map_tiles/vector_map_tiles.dart';
 import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
 import '../services/map_service.dart';
 import 'map_download.dart';
 
@@ -93,7 +94,7 @@ class _RouteMapState extends State<RouteMap> {
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.shinbunloc.shinbun_loc',
+                    userAgentPackageName: 'com.haitatsunavi.app',
                     maxNativeZoom: 19,
                   ),
                 if (widget.track.length > 1)
@@ -145,15 +146,20 @@ class _RouteMapState extends State<RouteMap> {
                 left: 8,
                 right: 8,
                 child: Material(
-                  color: Colors.orange.shade100,
-                  borderRadius: BorderRadius.circular(8),
+                  color: Theme.of(context).colorScheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                  elevation: 2,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
                     child: Row(children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Peta offline belum ada — sekarang memakai peta online.',
-                          style: TextStyle(fontSize: 12),
+                          L10n.of(context).mapOnlineBanner,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onTertiaryContainer),
                         ),
                       ),
                       TextButton.icon(
@@ -164,7 +170,7 @@ class _RouteMapState extends State<RouteMap> {
                           }
                         },
                         icon: const Icon(Icons.download, size: 18),
-                        label: const Text('Download'),
+                        label: Text(L10n.of(context).download),
                       ),
                     ]),
                   ),

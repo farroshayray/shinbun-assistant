@@ -1,4 +1,4 @@
-package com.shinbunloc.shinbun_loc
+package com.haitatsunavi.app
 
 import io.flutter.embedding.android.FlutterActivity
 

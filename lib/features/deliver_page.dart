@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -9,6 +10,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
 import '../widgets/common.dart';
@@ -41,7 +43,7 @@ class _DeliverPageState extends State<DeliverPage> {
   bool _follow = true;
   LatLng? _me;
   final List<LatLng> _myTrack = [];
-  String? _error;
+  LocationIssue? _issue;
   StreamSubscription? _sub;
 
   @override
@@ -56,9 +58,9 @@ class _DeliverPageState extends State<DeliverPage> {
     _stops = await db.stops(widget.routeId, onlyActive: true);
     _types = await db.papers();
     _atStart = _route!.start == null;
-    _error = await LocationService.ensurePermission();
+    _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
-    if (_error != null) return;
+    if (_issue != null) return;
     _sub = LocationService.stream().listen(_onPos);
   }
 
@@ -149,13 +151,17 @@ class _DeliverPageState extends State<DeliverPage> {
   Future<void> _finishedDialog() async {
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
+    final l = L10n.of(context);
     final skipped = _stops.length - _done.length;
     await showDialog(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Selesai! 🎉'),
-        content: Text('${_done.length} rumah diantar'
-            '${skipped > 0 ? ', $skipped dilewati' : ''}.'),
+        icon: const Icon(Icons.celebration_outlined, size: 40),
+        title: Text(l.finishedTitle),
+        content: Text([
+          l.deliveredCount(_done.length),
+          if (skipped > 0) l.skippedCount(skipped),
+        ].join(' · ')),
         actions: [
           if (skipped > 0)
             TextButton(
@@ -165,14 +171,14 @@ class _DeliverPageState extends State<DeliverPage> {
                     _stops.indexWhere((s) => !_done.contains(s.id));
                 if (first >= 0) _jumpTo(first);
               },
-              child: const Text('Ke rumah yang dilewati'),
+              child: Text(l.goSkipped),
             ),
           FilledButton(
             onPressed: () {
               Navigator.pop(c);
               Navigator.pop(context);
             },
-            child: const Text('Tutup'),
+            child: Text(l.close),
           ),
         ],
       ),
@@ -189,6 +195,7 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   void _showPhotos(Stop s, int initial) {
+    final l = L10n.of(context);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -197,7 +204,8 @@ class _DeliverPageState extends State<DeliverPage> {
           appBar: AppBar(
               backgroundColor: Colors.black,
               foregroundColor: Colors.white,
-              title: Text(s.title)),
+              title: Text(stopTitle(l, s),
+                  style: const TextStyle(color: Colors.white))),
           body: PageView(
             controller: PageController(initialPage: initial),
             children: [
@@ -213,23 +221,42 @@ class _DeliverPageState extends State<DeliverPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
     final r = _route;
+    final total = _stops.length;
     return Scaffold(
       appBar: AppBar(
-        title: Text(r == null
-            ? 'Antar'
-            : '${r.name}  ${_done.length}/${_stops.length}'),
+        title: Text(r?.name ?? l.delivery),
+        bottom: total == 0
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(22),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                            minHeight: 8, value: _done.length / total),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text('${_done.length}/$total',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                  ]),
+                ),
+              ),
         actions: [
           IconButton(
-            tooltip: 'Maju otomatis saat sudah lewat',
-            icon: Icon(_autoAdvance ? Icons.fast_forward : Icons.touch_app),
+            tooltip: l.autoAdvanceTip,
+            icon: Icon(_autoAdvance
+                ? Icons.fast_forward_rounded
+                : Icons.touch_app_outlined),
             onPressed: () {
               setState(() => _autoAdvance = !_autoAdvance);
-              toast(
-                  context,
-                  _autoAdvance
-                      ? 'Maju otomatis: ON'
-                      : 'Maju otomatis: OFF (tekan Selesai)');
+              toast(context, _autoAdvance ? l.autoOn : l.autoOff);
             },
           ),
         ],
@@ -254,7 +281,7 @@ class _DeliverPageState extends State<DeliverPage> {
                       },
                     ),
                     Positioned(
-                      top: 56,
+                      top: 64,
                       right: 12,
                       child: FloatingActionButton.small(
                         heroTag: 'follow',
@@ -267,16 +294,19 @@ class _DeliverPageState extends State<DeliverPage> {
                             : Icons.location_searching),
                       ),
                     ),
-                    if (_error != null)
+                    if (_issue != null)
                       Positioned(
                         bottom: 8,
                         left: 8,
                         right: 8,
                         child: Material(
-                          color: Colors.red.shade100,
+                          color: cs.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
                           child: Padding(
-                              padding: const EdgeInsets.all(8),
-                              child: Text(_error!)),
+                              padding: const EdgeInsets.all(10),
+                              child: Text(locationIssueText(l, _issue!),
+                                  style: TextStyle(
+                                      color: cs.onErrorContainer))),
                         ),
                       ),
                   ]),
@@ -287,42 +317,52 @@ class _DeliverPageState extends State<DeliverPage> {
     );
   }
 
+  Widget _directionArrow() {
+    final rel = _relativeAngle;
+    if (rel == null) return const SizedBox(width: 40);
+    return Transform.rotate(
+      angle: rel * math.pi / 180,
+      child: Icon(Icons.navigation_rounded,
+          size: 40, color: Theme.of(context).colorScheme.primary),
+    );
+  }
+
   Widget _buildCard() {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final dist = (_me != null && _target != null)
         ? distanceM(_me!, _target!)
         : null;
-    final rel = _relativeAngle;
-    final arrow = rel == null
-        ? const SizedBox(width: 48)
-        : Transform.rotate(
-            angle: rel * 3.1415926535 / 180,
-            child: const Icon(Icons.navigation, size: 48, color: Colors.blue),
-          );
 
     // ---- Menuju titik start ----
     if (!_atStart) {
       return _CardShell(
-        color: Colors.green.shade50,
+        color: cs.secondaryContainer,
         child: Row(children: [
-          const Icon(Icons.flag, size: 40, color: Colors.green),
+          CircleAvatar(
+            radius: 26,
+            backgroundColor: Colors.green.shade700,
+            child: const Icon(Icons.flag, color: Colors.white),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Menuju TITIK START',
-                    style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                Text(dist == null ? 'Menunggu GPS…' : formatDistance(dist),
-                    style: const TextStyle(fontSize: 18)),
+                Text(l.toStart,
+                    style: tt.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                Text(dist == null ? l.waitingGps : formatDistance(dist),
+                    style: tt.titleLarge),
               ],
             ),
           ),
-          arrow,
+          _directionArrow(),
           const SizedBox(width: 8),
           FilledButton(
             onPressed: () => setState(() => _atStart = true),
-            child: const Text('Mulai'),
+            child: Text(l.start),
           ),
         ]),
       );
@@ -330,14 +370,12 @@ class _DeliverPageState extends State<DeliverPage> {
 
     final s = _current;
     if (s == null) {
-      return const _CardShell(
-          child: Center(
-              child: Text('Semua rumah selesai.',
-                  style: TextStyle(fontSize: 18))));
+      return _CardShell(
+          child: Center(child: Text(l.allDone, style: tt.titleMedium)));
     }
 
     return _CardShell(
-      color: _arrived ? Colors.yellow.shade100 : null,
+      color: _arrived ? cs.tertiaryContainer : null,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -348,38 +386,74 @@ class _DeliverPageState extends State<DeliverPage> {
               // Foto rumah
               GestureDetector(
                 onTap: s.photos.isEmpty ? null : () => _showPhotos(s, 0),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: s.photos.isEmpty
-                      ? Container(
-                          width: 140,
-                          height: 140,
-                          color: Colors.grey.shade300,
-                          child: const Icon(Icons.home, size: 48))
-                      : LocalImage(s.photos.first.path,
-                          width: 140, height: 140),
-                ),
+                child: Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: s.photos.isEmpty
+                        ? const HousePlaceholder(width: 140, height: 140)
+                        : LocalImage(s.photos.first.path,
+                            width: 140, height: 140),
+                  ),
+                  if (s.photos.length > 1)
+                    Positioned(
+                      right: 6,
+                      bottom: 6,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(6)),
+                        child: Text('+${s.photos.length - 1}',
+                            style: const TextStyle(color: Colors.white)),
+                      ),
+                    ),
+                ]),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('#${s.seq}  ${s.houseNo.isEmpty ? '' : s.houseNo}',
-                        style: const TextStyle(
-                            fontSize: 26, fontWeight: FontWeight.w900)),
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                            color: cs.primary,
+                            borderRadius: BorderRadius.circular(8)),
+                        child: Text('${s.seq}',
+                            style: TextStyle(
+                                color: cs.onPrimary,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                            s.houseNo.isEmpty ? '' : s.houseNo,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 26, fontWeight: FontWeight.w900)),
+                      ),
+                    ]),
                     if (s.namePlate.isNotEmpty)
-                      Text(s.namePlate, style: const TextStyle(fontSize: 16)),
-                    const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(s.namePlate,
+                            style: tt.titleMedium
+                                ?.copyWith(color: cs.onSurfaceVariant)),
+                      ),
+                    const SizedBox(height: 8),
                     SideBadge(s.side, big: true),
                     const SizedBox(height: 6),
                     Row(children: [
-                      arrow,
+                      _directionArrow(),
                       const SizedBox(width: 4),
                       Text(
                         dist == null ? 'GPS…' : formatDistance(dist),
                         style: const TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.bold),
+                            fontSize: 22, fontWeight: FontWeight.bold),
                       ),
                     ]),
                   ],
@@ -387,29 +461,39 @@ class _DeliverPageState extends State<DeliverPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           PaperChips(papers: s.papers, types: _types, big: true),
           if (s.note.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text('📝 ${s.note}', style: const TextStyle(fontSize: 16)),
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(children: [
+                const Icon(Icons.sticky_note_2_outlined, size: 18),
+                const SizedBox(width: 6),
+                Expanded(
+                    child:
+                        Text(s.note, style: const TextStyle(fontSize: 16))),
+              ]),
             ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Row(children: [
             IconButton.outlined(
-                tooltip: 'Sebelumnya',
+                tooltip: l.previous,
                 onPressed: _idx > 0 ? _prev : null,
                 icon: const Icon(Icons.undo)),
             const SizedBox(width: 8),
-            OutlinedButton(onPressed: _skip, child: const Text('Lewati')),
+            OutlinedButton(onPressed: _skip, child: Text(l.skip)),
             const SizedBox(width: 8),
             Expanded(
               child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16)),
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
                 onPressed: _markDone,
-                icon: const Icon(Icons.check, size: 28),
-                label: const Text('Selesai', style: TextStyle(fontSize: 20)),
+                icon: const Icon(Icons.check_rounded, size: 28),
+                label: Text(l.done, style: const TextStyle(fontSize: 20)),
               ),
             ),
           ]),
@@ -426,11 +510,14 @@ class _CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        elevation: 8,
+        elevation: 10,
         color: color ?? Theme.of(context).colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         child: SafeArea(
           top: false,
-          child: Padding(padding: const EdgeInsets.all(12), child: child),
+          child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+              child: child),
         ),
       );
 }

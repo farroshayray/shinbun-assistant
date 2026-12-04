@@ -8,6 +8,7 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
 import '../widgets/common.dart';
@@ -34,7 +35,7 @@ class _RecordPageState extends State<RecordPage> {
   double? _compass;
   bool _follow = true;
   bool _recording = true;
-  String? _error;
+  LocationIssue? _issue;
   StreamSubscription? _posSub, _compassSub;
 
   @override
@@ -47,9 +48,9 @@ class _RecordPageState extends State<RecordPage> {
   Future<void> _init() async {
     _route = await db.route(widget.routeId);
     _stops = await db.stops(widget.routeId);
-    _error = await LocationService.ensurePermission();
+    _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
-    if (_error != null) return;
+    if (_issue != null) return;
     _posSub = LocationService.stream().listen((p) {
       final ll = p.latLng;
       setState(() {
@@ -97,16 +98,17 @@ class _RecordPageState extends State<RecordPage> {
 
   Future<void> _setStartHere() async {
     if (_me == null) return;
+    final msg = L10n.of(context).startSaved;
     _route = _route!.copyWith(start: _me);
     await db.saveRoute(_route!);
     setState(() {});
-    if (mounted) toast(context, 'Titik start disimpan');
+    if (mounted) toast(context, msg);
   }
 
   Future<void> _addHouse() async {
     final pos = _me;
     if (pos == null) {
-      toast(context, 'Menunggu sinyal GPS…');
+      toast(context, L10n.of(context).waitingGps);
       return;
     }
     // Sisi: bandingkan arah jalan (dari jejak) dengan arah HP ke rumah.
@@ -142,6 +144,8 @@ class _RecordPageState extends State<RecordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
     final r = _route;
     return PopScope(
       canPop: false,
@@ -150,16 +154,18 @@ class _RecordPageState extends State<RecordPage> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Rekam: ${r?.name ?? ''}'),
+          title: Text(l.recordTitle(r?.name ?? '')),
           actions: [
             IconButton(
-              tooltip: 'Jadikan titik start',
-              icon: const Icon(Icons.flag),
+              tooltip: l.setStart,
+              icon: const Icon(Icons.flag_outlined),
               onPressed: _setStartHere,
             ),
             IconButton(
-              tooltip: _recording ? 'Jeda rekam jejak' : 'Lanjut rekam jejak',
-              icon: Icon(_recording ? Icons.pause : Icons.play_arrow),
+              tooltip: _recording ? l.pauseTrack : l.resumeTrack,
+              icon: Icon(_recording
+                  ? Icons.pause_circle_outline
+                  : Icons.play_circle_outline),
               onPressed: () => setState(() => _recording = !_recording),
             ),
           ],
@@ -178,8 +184,27 @@ class _RecordPageState extends State<RecordPage> {
                       if (_follow) setState(() => _follow = false);
                     },
                   ),
+                  // Status GPS / rekam
                   Positioned(
-                    top: 56,
+                    top: 12,
+                    left: 12,
+                    child: _StatusPill(
+                      color: _issue != null
+                          ? cs.error
+                          : _recording
+                              ? Colors.red
+                              : cs.outline,
+                      text: _issue != null
+                          ? locationIssueText(l, _issue!)
+                          : _me == null
+                              ? l.waitingGps
+                              : '${_recording ? l.recording : l.paused} · '
+                                  '${l.gpsAccuracy(_accuracy?.round() ?? 0)} · '
+                                  '${l.housesCount(_stops.length)}',
+                    ),
+                  ),
+                  Positioned(
+                    top: 64,
                     right: 12,
                     child: FloatingActionButton.small(
                       heroTag: 'follow',
@@ -192,64 +217,78 @@ class _RecordPageState extends State<RecordPage> {
                           : Icons.location_searching),
                     ),
                   ),
-                  Positioned(
-                    left: 12,
-                    right: 12,
-                    bottom: 16,
-                    child: Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              _error ??
-                                  (_me == null
-                                      ? 'Menunggu GPS…'
-                                      : 'GPS ±${_accuracy?.round()} m · '
-                                          '${_stops.length} rumah · '
-                                          '${_recording ? '● merekam jejak' : '❚❚ jeda'}'),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 4),
-                            const Text(
-                              'Berdiri di depan rumah, hadapkan HP ke rumah, '
-                              'lalu tekan + Rumah.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.black54),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(children: [
-                              Expanded(
-                                flex: 2,
-                                child: FilledButton.icon(
-                                  style: FilledButton.styleFrom(
-                                      padding: const EdgeInsets.all(18)),
-                                  onPressed: _me == null ? null : _addHouse,
-                                  icon: const Icon(Icons.add_home, size: 28),
-                                  label: const Text('+ Rumah',
-                                      style: TextStyle(fontSize: 20)),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton(
-                                  style: OutlinedButton.styleFrom(
-                                      padding: const EdgeInsets.all(18)),
-                                  onPressed: _finish,
-                                  child: const Text('Selesai'),
-                                ),
-                              ),
-                            ]),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
               ),
+        bottomNavigationBar: r == null
+            ? null
+            : Material(
+                elevation: 8,
+                color: cs.surface,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          Icon(Icons.info_outline,
+                              size: 16, color: cs.onSurfaceVariant),
+                          const SizedBox(width: 6),
+                          Expanded(child: HintText(l.recordHint)),
+                        ]),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Expanded(
+                            flex: 2,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 60)),
+                              onPressed: _me == null ? null : _addHouse,
+                              icon: const Icon(Icons.add_home, size: 28),
+                              label: Text(l.addHouse,
+                                  style: const TextStyle(fontSize: 20)),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 60)),
+                              onPressed: _finish,
+                              child: Text(l.finish),
+                            ),
+                          ),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.color, required this.text});
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Material(
+      elevation: 2,
+      color: cs.surface,
+      shape: const StadiumBorder(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.circle, size: 10, color: color),
+          const SizedBox(width: 6),
+          Text(text, style: const TextStyle(fontSize: 13)),
+        ]),
       ),
     );
   }

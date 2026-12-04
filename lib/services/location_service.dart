@@ -3,11 +3,14 @@ import 'dart:io';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+enum LocationIssue { serviceOff, denied }
+
 /// Pembungkus GPS. GPS bekerja tanpa internet.
 class LocationService {
-  static Future<String?> ensurePermission() async {
+  /// null = siap; selain itu alasan GPS tidak bisa dipakai.
+  static Future<LocationIssue?> ensurePermission() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      return 'GPS mati. Nyalakan lokasi di HP.';
+      return LocationIssue.serviceOff;
     }
     var perm = await Geolocator.checkPermission();
     if (perm == LocationPermission.denied) {
@@ -15,7 +18,7 @@ class LocationService {
     }
     if (perm == LocationPermission.denied ||
         perm == LocationPermission.deniedForever) {
-      return 'Izin lokasi ditolak.';
+      return LocationIssue.denied;
     }
     return null;
   }

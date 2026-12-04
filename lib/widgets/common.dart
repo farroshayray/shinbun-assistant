@@ -4,7 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
+import '../services/location_service.dart';
+
+/// Warna teks yang terbaca di atas [bg] (hitam di warna terang, putih di gelap).
+Color onColor(Color bg) =>
+    bg.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
+
+String stopTitle(L10n l, Stop s) => s.titleOr(l.houseFallback(s.seq));
+
+String locationIssueText(L10n l, LocationIssue issue) => switch (issue) {
+      LocationIssue.serviceOff => l.errLocationOff,
+      LocationIssue.denied => l.errLocationDenied,
+    };
 
 /// Chip daftar koran: "読売 ×1".
 class PaperChips extends StatelessWidget {
@@ -19,30 +32,58 @@ class PaperChips extends StatelessWidget {
     final byId = {for (final t in types) t.id: t};
     final entries = papers.entries.where((e) => e.value > 0).toList();
     if (entries.isEmpty) {
-      return const Text('(belum ada koran)',
-          style: TextStyle(color: Colors.black45));
+      return Text(L10n.of(context).noPapers,
+          style: TextStyle(color: Theme.of(context).colorScheme.outline));
     }
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
         for (final e in entries)
-          Container(
-            padding: EdgeInsets.symmetric(
-                horizontal: big ? 12 : 8, vertical: big ? 6 : 3),
-            decoration: BoxDecoration(
-              color: Color(byId[e.key]?.color ?? 0xFF607D8B),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              '${byId[e.key]?.name ?? '?'} ×${e.value}',
-              style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: big ? 20 : 13),
-            ),
+          PaperChip(
+            name: byId[e.key]?.name ?? '?',
+            color: Color(byId[e.key]?.color ?? 0xFF607D8B),
+            qty: e.value,
+            big: big,
           ),
       ],
+    );
+  }
+}
+
+class PaperChip extends StatelessWidget {
+  const PaperChip(
+      {super.key,
+      required this.name,
+      required this.color,
+      this.qty,
+      this.big = false});
+  final String name;
+  final Color color;
+  final int? qty;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = onColor(color);
+    return Container(
+      padding:
+          EdgeInsets.symmetric(horizontal: big ? 14 : 9, vertical: big ? 7 : 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text.rich(
+        TextSpan(children: [
+          TextSpan(text: name),
+          if (qty != null)
+            TextSpan(
+                text: ' ×$qty',
+                style: TextStyle(color: fg.withValues(alpha: 0.85))),
+        ]),
+        style: TextStyle(
+            color: fg, fontWeight: FontWeight.bold, fontSize: big ? 20 : 13),
+      ),
     );
   }
 }
@@ -61,66 +102,166 @@ class LocalImage extends StatelessWidget {
         fit: fit,
         width: width,
         height: height,
-        errorBuilder: (_, _, _) => Container(
-          width: width,
-          height: height,
-          color: Colors.grey.shade300,
-          child: const Icon(Icons.broken_image),
-        ),
+        errorBuilder: (_, _, _) => HousePlaceholder(width: width, height: height),
       );
 }
 
+class HousePlaceholder extends StatelessWidget {
+  const HousePlaceholder({super.key, this.width, this.height});
+  final double? width, height;
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      width: width,
+      height: height,
+      color: cs.surfaceContainerHighest,
+      child: Icon(Icons.home_outlined, color: cs.outline),
+    );
+  }
+}
+
+/// Lencana sisi kiri/kanan.
 class SideBadge extends StatelessWidget {
   const SideBadge(this.side, {super.key, this.big = false});
   final Side? side;
   final bool big;
 
+  static const leftColor = Color(0xFF7B1FA2);
+  static const rightColor = Color(0xFF00796B);
+
   @override
   Widget build(BuildContext context) {
+    final l = L10n.of(context);
     if (side == null) {
-      return Text('?', style: TextStyle(fontSize: big ? 28 : 14));
+      return Text('?',
+          style: TextStyle(
+              fontSize: big ? 28 : 14,
+              color: Theme.of(context).colorScheme.outline));
     }
     final left = side == Side.left;
-    final color = left ? Colors.deepPurple : Colors.teal.shade700;
+    final color = left ? leftColor : rightColor;
+    final icon = Icon(left ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+        color: Colors.white, size: big ? 34 : 14);
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: big ? 16 : 8, vertical: big ? 8 : 2),
+          horizontal: big ? 14 : 7, vertical: big ? 6 : 2),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(big ? 12 : 6)),
+          color: color, borderRadius: BorderRadius.circular(big ? 14 : 6)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (left)
-          Icon(Icons.arrow_back, color: Colors.white, size: big ? 36 : 14),
-        Text(side!.label,
+        if (left) icon,
+        if (left) SizedBox(width: big ? 4 : 2),
+        Text(left ? l.sideLeft : l.sideRight,
             style: TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
-                fontSize: big ? 30 : 12)),
-        if (!left)
-          Icon(Icons.arrow_forward, color: Colors.white, size: big ? 36 : 14),
+                fontSize: big ? 28 : 12)),
+        if (!left) SizedBox(width: big ? 4 : 2),
+        if (!left) icon,
       ]),
     );
   }
 }
 
-Future<bool> confirm(BuildContext context, String msg) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        content: Text(msg),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: const Text('Batal')),
-          FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: const Text('Ya')),
-        ],
+/// Tampilan kosong dengan ikon besar.
+class EmptyState extends StatelessWidget {
+  const EmptyState(
+      {super.key, required this.icon, required this.title, this.body});
+  final IconData icon;
+  final String title;
+  final String? body;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+                color: cs.primaryContainer, shape: BoxShape.circle),
+            child: Icon(icon, size: 44, color: cs.onPrimaryContainer),
+          ),
+          const SizedBox(height: 16),
+          Text(title, style: tt.titleMedium, textAlign: TextAlign.center),
+          if (body != null) ...[
+            const SizedBox(height: 8),
+            Text(body!,
+                textAlign: TextAlign.center,
+                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+          ],
+        ]),
       ),
-    ) ??
-    false;
+    );
+  }
+}
+
+/// Judul bagian kecil berwarna.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.text, {super.key, this.icon, this.padding});
+  final String text;
+  final IconData? icon;
+  final EdgeInsets? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: padding ?? const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Row(children: [
+        if (icon != null) ...[
+          Icon(icon, size: 18, color: cs.primary),
+          const SizedBox(width: 6),
+        ],
+        Text(text,
+            style: TextStyle(
+                color: cs.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3)),
+      ]),
+    );
+  }
+}
+
+/// Teks keterangan kecil yang sopan di mode terang & gelap.
+class HintText extends StatelessWidget {
+  const HintText(this.text, {super.key, this.padding});
+  final String text;
+  final EdgeInsets? padding;
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: padding ?? EdgeInsets.zero,
+        child: Text(text,
+            style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+      );
+}
+
+Future<bool> confirm(BuildContext context, String msg) async {
+  final l = L10n.of(context);
+  return await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(msg),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l.cancel)),
+            FilledButton(
+                onPressed: () => Navigator.pop(c, true), child: Text(l.yes)),
+          ],
+        ),
+      ) ??
+      false;
+}
 
 Future<String?> promptText(BuildContext context, String title,
     {String initial = '', String hint = ''}) {
+  final l = L10n.of(context);
   final ctrl = TextEditingController(text: initial);
   return showDialog<String>(
     context: context,
@@ -133,15 +274,17 @@ Future<String?> promptText(BuildContext context, String title,
         onSubmitted: (v) => Navigator.pop(c, v.trim()),
       ),
       actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(c), child: const Text('Batal')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
         FilledButton(
             onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-            child: const Text('Simpan')),
+            child: Text(l.save)),
       ],
     ),
   );
 }
 
-void toast(BuildContext context, String msg) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+void toast(BuildContext context, String msg) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
+}

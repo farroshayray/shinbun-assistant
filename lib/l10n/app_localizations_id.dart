@@ -1,0 +1,525 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Indonesian (`id`).
+class L10nId extends L10n {
+  L10nId([String locale = 'id']) : super(locale);
+
+  @override
+  String get appTitle => 'Haitatsu Navi';
+
+  @override
+  String get cancel => 'Batal';
+
+  @override
+  String get save => 'Simpan';
+
+  @override
+  String get yes => 'Ya';
+
+  @override
+  String get delete => 'Hapus';
+
+  @override
+  String get rename => 'Ganti nama';
+
+  @override
+  String get close => 'Tutup';
+
+  @override
+  String get settings => 'Pengaturan';
+
+  @override
+  String get area => 'Area';
+
+  @override
+  String get route => 'Rute';
+
+  @override
+  String get sideLeft => 'KIRI';
+
+  @override
+  String get sideRight => 'KANAN';
+
+  @override
+  String get noPapers => 'Belum ada koran';
+
+  @override
+  String houseFallback(int seq) {
+    return 'Rumah #$seq';
+  }
+
+  @override
+  String housesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rumah',
+      zero: 'Belum ada rumah',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errLocationOff => 'GPS mati. Nyalakan lokasi di HP.';
+
+  @override
+  String get errLocationDenied => 'Izin lokasi ditolak.';
+
+  @override
+  String get errCompress => 'Gagal mengompres foto.';
+
+  @override
+  String get errNotPmtiles => 'File harus berekstensi .pmtiles.';
+
+  @override
+  String get errNotBackup => 'Bukan file backup Haitatsu Navi.';
+
+  @override
+  String get errMapList => 'Gagal mengambil daftar peta. Cek internet.';
+
+  @override
+  String errFailed(String error) {
+    return 'Gagal: $error';
+  }
+
+  @override
+  String get homeEmptyTitle => 'Belum ada area';
+
+  @override
+  String get homeEmptyBody =>
+      'Buat area (mis. wilayah antarmu), tambah rute, lalu rekam rumah-rumah yang diantar.';
+
+  @override
+  String get areaNew => 'Area baru';
+
+  @override
+  String get areaHint => 'mis. 区域 3 / Chuo 2-chome';
+
+  @override
+  String get areaRename => 'Ganti nama area';
+
+  @override
+  String areaDeleteConfirm(String name) {
+    return 'Hapus area \"$name\" beserta semua rute, rumah & fotonya?';
+  }
+
+  @override
+  String routeNewIn(String area) {
+    return 'Rute baru di $area';
+  }
+
+  @override
+  String get routeHint => 'mis. Pagi';
+
+  @override
+  String get addRoute => 'Tambah rute';
+
+  @override
+  String get routeRename => 'Ganti nama rute';
+
+  @override
+  String get routeClearTrack => 'Hapus jejak GPS';
+
+  @override
+  String get routeClearTrackConfirm =>
+      'Hapus jejak GPS rute ini? (Rumah tidak terhapus.)';
+
+  @override
+  String get routeDelete => 'Hapus rute';
+
+  @override
+  String routeDeleteConfirm(String name) {
+    return 'Hapus rute \"$name\" beserta semua rumah & fotonya?';
+  }
+
+  @override
+  String get recordRoute => 'Rekam rute';
+
+  @override
+  String get recordMore => 'Rekam / tambah';
+
+  @override
+  String get startDelivery => 'Mulai antar';
+
+  @override
+  String get cargo => 'Muatan yang dibawa';
+
+  @override
+  String get routeEmptyTitle => 'Belum ada rumah';
+
+  @override
+  String get routeEmptyBody =>
+      'Tekan \"Rekam rute\", jalan dari titik start, lalu tekan \"+ Rumah\" di depan tiap rumah.';
+
+  @override
+  String get reorderHint => 'Tekan lama lalu geser untuk mengubah urutan';
+
+  @override
+  String get stopNew => 'Rumah baru';
+
+  @override
+  String stopEdit(int seq) {
+    return 'Ubah rumah #$seq';
+  }
+
+  @override
+  String get stopDeleteConfirm => 'Hapus rumah ini beserta fotonya?';
+
+  @override
+  String get photos => 'Foto';
+
+  @override
+  String photoSaved(String size) {
+    return 'Foto disimpan ($size)';
+  }
+
+  @override
+  String get takePhoto => 'Ambil foto';
+
+  @override
+  String get houseInfo => 'Rumah';
+
+  @override
+  String get houseNo => 'Nomor rumah';
+
+  @override
+  String get namePlate => 'Nama di papan (表札) — opsional';
+
+  @override
+  String get sideQuestion => 'Rumah ada di sisi mana saat berjalan?';
+
+  @override
+  String get sideAuto => 'Terdeteksi dari arah HP — koreksi bila salah.';
+
+  @override
+  String get papers => 'Koran';
+
+  @override
+  String get note => 'Catatan (mis. kotak pos biru, libur hari Minggu)';
+
+  @override
+  String get activeTitle => 'Aktif (diantar)';
+
+  @override
+  String get activeSub => 'Matikan bila langganan berhenti sementara';
+
+  @override
+  String get location => 'Lokasi';
+
+  @override
+  String get noLocation => 'Lokasi belum ada';
+
+  @override
+  String get useMyPosition => 'Pakai posisi saya';
+
+  @override
+  String get needLocation => 'Lokasi belum ada. Tekan \"Pakai posisi saya\".';
+
+  @override
+  String recordTitle(String name) {
+    return 'Rekam: $name';
+  }
+
+  @override
+  String get setStart => 'Jadikan titik start';
+
+  @override
+  String get startSaved => 'Titik start disimpan';
+
+  @override
+  String get pauseTrack => 'Jeda rekam jejak';
+
+  @override
+  String get resumeTrack => 'Lanjut rekam jejak';
+
+  @override
+  String get waitingGps => 'Menunggu GPS…';
+
+  @override
+  String gpsAccuracy(int m) {
+    return 'GPS ±$m m';
+  }
+
+  @override
+  String get recording => 'Merekam';
+
+  @override
+  String get paused => 'Jeda';
+
+  @override
+  String get recordHint =>
+      'Berdiri di depan rumah, hadapkan HP ke rumah, lalu tekan + Rumah.';
+
+  @override
+  String get addHouse => '+ Rumah';
+
+  @override
+  String get finish => 'Selesai';
+
+  @override
+  String get delivery => 'Antar';
+
+  @override
+  String get autoAdvanceTip => 'Maju otomatis setelah melewati rumah';
+
+  @override
+  String get autoOn => 'Maju otomatis: ON';
+
+  @override
+  String get autoOff => 'Maju otomatis: OFF (tekan Selesai)';
+
+  @override
+  String get toStart => 'Menuju TITIK START';
+
+  @override
+  String get start => 'Mulai';
+
+  @override
+  String get allDone => 'Semua rumah selesai.';
+
+  @override
+  String get finishedTitle => 'Selesai! 🎉';
+
+  @override
+  String deliveredCount(int count) {
+    return '$count rumah diantar';
+  }
+
+  @override
+  String skippedCount(int count) {
+    return '$count dilewati';
+  }
+
+  @override
+  String get goSkipped => 'Ke rumah yang dilewati';
+
+  @override
+  String get previous => 'Sebelumnya';
+
+  @override
+  String get skip => 'Lewati';
+
+  @override
+  String get done => 'Selesai';
+
+  @override
+  String get mapOnlineBanner => 'Peta offline belum ada — memakai peta online.';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get searchingGps => 'Mencari posisi GPS…';
+
+  @override
+  String get gpsNotFound => 'Posisi GPS tidak ditemukan. Coba di luar ruangan.';
+
+  @override
+  String get dlTitle => 'Download peta sekitar posisimu';
+
+  @override
+  String dlBody(String pos) {
+    return 'Posisi: $pos\nButuh internet sekali ini saja. Pilih jangkauan:';
+  }
+
+  @override
+  String dlRadius(int km) {
+    return 'Radius $km km';
+  }
+
+  @override
+  String get dlProgress => 'Mengunduh peta…';
+
+  @override
+  String get preparing => 'Menyiapkan…';
+
+  @override
+  String tilesProgress(int done, int total) {
+    return '$done / $total tile';
+  }
+
+  @override
+  String get dlCancelled => 'Dibatalkan (yang sudah terunduh tetap disimpan)';
+
+  @override
+  String get dlAlready => 'Area ini sudah terunduh sebelumnya';
+
+  @override
+  String dlDone(String size) {
+    return 'Peta terunduh ($size). Sekarang bisa offline.';
+  }
+
+  @override
+  String get language => 'Bahasa';
+
+  @override
+  String get langSystem => 'Ikuti HP';
+
+  @override
+  String get offlineMap => 'Peta offline';
+
+  @override
+  String get tilesNone => 'Belum ada peta yang diunduh';
+
+  @override
+  String tilesInfo(int count, String size) {
+    return 'Terunduh: $count tile · $size';
+  }
+
+  @override
+  String get tilesHint =>
+      'Berdiri di area kerjamu, lalu tekan Download. Ulangi di tempat lain untuk menambah area.';
+
+  @override
+  String get downloadAroundMe => 'Download peta sekitar saya';
+
+  @override
+  String get deleteTilesConfirm => 'Hapus semua peta yang diunduh?';
+
+  @override
+  String get importAlt => 'Cara lain: impor file .pmtiles dari PC';
+
+  @override
+  String get pmNone => 'Belum ada file .pmtiles';
+
+  @override
+  String pmInstalled(String size) {
+    return 'File peta terpasang ($size)';
+  }
+
+  @override
+  String get pmHint => 'Bila ada, file ini dipakai menggantikan peta unduhan.';
+
+  @override
+  String get importPm => 'Impor .pmtiles';
+
+  @override
+  String get copyingMap => 'Menyalin peta…';
+
+  @override
+  String mapImported(String size) {
+    return 'Peta diimpor ($size)';
+  }
+
+  @override
+  String get deleteMapConfirm => 'Hapus file peta?';
+
+  @override
+  String get pmHowto =>
+      'Buat file di PC dengan tools/make_map.ps1, salin ke HP, lalu impor.';
+
+  @override
+  String get paperTypes => 'Jenis koran';
+
+  @override
+  String get paperTypesHint =>
+      'Nama koran adalah nama merek, jadi tidak diterjemahkan. Ketuk warna untuk menggantinya.';
+
+  @override
+  String get paperNew => 'Koran baru';
+
+  @override
+  String get paperEdit => 'Ubah koran';
+
+  @override
+  String get paperName => 'Nama';
+
+  @override
+  String get paperHint => 'mis. 読売 / 朝日 / スポーツ報知';
+
+  @override
+  String get paperColor => 'Warna';
+
+  @override
+  String paperDeleteConfirm(String name) {
+    return 'Hapus \"$name\"? Koran ini juga hilang dari semua rumah.';
+  }
+
+  @override
+  String get addPaper => 'Tambah koran';
+
+  @override
+  String get addFromPreset => 'Dari daftar';
+
+  @override
+  String get presetsTitle => 'Koran Jepang';
+
+  @override
+  String presetsAdd(int count) {
+    return 'Tambah ($count)';
+  }
+
+  @override
+  String get alreadyAdded => 'sudah ada';
+
+  @override
+  String get hue => 'Warna dasar';
+
+  @override
+  String get saturation => 'Kepekatan';
+
+  @override
+  String get brightness => 'Kecerahan';
+
+  @override
+  String get photoStorage => 'Penyimpanan foto';
+
+  @override
+  String photoInfo(int count, String size) {
+    return '$count foto · $size';
+  }
+
+  @override
+  String get photoInfoSub =>
+      'Foto otomatis dikompres (±1280 px, JPEG 70%) + thumbnail.';
+
+  @override
+  String get recompressAll => 'Kompres ulang semua foto';
+
+  @override
+  String get recompressConfirm =>
+      'Kompres ulang semua foto ke ukuran lebih kecil (1024 px)? Kualitas sedikit turun.';
+
+  @override
+  String get compressing => 'Mengompres foto…';
+
+  @override
+  String recompressResult(String saved, String now) {
+    return 'Hemat $saved ($now sekarang)';
+  }
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get exportBackup => 'Ekspor backup (.zip)';
+
+  @override
+  String get exportSub => 'Data + foto. Simpan di Drive / PC.';
+
+  @override
+  String get creatingBackup => 'Membuat backup…';
+
+  @override
+  String get backupSaved => 'Backup tersimpan';
+
+  @override
+  String get restore => 'Pulihkan dari backup';
+
+  @override
+  String get restoreSub => 'Mengganti SEMUA data di HP ini';
+
+  @override
+  String get restoreConfirm =>
+      'Semua data sekarang akan diganti isi backup. Lanjut?';
+
+  @override
+  String get restoring => 'Memulihkan…';
+
+  @override
+  String get restored => 'Data dipulihkan';
+}

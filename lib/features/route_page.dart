@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/db.dart';
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
 import '../widgets/common.dart';
 import '../widgets/route_map.dart';
 import 'deliver_page.dart';
@@ -53,23 +54,18 @@ class _RoutePageState extends State<RoutePage> {
   }
 
   Future<void> _menu(String v) async {
+    final l = L10n.of(context);
     final r = _route!;
     if (v == 'rename') {
-      final name = await promptText(context, 'Ganti nama rute', initial: r.name);
+      final name = await promptText(context, l.routeRename, initial: r.name);
       if (name == null || name.isEmpty) return;
       await db.saveRoute(r.copyWith(name: name));
     } else if (v == 'clear_track') {
-      if (!await confirm(context,
-          'Hapus jejak GPS rute ini? (rumah tidak terhapus)')) {
-        return;
-      }
+      if (!await confirm(context, l.routeClearTrackConfirm)) return;
       await db.saveRoute(DeliveryRoute(
           id: r.id, areaId: r.areaId, name: r.name, start: r.start));
     } else if (v == 'delete') {
-      if (!await confirm(
-          context, 'Hapus rute "${r.name}" beserta semua rumah & fotonya?')) {
-        return;
-      }
+      if (!await confirm(context, l.routeDeleteConfirm(r.name))) return;
       await db.deleteRoute(r.id!);
       if (mounted) Navigator.pop(context);
       return;
@@ -84,6 +80,8 @@ class _RoutePageState extends State<RoutePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
     final r = _route;
     if (r == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -95,124 +93,196 @@ class _RoutePageState extends State<RoutePage> {
         actions: [
           PopupMenuButton<String>(
             onSelected: _menu,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('Ganti nama')),
-              PopupMenuItem(value: 'clear_track', child: Text('Hapus jejak GPS')),
-              PopupMenuItem(value: 'delete', child: Text('Hapus rute')),
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'rename', child: Text(l.rename)),
+              PopupMenuItem(value: 'clear_track', child: Text(l.routeClearTrack)),
+              PopupMenuItem(value: 'delete', child: Text(l.routeDelete)),
             ],
           ),
         ],
       ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 240,
-            child: RouteMap(
-              key: ValueKey(_mapVersion),
-              stops: _stops,
-              track: r.track,
-              start: r.start,
-              onStopTap: (i) => _open(StopEditPage(
-                  routeId: r.id!, stop: _stops[i])),
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox(
+                  height: 220,
+                  child: RouteMap(
+                    key: ValueKey(_mapVersion),
+                    stops: _stops,
+                    track: r.track,
+                    start: r.start,
+                    onStopTap: (i) =>
+                        _open(StopEditPage(routeId: r.id!, stop: _stops[i])),
+                  ),
+                ),
+              ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Row(children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => _open(RecordPage(routeId: r.id!)),
-                  icon: const Icon(Icons.fiber_manual_record, color: Colors.red),
-                  label: Text(_stops.isEmpty ? 'Rekam rute' : 'Rekam / tambah'),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _open(RecordPage(routeId: r.id!)),
+                    icon: const Icon(Icons.fiber_manual_record,
+                        color: Colors.red, size: 18),
+                    label: Text(_stops.isEmpty ? l.recordRoute : l.recordMore),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: active == 0
-                      ? null
-                      : () => _open(DeliverPage(routeId: r.id!)),
-                  icon: const Icon(Icons.navigation),
-                  label: const Text('Mulai antar'),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: FilledButton.icon(
+                    onPressed: active == 0
+                        ? null
+                        : () => _open(DeliverPage(routeId: r.id!)),
+                    icon: const Icon(Icons.navigation_rounded),
+                    label: Text(l.startDelivery),
+                  ),
                 ),
-              ),
-            ]),
+              ]),
+            ),
           ),
           if (_stops.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Muatan ($active rumah): ',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Expanded(child: PaperChips(papers: _cargo, types: _types)),
-                ],
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          Icon(Icons.inventory_2_outlined,
+                              size: 18, color: cs.primary),
+                          const SizedBox(width: 6),
+                          Text(l.cargo,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700)),
+                          const Spacer(),
+                          Text(l.housesCount(active),
+                              style: TextStyle(color: cs.onSurfaceVariant)),
+                        ]),
+                        const SizedBox(height: 8),
+                        PaperChips(papers: _cargo, types: _types),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-          const Divider(height: 1),
-          Expanded(
-            child: _stops.isEmpty
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Belum ada rumah. Tekan "Rekam rute", jalan dari titik '
-                        'start, dan tekan "+ Rumah" di depan tiap rumah.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : ReorderableListView.builder(
-                    itemCount: _stops.length,
-                    onReorderItem: (from, to) async {
-                      final list = [..._stops];
-                      list.insert(to, list.removeAt(from));
-                      setState(() => _stops = list);
-                      await db.reorderStops(list);
-                      _load();
-                    },
-                    itemBuilder: (_, i) {
-                      final s = _stops[i];
-                      return ListTile(
-                        key: ValueKey(s.id),
-                        leading: SizedBox(
-                          width: 56,
-                          height: 56,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(6),
-                            child: s.photos.isEmpty
-                                ? Container(
-                                    color: Colors.grey.shade300,
-                                    child: const Icon(Icons.home))
-                                : LocalImage(s.photos.first.thumb),
-                          ),
-                        ),
-                        title: Row(children: [
-                          Text('${s.seq}. ',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold)),
-                          Expanded(
-                            child: Text(s.title,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                    decoration: s.active
-                                        ? null
-                                        : TextDecoration.lineThrough)),
-                          ),
-                          SideBadge(s.side),
-                        ]),
-                        subtitle: Padding(
-                          padding: const EdgeInsets.only(top: 4),
-                          child: PaperChips(papers: s.papers, types: _types),
-                        ),
-                        onTap: () =>
-                            _open(StopEditPage(routeId: r.id!, stop: s)),
-                      );
-                    },
-                  ),
-          ),
+          if (_stops.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyState(
+                  icon: Icons.add_home_outlined,
+                  title: l.routeEmptyTitle,
+                  body: l.routeEmptyBody),
+            )
+          else ...[
+            SliverToBoxAdapter(
+              child: HintText(l.reorderHint,
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 4)),
+            ),
+            SliverReorderableList(
+              itemCount: _stops.length,
+              onReorderItem: (from, to) async {
+                final list = [..._stops];
+                list.insert(to, list.removeAt(from));
+                setState(() => _stops = list);
+                await db.reorderStops(list);
+                _load();
+              },
+              itemBuilder: (_, i) => ReorderableDelayedDragStartListener(
+                key: ValueKey(_stops[i].id),
+                index: i,
+                child: _stopTile(_stops[i], r),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 32)),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _stopTile(Stop s, DeliveryRoute r) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Material(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => _open(StopEditPage(routeId: r.id!, stop: s)),
+          child: Opacity(
+            opacity: s.active ? 1 : 0.5,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(children: [
+                Stack(children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: s.photos.isEmpty
+                        ? const HousePlaceholder(width: 64, height: 64)
+                        : LocalImage(s.photos.first.thumb,
+                            width: 64, height: 64),
+                  ),
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 1),
+                      decoration: BoxDecoration(
+                        color: cs.primary,
+                        borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(10),
+                            bottomRight: Radius.circular(8)),
+                      ),
+                      child: Text('${s.seq}',
+                          style: TextStyle(
+                              color: cs.onPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12)),
+                    ),
+                  ),
+                ]),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Expanded(
+                          child: Text(stopTitle(l, s),
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  decoration: s.active
+                                      ? null
+                                      : TextDecoration.lineThrough)),
+                        ),
+                        SideBadge(s.side),
+                      ]),
+                      const SizedBox(height: 6),
+                      PaperChips(papers: s.papers, types: _types),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+              ]),
+            ),
+          ),
+        ),
       ),
     );
   }

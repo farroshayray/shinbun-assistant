@@ -1,0 +1,516 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Japanese (`ja`).
+class L10nJa extends L10n {
+  L10nJa([String locale = 'ja']) : super(locale);
+
+  @override
+  String get appTitle => '配達ナビ';
+
+  @override
+  String get cancel => 'キャンセル';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get yes => 'はい';
+
+  @override
+  String get delete => '削除';
+
+  @override
+  String get rename => '名前を変更';
+
+  @override
+  String get close => '閉じる';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get area => '区域';
+
+  @override
+  String get route => 'ルート';
+
+  @override
+  String get sideLeft => '左';
+
+  @override
+  String get sideRight => '右';
+
+  @override
+  String get noPapers => '新聞が未設定';
+
+  @override
+  String houseFallback(int seq) {
+    return '$seq軒目';
+  }
+
+  @override
+  String housesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count軒',
+      zero: '家なし',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errLocationOff => 'GPSがオフです。位置情報をオンにしてください。';
+
+  @override
+  String get errLocationDenied => '位置情報の許可がありません。';
+
+  @override
+  String get errCompress => '写真の圧縮に失敗しました。';
+
+  @override
+  String get errNotPmtiles => '.pmtiles ファイルを選んでください。';
+
+  @override
+  String get errNotBackup => '配達ナビのバックアップファイルではありません。';
+
+  @override
+  String get errMapList => '地図リストを取得できません。ネット接続を確認してください。';
+
+  @override
+  String errFailed(String error) {
+    return '失敗しました: $error';
+  }
+
+  @override
+  String get homeEmptyTitle => '区域がまだありません';
+
+  @override
+  String get homeEmptyBody => '区域を作り、ルートを追加して、配達する家を記録しましょう。';
+
+  @override
+  String get areaNew => '新しい区域';
+
+  @override
+  String get areaHint => '例: 3区 / 中央2丁目';
+
+  @override
+  String get areaRename => '区域名を変更';
+
+  @override
+  String areaDeleteConfirm(String name) {
+    return '区域「$name」とそのルート・家・写真をすべて削除しますか？';
+  }
+
+  @override
+  String routeNewIn(String area) {
+    return '$area に新しいルート';
+  }
+
+  @override
+  String get routeHint => '例: 朝刊';
+
+  @override
+  String get addRoute => 'ルート追加';
+
+  @override
+  String get routeRename => 'ルート名を変更';
+
+  @override
+  String get routeClearTrack => 'GPS軌跡を削除';
+
+  @override
+  String get routeClearTrackConfirm => 'このルートのGPS軌跡を削除しますか？（家は残ります）';
+
+  @override
+  String get routeDelete => 'ルートを削除';
+
+  @override
+  String routeDeleteConfirm(String name) {
+    return 'ルート「$name」とその家・写真をすべて削除しますか？';
+  }
+
+  @override
+  String get recordRoute => 'ルートを記録';
+
+  @override
+  String get recordMore => '記録・追加';
+
+  @override
+  String get startDelivery => '配達開始';
+
+  @override
+  String get cargo => '持っていく部数';
+
+  @override
+  String get routeEmptyTitle => '家がまだありません';
+
+  @override
+  String get routeEmptyBody => '「ルートを記録」を押し、スタート地点から歩いて、各家の前で「+ 家」を押してください。';
+
+  @override
+  String get reorderHint => '長押しでドラッグすると順番を変えられます';
+
+  @override
+  String get stopNew => '新しい家';
+
+  @override
+  String stopEdit(int seq) {
+    return '$seq軒目を編集';
+  }
+
+  @override
+  String get stopDeleteConfirm => 'この家と写真を削除しますか？';
+
+  @override
+  String get photos => '写真';
+
+  @override
+  String photoSaved(String size) {
+    return '写真を保存しました（$size）';
+  }
+
+  @override
+  String get takePhoto => '写真を撮る';
+
+  @override
+  String get houseInfo => '家の情報';
+
+  @override
+  String get houseNo => '番地・号';
+
+  @override
+  String get namePlate => '表札の名前（任意）';
+
+  @override
+  String get sideQuestion => '歩いているとき、家はどちら側？';
+
+  @override
+  String get sideAuto => 'スマホの向きから自動判定しました。違う場合は直してください。';
+
+  @override
+  String get papers => '新聞';
+
+  @override
+  String get note => 'メモ（例: 青いポスト、日曜休み）';
+
+  @override
+  String get activeTitle => '配達中';
+
+  @override
+  String get activeSub => '購読を一時停止している場合はオフ';
+
+  @override
+  String get location => '位置';
+
+  @override
+  String get noLocation => '位置が未設定';
+
+  @override
+  String get useMyPosition => '現在地を使う';
+
+  @override
+  String get needLocation => '位置が未設定です。「現在地を使う」を押してください。';
+
+  @override
+  String recordTitle(String name) {
+    return '記録: $name';
+  }
+
+  @override
+  String get setStart => 'スタート地点に設定';
+
+  @override
+  String get startSaved => 'スタート地点を保存しました';
+
+  @override
+  String get pauseTrack => '軌跡の記録を一時停止';
+
+  @override
+  String get resumeTrack => '軌跡の記録を再開';
+
+  @override
+  String get waitingGps => 'GPSを待っています…';
+
+  @override
+  String gpsAccuracy(int m) {
+    return 'GPS ±$m m';
+  }
+
+  @override
+  String get recording => '記録中';
+
+  @override
+  String get paused => '一時停止';
+
+  @override
+  String get recordHint => '家の前に立ち、スマホを家に向けてから「+ 家」を押してください。';
+
+  @override
+  String get addHouse => '+ 家';
+
+  @override
+  String get finish => '終了';
+
+  @override
+  String get delivery => '配達';
+
+  @override
+  String get autoAdvanceTip => '家を通り過ぎたら自動で次へ';
+
+  @override
+  String get autoOn => '自動で次へ: オン';
+
+  @override
+  String get autoOff => '自動で次へ: オフ（「完了」を押す）';
+
+  @override
+  String get toStart => 'スタート地点へ';
+
+  @override
+  String get start => '開始';
+
+  @override
+  String get allDone => 'すべての家が完了しました。';
+
+  @override
+  String get finishedTitle => 'お疲れさまでした！🎉';
+
+  @override
+  String deliveredCount(int count) {
+    return '$count軒配達';
+  }
+
+  @override
+  String skippedCount(int count) {
+    return '$count軒スキップ';
+  }
+
+  @override
+  String get goSkipped => 'スキップした家へ';
+
+  @override
+  String get previous => '前へ';
+
+  @override
+  String get skip => 'スキップ';
+
+  @override
+  String get done => '完了';
+
+  @override
+  String get mapOnlineBanner => 'オフライン地図がありません — オンライン地図を使用中。';
+
+  @override
+  String get download => 'ダウンロード';
+
+  @override
+  String get searchingGps => 'GPSで現在地を検索中…';
+
+  @override
+  String get gpsNotFound => '現在地が見つかりません。屋外で試してください。';
+
+  @override
+  String get dlTitle => '現在地周辺の地図をダウンロード';
+
+  @override
+  String dlBody(String pos) {
+    return '現在地: $pos\nネット接続は今回だけ必要です。範囲を選んでください:';
+  }
+
+  @override
+  String dlRadius(int km) {
+    return '半径 $km km';
+  }
+
+  @override
+  String get dlProgress => '地図をダウンロード中…';
+
+  @override
+  String get preparing => '準備中…';
+
+  @override
+  String tilesProgress(int done, int total) {
+    return '$done / $total タイル';
+  }
+
+  @override
+  String get dlCancelled => 'キャンセルしました（取得済みの分は保存されます）';
+
+  @override
+  String get dlAlready => 'この範囲はダウンロード済みです';
+
+  @override
+  String dlDone(String size) {
+    return '地図をダウンロードしました（$size）。オフラインで使えます。';
+  }
+
+  @override
+  String get language => '言語';
+
+  @override
+  String get langSystem => '端末の設定に従う';
+
+  @override
+  String get offlineMap => 'オフライン地図';
+
+  @override
+  String get tilesNone => 'ダウンロードした地図はありません';
+
+  @override
+  String tilesInfo(int count, String size) {
+    return 'ダウンロード済み: $count タイル · $size';
+  }
+
+  @override
+  String get tilesHint => '配達区域で「ダウンロード」を押してください。別の場所で繰り返すと範囲を追加できます。';
+
+  @override
+  String get downloadAroundMe => '現在地周辺の地図をダウンロード';
+
+  @override
+  String get deleteTilesConfirm => 'ダウンロードした地図をすべて削除しますか？';
+
+  @override
+  String get importAlt => '別の方法: PCから .pmtiles ファイルを取り込む';
+
+  @override
+  String get pmNone => '.pmtiles ファイルなし';
+
+  @override
+  String pmInstalled(String size) {
+    return '地図ファイルあり（$size）';
+  }
+
+  @override
+  String get pmHint => 'このファイルがある場合、ダウンロードした地図の代わりに使われます。';
+
+  @override
+  String get importPm => '.pmtiles を取り込む';
+
+  @override
+  String get copyingMap => '地図をコピー中…';
+
+  @override
+  String mapImported(String size) {
+    return '地図を取り込みました（$size）';
+  }
+
+  @override
+  String get deleteMapConfirm => '地図ファイルを削除しますか？';
+
+  @override
+  String get pmHowto =>
+      'PCで tools/make_map.ps1 を使ってファイルを作り、スマホにコピーして取り込んでください。';
+
+  @override
+  String get paperTypes => '新聞の種類';
+
+  @override
+  String get paperTypesHint => '新聞名はブランド名なので翻訳されません。色をタップすると変更できます。';
+
+  @override
+  String get paperNew => '新聞を追加';
+
+  @override
+  String get paperEdit => '新聞を編集';
+
+  @override
+  String get paperName => '名前';
+
+  @override
+  String get paperHint => '例: 読売 / 朝日 / スポーツ報知';
+
+  @override
+  String get paperColor => '色';
+
+  @override
+  String paperDeleteConfirm(String name) {
+    return '「$name」を削除しますか？すべての家からも外れます。';
+  }
+
+  @override
+  String get addPaper => '新聞を追加';
+
+  @override
+  String get addFromPreset => '一覧から';
+
+  @override
+  String get presetsTitle => '日本の新聞';
+
+  @override
+  String presetsAdd(int count) {
+    return '追加（$count）';
+  }
+
+  @override
+  String get alreadyAdded => '追加済み';
+
+  @override
+  String get hue => '色相';
+
+  @override
+  String get saturation => '彩度';
+
+  @override
+  String get brightness => '明るさ';
+
+  @override
+  String get photoStorage => '写真の容量';
+
+  @override
+  String photoInfo(int count, String size) {
+    return '写真 $count 枚 · $size';
+  }
+
+  @override
+  String get photoInfoSub => '写真は自動で圧縮されます（約1280 px、JPEG 70%）＋サムネイル。';
+
+  @override
+  String get recompressAll => 'すべての写真を再圧縮';
+
+  @override
+  String get recompressConfirm => 'すべての写真をさらに小さく（1024 px）しますか？画質が少し下がります。';
+
+  @override
+  String get compressing => '写真を圧縮中…';
+
+  @override
+  String recompressResult(String saved, String now) {
+    return '$saved 節約しました（現在 $now）';
+  }
+
+  @override
+  String get backup => 'バックアップ';
+
+  @override
+  String get exportBackup => 'バックアップを書き出す (.zip)';
+
+  @override
+  String get exportSub => 'データと写真。Drive や PC に保存してください。';
+
+  @override
+  String get creatingBackup => 'バックアップを作成中…';
+
+  @override
+  String get backupSaved => 'バックアップを保存しました';
+
+  @override
+  String get restore => 'バックアップから復元';
+
+  @override
+  String get restoreSub => 'このスマホのデータがすべて置き換わります';
+
+  @override
+  String get restoreConfirm => '現在のデータはすべてバックアップの内容に置き換わります。続けますか？';
+
+  @override
+  String get restoring => '復元中…';
+
+  @override
+  String get restored => 'データを復元しました';
+}

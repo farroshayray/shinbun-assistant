@@ -142,9 +142,10 @@ class Stop {
     this.photos = const [],
   });
 
-  String get title {
+  /// Judul rumah: nomor · nama papan, atau [fallback] bila keduanya kosong.
+  String titleOr(String fallback) {
     final parts = [houseNo, namePlate].where((s) => s.trim().isNotEmpty);
-    return parts.isEmpty ? 'Rumah #$seq' : parts.join(' · ');
+    return parts.isEmpty ? fallback : parts.join(' · ');
   }
 
   Map<String, Object?> toMap() => {

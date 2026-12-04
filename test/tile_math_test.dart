@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shinbun_loc/services/tile_math.dart';
+import 'package:haitatsu_navi/services/tile_math.dart';
 
 void main() {
   test('tile Tokyo Station z15 sesuai standar slippy map', () {

@@ -1,0 +1,539 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class L10nEn extends L10n {
+  L10nEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'Haitatsu Navi';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get yes => 'Yes';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get area => 'Area';
+
+  @override
+  String get route => 'Route';
+
+  @override
+  String get sideLeft => 'LEFT';
+
+  @override
+  String get sideRight => 'RIGHT';
+
+  @override
+  String get noPapers => 'No newspapers yet';
+
+  @override
+  String houseFallback(int seq) {
+    return 'House #$seq';
+  }
+
+  @override
+  String housesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count houses',
+      one: '1 house',
+      zero: 'No houses',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errLocationOff => 'GPS is off. Turn on location on your phone.';
+
+  @override
+  String get errLocationDenied => 'Location permission denied.';
+
+  @override
+  String get errCompress => 'Failed to compress the photo.';
+
+  @override
+  String get errNotPmtiles => 'The file must be a .pmtiles file.';
+
+  @override
+  String get errNotBackup => 'This is not a Haitatsu Navi backup file.';
+
+  @override
+  String get errMapList => 'Could not get the map list. Check your internet.';
+
+  @override
+  String errFailed(String error) {
+    return 'Failed: $error';
+  }
+
+  @override
+  String get homeEmptyTitle => 'No areas yet';
+
+  @override
+  String get homeEmptyBody =>
+      'Create an area (e.g. your delivery zone), add a route, then record the houses you deliver to.';
+
+  @override
+  String get areaNew => 'New area';
+
+  @override
+  String get areaHint => 'e.g. Zone 3 / Chuo 2-chome';
+
+  @override
+  String get areaRename => 'Rename area';
+
+  @override
+  String areaDeleteConfirm(String name) {
+    return 'Delete area \"$name\" with all its routes, houses and photos?';
+  }
+
+  @override
+  String routeNewIn(String area) {
+    return 'New route in $area';
+  }
+
+  @override
+  String get routeHint => 'e.g. Morning';
+
+  @override
+  String get addRoute => 'Add route';
+
+  @override
+  String get routeRename => 'Rename route';
+
+  @override
+  String get routeClearTrack => 'Delete GPS track';
+
+  @override
+  String get routeClearTrackConfirm =>
+      'Delete this route\'s GPS track? (Houses are kept.)';
+
+  @override
+  String get routeDelete => 'Delete route';
+
+  @override
+  String routeDeleteConfirm(String name) {
+    return 'Delete route \"$name\" with all its houses and photos?';
+  }
+
+  @override
+  String get recordRoute => 'Record route';
+
+  @override
+  String get recordMore => 'Record / add';
+
+  @override
+  String get startDelivery => 'Start delivery';
+
+  @override
+  String get cargo => 'Load to bring';
+
+  @override
+  String get routeEmptyTitle => 'No houses yet';
+
+  @override
+  String get routeEmptyBody =>
+      'Tap \"Record route\", walk from the start point and tap \"+ House\" in front of each house.';
+
+  @override
+  String get reorderHint => 'Long-press and drag to change the order';
+
+  @override
+  String get stopNew => 'New house';
+
+  @override
+  String stopEdit(int seq) {
+    return 'Edit house #$seq';
+  }
+
+  @override
+  String get stopDeleteConfirm => 'Delete this house and its photos?';
+
+  @override
+  String get photos => 'Photos';
+
+  @override
+  String photoSaved(String size) {
+    return 'Photo saved ($size)';
+  }
+
+  @override
+  String get takePhoto => 'Take photo';
+
+  @override
+  String get houseInfo => 'House';
+
+  @override
+  String get houseNo => 'House number';
+
+  @override
+  String get namePlate => 'Name plate (表札) — optional';
+
+  @override
+  String get sideQuestion => 'Which side is the house while walking?';
+
+  @override
+  String get sideAuto => 'Detected from the phone direction — fix it if wrong.';
+
+  @override
+  String get papers => 'Newspapers';
+
+  @override
+  String get note => 'Note (e.g. blue mailbox, no delivery on Sunday)';
+
+  @override
+  String get activeTitle => 'Active (delivered)';
+
+  @override
+  String get activeSub => 'Turn off if the subscription is paused';
+
+  @override
+  String get location => 'Location';
+
+  @override
+  String get noLocation => 'No location yet';
+
+  @override
+  String get useMyPosition => 'Use my position';
+
+  @override
+  String get needLocation => 'No location yet. Tap \"Use my position\".';
+
+  @override
+  String recordTitle(String name) {
+    return 'Record: $name';
+  }
+
+  @override
+  String get setStart => 'Set as start point';
+
+  @override
+  String get startSaved => 'Start point saved';
+
+  @override
+  String get pauseTrack => 'Pause track recording';
+
+  @override
+  String get resumeTrack => 'Resume track recording';
+
+  @override
+  String get waitingGps => 'Waiting for GPS…';
+
+  @override
+  String gpsAccuracy(int m) {
+    return 'GPS ±$m m';
+  }
+
+  @override
+  String get recording => 'Recording';
+
+  @override
+  String get paused => 'Paused';
+
+  @override
+  String get recordHint =>
+      'Stand in front of the house, point the phone at it, then tap + House.';
+
+  @override
+  String get addHouse => '+ House';
+
+  @override
+  String get finish => 'Finish';
+
+  @override
+  String get delivery => 'Delivery';
+
+  @override
+  String get autoAdvanceTip => 'Auto-advance after passing a house';
+
+  @override
+  String get autoOn => 'Auto-advance: ON';
+
+  @override
+  String get autoOff => 'Auto-advance: OFF (tap Done)';
+
+  @override
+  String get toStart => 'Head to the START point';
+
+  @override
+  String get start => 'Start';
+
+  @override
+  String get allDone => 'All houses done.';
+
+  @override
+  String get finishedTitle => 'Finished! 🎉';
+
+  @override
+  String deliveredCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count houses delivered',
+      one: '1 house delivered',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String skippedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count skipped',
+      one: '1 skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goSkipped => 'Go to skipped houses';
+
+  @override
+  String get previous => 'Previous';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get mapOnlineBanner => 'No offline map yet — using the online map.';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get searchingGps => 'Finding your GPS position…';
+
+  @override
+  String get gpsNotFound => 'GPS position not found. Try outdoors.';
+
+  @override
+  String get dlTitle => 'Download map around you';
+
+  @override
+  String dlBody(String pos) {
+    return 'Position: $pos\nInternet is needed only this once. Choose a range:';
+  }
+
+  @override
+  String dlRadius(int km) {
+    return 'Radius $km km';
+  }
+
+  @override
+  String get dlProgress => 'Downloading map…';
+
+  @override
+  String get preparing => 'Preparing…';
+
+  @override
+  String tilesProgress(int done, int total) {
+    return '$done / $total tiles';
+  }
+
+  @override
+  String get dlCancelled => 'Cancelled (what was downloaded is kept)';
+
+  @override
+  String get dlAlready => 'This area was already downloaded';
+
+  @override
+  String dlDone(String size) {
+    return 'Map downloaded ($size). Works offline now.';
+  }
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get langSystem => 'Follow phone';
+
+  @override
+  String get offlineMap => 'Offline map';
+
+  @override
+  String get tilesNone => 'No downloaded map yet';
+
+  @override
+  String tilesInfo(int count, String size) {
+    return 'Downloaded: $count tiles · $size';
+  }
+
+  @override
+  String get tilesHint =>
+      'Stand in your work area, then tap Download. Repeat elsewhere to add more areas.';
+
+  @override
+  String get downloadAroundMe => 'Download map around me';
+
+  @override
+  String get deleteTilesConfirm => 'Delete all downloaded maps?';
+
+  @override
+  String get importAlt => 'Other way: import a .pmtiles file from a PC';
+
+  @override
+  String get pmNone => 'No .pmtiles file';
+
+  @override
+  String pmInstalled(String size) {
+    return 'Map file installed ($size)';
+  }
+
+  @override
+  String get pmHint =>
+      'If present, this file is used instead of the downloaded map.';
+
+  @override
+  String get importPm => 'Import .pmtiles';
+
+  @override
+  String get copyingMap => 'Copying map…';
+
+  @override
+  String mapImported(String size) {
+    return 'Map imported ($size)';
+  }
+
+  @override
+  String get deleteMapConfirm => 'Delete the map file?';
+
+  @override
+  String get pmHowto =>
+      'Create the file on a PC with tools/make_map.ps1, copy it to the phone, then import it.';
+
+  @override
+  String get paperTypes => 'Newspaper types';
+
+  @override
+  String get paperTypesHint =>
+      'Names are brand names, so they are not translated. Tap a color to change it.';
+
+  @override
+  String get paperNew => 'New newspaper';
+
+  @override
+  String get paperEdit => 'Edit newspaper';
+
+  @override
+  String get paperName => 'Name';
+
+  @override
+  String get paperHint => 'e.g. 読売 / 朝日 / スポーツ報知';
+
+  @override
+  String get paperColor => 'Color';
+
+  @override
+  String paperDeleteConfirm(String name) {
+    return 'Delete \"$name\"? It is also removed from every house.';
+  }
+
+  @override
+  String get addPaper => 'Add newspaper';
+
+  @override
+  String get addFromPreset => 'From list';
+
+  @override
+  String get presetsTitle => 'Japanese newspapers';
+
+  @override
+  String presetsAdd(int count) {
+    return 'Add ($count)';
+  }
+
+  @override
+  String get alreadyAdded => 'already added';
+
+  @override
+  String get hue => 'Hue';
+
+  @override
+  String get saturation => 'Saturation';
+
+  @override
+  String get brightness => 'Brightness';
+
+  @override
+  String get photoStorage => 'Photo storage';
+
+  @override
+  String photoInfo(int count, String size) {
+    return '$count photos · $size';
+  }
+
+  @override
+  String get photoInfoSub =>
+      'Photos are compressed automatically (~1280 px, JPEG 70%) plus a thumbnail.';
+
+  @override
+  String get recompressAll => 'Recompress all photos';
+
+  @override
+  String get recompressConfirm =>
+      'Recompress all photos to a smaller size (1024 px)? Quality drops slightly.';
+
+  @override
+  String get compressing => 'Compressing photos…';
+
+  @override
+  String recompressResult(String saved, String now) {
+    return 'Saved $saved ($now now)';
+  }
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get exportBackup => 'Export backup (.zip)';
+
+  @override
+  String get exportSub => 'Data and photos. Keep it on Drive or a PC.';
+
+  @override
+  String get creatingBackup => 'Creating backup…';
+
+  @override
+  String get backupSaved => 'Backup saved';
+
+  @override
+  String get restore => 'Restore from backup';
+
+  @override
+  String get restoreSub => 'Replaces ALL data on this phone';
+
+  @override
+  String get restoreConfirm =>
+      'All current data will be replaced by the backup. Continue?';
+
+  @override
+  String get restoring => 'Restoring…';
+
+  @override
+  String get restored => 'Data restored';
+}
