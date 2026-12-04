@@ -288,7 +288,11 @@ class _PresetSheetState extends State<_PresetSheet> {
                         ),
                         title: Align(
                           alignment: Alignment.centerLeft,
-                          child: PaperChip(name: p.name, color: Color(p.color)),
+                          child: PaperChip(
+                            name: p.name,
+                            romaji: p.romaji,
+                            color: Color(p.color),
+                          ),
                         ),
                         subtitle: Text(
                           [p.romaji, if (added) l.alreadyAdded].join(' · '),

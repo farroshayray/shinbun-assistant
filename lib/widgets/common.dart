@@ -53,9 +53,53 @@ class PaperChips extends StatelessWidget {
         for (final e in entries)
           PaperChip(
             name: byId[e.key]?.name ?? '?',
+            romaji: byId[e.key]?.romaji ?? '',
             color: Color(byId[e.key]?.color ?? 0xFF607D8B),
             qty: e.value,
             big: big,
+          ),
+      ],
+    );
+  }
+}
+
+/// Nama koran (kanji) dengan romaji kecil tepat di bawahnya, rata tengah.
+/// Romaji kosong → hanya kanji.
+class PaperName extends StatelessWidget {
+  const PaperName(
+    this.name, {
+    super.key,
+    this.romaji = '',
+    required this.style,
+    this.romajiColor,
+  });
+  final String name;
+  final String romaji;
+  final TextStyle style;
+
+  /// Warna romaji (default: warna teks kanji, sedikit pudar).
+  final Color? romajiColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = style.fontSize ?? 14;
+    final base = style.color ?? DefaultTextStyle.of(context).style.color;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(name, style: style.copyWith(height: romaji.isEmpty ? null : 1.1)),
+        if (romaji.isNotEmpty)
+          Text(
+            romaji,
+            maxLines: 1,
+            style: TextStyle(
+              color: romajiColor ?? base?.withValues(alpha: 0.8),
+              fontSize: (size * 0.5).clamp(8.5, 12).toDouble(),
+              fontWeight: FontWeight.w600,
+              height: 1.0,
+              letterSpacing: 0.2,
+              decoration: style.decoration,
+            ),
           ),
       ],
     );
@@ -67,10 +111,12 @@ class PaperChip extends StatelessWidget {
     super.key,
     required this.name,
     required this.color,
+    this.romaji = '',
     this.qty,
     this.big = false,
   });
   final String name;
+  final String romaji;
   final Color color;
   final int? qty;
   final bool big;
@@ -78,31 +124,30 @@ class PaperChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = onColor(color);
+    final style = TextStyle(
+      color: fg,
+      fontWeight: FontWeight.bold,
+      fontSize: big ? 20 : 13,
+    );
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: big ? 14 : 9,
-        vertical: big ? 7 : 3,
+        vertical: big ? 6 : 3,
       ),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(big ? 16 : 12),
       ),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: name),
-            if (qty != null)
-              TextSpan(
-                text: ' ×$qty',
-                style: TextStyle(color: fg.withValues(alpha: 0.85)),
-              ),
-          ],
-        ),
-        style: TextStyle(
-          color: fg,
-          fontWeight: FontWeight.bold,
-          fontSize: big ? 20 : 13,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PaperName(name, romaji: romaji, style: style),
+          if (qty != null)
+            Text(
+              ' ×$qty',
+              style: style.copyWith(color: fg.withValues(alpha: 0.85)),
+            ),
+        ],
       ),
     );
   }

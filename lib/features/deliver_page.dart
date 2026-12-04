@@ -1521,20 +1521,36 @@ class _UnitChip extends StatelessWidget {
                 if ((unit.papers[t.id] ?? 0) > 0)
                   Container(
                     margin: const EdgeInsets.only(left: 2),
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
                     decoration: BoxDecoration(
                       color: Color(t.color),
                       borderRadius: BorderRadius.circular(6),
                     ),
-                    child: Text(
-                      unit.papers[t.id]! > 1
-                          ? '${t.name}×${unit.papers[t.id]}'
-                          : t.name,
-                      style: TextStyle(
-                        color: onColor(Color(t.color)),
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        PaperName(
+                          t.name,
+                          romaji: t.romaji,
+                          style: TextStyle(
+                            color: onColor(Color(t.color)),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (unit.papers[t.id]! > 1)
+                          Text(
+                            '×${unit.papers[t.id]}',
+                            style: TextStyle(
+                              color: onColor(Color(t.color)),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
             ],

@@ -44,8 +44,9 @@ class PaperCounter extends StatelessWidget {
                     shape: BoxShape.circle,
                   ),
                 ),
-              Text(
+              PaperName(
                 type.name,
+                romaji: type.romaji,
                 style: TextStyle(
                   color: fg,
                   fontWeight: FontWeight.w700,

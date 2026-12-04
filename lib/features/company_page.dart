@@ -682,8 +682,18 @@ class _PaperMixBar extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 5),
+                    PaperName(
+                      t.name,
+                      romaji: t.romaji,
+                      romajiColor: cs.onSurfaceVariant,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: cs.onSurface,
+                      ),
+                    ),
                     Text(
-                      '${t.name} $n',
+                      ' $n',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
