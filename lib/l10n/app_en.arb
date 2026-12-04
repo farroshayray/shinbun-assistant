@@ -477,5 +477,7 @@
   "deliver": "Deliver",
   "@copiesShort": {"placeholders": {"count": {"type": "int"}}},
   "statHouses": "houses",
-  "statCopies": "copies/day"
+  "statCopies": "copies/day",
+  "compassCalibrate": "Calibrate compass",
+  "compassCalibrateBody": "The phone's compass is inaccurate. Move the phone in a figure-8 a few times, and keep it away from cars, metal poles and magnetic cases."
 }

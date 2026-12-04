@@ -15,8 +15,10 @@ import 'package:latlong2/latlong.dart';
         id: id * 100 + i,
         areaId: id,
         seq: i + 1,
-        pos: LatLng(a.latitude + (b.latitude - a.latitude) * i / (n - 1),
-            a.longitude + (b.longitude - a.longitude) * i / (n - 1)),
+        pos: LatLng(
+          a.latitude + (b.latitude - a.latitude) * i / (n - 1),
+          a.longitude + (b.longitude - a.longitude) * i / (n - 1),
+        ),
         side: i.isEven ? Side.left : Side.right,
       ),
   ];
@@ -80,9 +82,11 @@ void main() {
     final input = <(Area, List<Stop>)>[];
     for (var k = 0; k < 8; k++) {
       final x0 = 139 + k * 0.003, x1 = x0 + 0.002;
-      input.add(rnd.nextBool()
-          ? line(k + 1, LatLng(35, x0), LatLng(35, x1))
-          : line(k + 1, LatLng(35, x1), LatLng(35, x0)));
+      input.add(
+        rnd.nextBool()
+            ? line(k + 1, LatLng(35, x0), LatLng(35, x1))
+            : line(k + 1, LatLng(35, x1), LatLng(35, x0)),
+      );
     }
     input.shuffle(rnd);
     final plan = planDelivery(input, from: const LatLng(35, 138.999));
@@ -106,6 +110,9 @@ void main() {
     final flipped = plan.flip(0);
     expect(flipped.segments[0].reversed, isTrue);
     expect(flipped.segments[0].stops.first.id, 104);
-    expect(distanceM(flipped.segments[0].entry, const LatLng(35, 139.002)), lessThan(1));
+    expect(
+      distanceM(flipped.segments[0].entry, const LatLng(35, 139.002)),
+      lessThan(1),
+    );
   });
 }

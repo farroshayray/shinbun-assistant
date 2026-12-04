@@ -837,4 +837,11 @@ class L10nEn extends L10n {
 
   @override
   String get statCopies => 'copies/day';
+
+  @override
+  String get compassCalibrate => 'Calibrate compass';
+
+  @override
+  String get compassCalibrateBody =>
+      'The phone\'s compass is inaccurate. Move the phone in a figure-8 a few times, and keep it away from cars, metal poles and magnetic cases.';
 }

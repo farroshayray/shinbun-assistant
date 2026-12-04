@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -29,6 +33,7 @@ class RouteMap extends StatefulWidget {
     this.markerColor,
     this.labels,
     this.fitAll = false,
+    this.heading,
   });
 
   /// Jejak tambahan (mis. wilayah lain dalam rute gabungan).
@@ -42,6 +47,10 @@ class RouteMap extends StatefulWidget {
 
   /// Bila true, peta awal di-zoom agar semua rumah/jejak terlihat.
   final bool fitAll;
+
+  /// Arah hadap HP (derajat dari utara). Bila ada, posisi saya tampil
+  /// dengan kerucut sorotan yang ikut berputar.
+  final ValueListenable<double?>? heading;
 
   /// Dipanggil saat pengguna menggeser/zoom peta dengan jari.
   final VoidCallback? onUserGesture;
@@ -137,7 +146,7 @@ class _RouteMapState extends State<RouteMap> {
                         Polyline(
                           points: t,
                           strokeWidth: 5,
-                          color: Colors.blue.withValues(alpha: 0.55),
+                          color: Colors.blue.withValues(alpha: 0.7),
                         ),
                   ],
                 ),
@@ -171,9 +180,14 @@ class _RouteMapState extends State<RouteMap> {
                     if (widget.me != null)
                       Marker(
                         point: widget.me!,
-                        width: 24,
-                        height: 24,
-                        child: const _MeMarker(),
+                        width: 80,
+                        height: 80,
+                        child: widget.heading == null
+                            ? const MeMarker()
+                            : ValueListenableBuilder<double?>(
+                                valueListenable: widget.heading!,
+                                builder: (_, h, _) => MeMarker(heading: h),
+                              ),
                       ),
                   ],
                 ),
@@ -295,15 +309,66 @@ class _StopMarker extends StatelessWidget {
   }
 }
 
-class _MeMarker extends StatelessWidget {
-  const _MeMarker();
+/// Posisi saya: titik biru; bila [heading] ada, ditambah kerucut sorotan
+/// ke arah hadap HP (seperti Google Maps).
+class MeMarker extends StatelessWidget {
+  const MeMarker({super.key, this.heading});
+  final double? heading;
+
   @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(
-      color: Colors.blue,
-      shape: BoxShape.circle,
-      border: Border.all(color: Colors.white, width: 3),
-      boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final dot = Container(
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        color: Colors.blue,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 3),
+        boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
+      ),
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        if (heading != null)
+          Transform.rotate(
+            key: const ValueKey('heading-beam'),
+            angle: heading! * math.pi / 180,
+            child: const CustomPaint(
+              size: Size(80, 80),
+              painter: _BeamPainter(),
+            ),
+          ),
+        dot,
+      ],
+    );
+  }
+}
+
+/// Kerucut sorotan yang mengarah ke atas (utara); diputar oleh pemanggil.
+class _BeamPainter extends CustomPainter {
+  const _BeamPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    const spread = 35 * math.pi / 180; // lebar ±35°
+    final rect = Rect.fromCircle(center: c, radius: r);
+    final path = ui.Path()
+      ..moveTo(c.dx, c.dy)
+      ..arcTo(rect, -math.pi / 2 - spread, spread * 2, false)
+      ..close();
+    final paint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          Colors.blue.withValues(alpha: 0.7),
+          Colors.blue.withValues(alpha: 0.0),
+        ],
+      ).createShader(rect);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_BeamPainter oldDelegate) => false;
 }

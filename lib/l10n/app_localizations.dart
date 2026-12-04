@@ -1460,6 +1460,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'copies/day'**
   String get statCopies;
+
+  /// No description provided for @compassCalibrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calibrate compass'**
+  String get compassCalibrate;
+
+  /// No description provided for @compassCalibrateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone\'s compass is inaccurate. Move the phone in a figure-8 a few times, and keep it away from cars, metal poles and magnetic cases.'**
+  String get compassCalibrateBody;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -226,5 +226,7 @@
   "notRecorded": "Belum direkam",
   "deliver": "Antar",
   "statHouses": "rumah",
-  "statCopies": "eks/hari"
+  "statCopies": "eks/hari",
+  "compassCalibrate": "Kalibrasi kompas",
+  "compassCalibrateBody": "Kompas HP sedang kurang akurat. Gerakkan HP membentuk angka 8 beberapa kali, dan jauhkan dari mobil, tiang besi, atau casing bermagnet."
 }

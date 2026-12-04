@@ -36,8 +36,7 @@ void main() {
     const origin = LatLng(35.0, 139.0);
     test('jalan ke timur, rumah di utara = kiri', () {
       expect(sideOfPoint(origin, 90, const LatLng(35.0002, 139.0)), Side.left);
-      expect(
-          sideOfPoint(origin, 90, const LatLng(34.9998, 139.0)), Side.right);
+      expect(sideOfPoint(origin, 90, const LatLng(34.9998, 139.0)), Side.right);
     });
   });
 
@@ -47,8 +46,10 @@ void main() {
       expect(d, closeTo(111195, 100));
     });
     test('bearing ke timur = 90', () {
-      expect(bearingDeg(const LatLng(0, 0), const LatLng(0, 1)),
-          closeTo(90, 0.01));
+      expect(
+        bearingDeg(const LatLng(0, 0), const LatLng(0, 1)),
+        closeTo(90, 0.01),
+      );
     });
     test('heading dari jejak', () {
       final track = [

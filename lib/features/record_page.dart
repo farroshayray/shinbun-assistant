@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_compass/flutter_compass.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -10,6 +9,7 @@ import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
+import '../services/heading_service.dart';
 import '../services/location_service.dart';
 import '../widgets/common.dart';
 import '../widgets/route_map.dart';
@@ -32,11 +32,11 @@ class _RecordPageState extends State<RecordPage> {
   final List<LatLng> _newTrack = [];
   LatLng? _me;
   double? _accuracy;
-  double? _compass;
+  final _compass = HeadingService();
   bool _follow = true;
   bool _recording = true;
   LocationIssue? _issue;
-  StreamSubscription? _posSub, _compassSub;
+  StreamSubscription? _posSub;
 
   @override
   void initState() {
@@ -53,6 +53,7 @@ class _RecordPageState extends State<RecordPage> {
     if (_issue != null) return;
     _posSub = LocationService.stream().listen((p) {
       final ll = p.latLng;
+      _compass.position = ll;
       setState(() {
         _me = ll;
         _accuracy = p.accuracy;
@@ -65,9 +66,7 @@ class _RecordPageState extends State<RecordPage> {
       });
       if (_follow) _safeMove(ll);
     });
-    _compassSub = FlutterCompass.events?.listen((e) {
-      _compass = e.headingForCameraMode ?? e.heading;
-    });
+    _compass.start();
   }
 
   void _safeMove(LatLng ll) {
@@ -81,7 +80,7 @@ class _RecordPageState extends State<RecordPage> {
   @override
   void dispose() {
     _posSub?.cancel();
-    _compassSub?.cancel();
+    _compass.dispose();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -115,7 +114,7 @@ class _RecordPageState extends State<RecordPage> {
     }
     // Sisi: bandingkan arah jalan (dari jejak) dengan arah HP ke rumah.
     final travel = travelHeadingFromTrack(_fullTrack);
-    final facing = _compass;
+    final facing = _compass.latest;
     final side = (travel != null && facing != null)
         ? sideFromHeadings(travel, facing)
         : null;
@@ -184,6 +183,7 @@ class _RecordPageState extends State<RecordPage> {
                     track: _fullTrack,
                     start: r.start,
                     me: _me,
+                    heading: _compass.heading,
                     onUserGesture: () {
                       if (_follow) setState(() => _follow = false);
                     },

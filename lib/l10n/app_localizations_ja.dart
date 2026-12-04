@@ -777,4 +777,11 @@ class L10nJa extends L10n {
 
   @override
   String get statCopies => '部/日';
+
+  @override
+  String get compassCalibrate => 'コンパスの調整';
+
+  @override
+  String get compassCalibrateBody =>
+      'コンパスの精度が低下しています。スマホを8の字に数回動かしてください。車や鉄柱、磁石付きケースから離してください。';
 }

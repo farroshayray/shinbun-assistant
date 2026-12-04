@@ -226,5 +226,7 @@
   "notRecorded": "未記録",
   "deliver": "配達",
   "statHouses": "軒",
-  "statCopies": "部/日"
+  "statCopies": "部/日",
+  "compassCalibrate": "コンパスの調整",
+  "compassCalibrateBody": "コンパスの精度が低下しています。スマホを8の字に数回動かしてください。車や鉄柱、磁石付きケースから離してください。"
 }

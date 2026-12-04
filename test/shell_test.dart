@@ -11,18 +11,19 @@ import 'package:latlong2/latlong.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Widget _app(Locale locale) => MaterialApp(
-      locale: locale,
-      theme: buildTheme(AppPalette.ai, Brightness.light),
-      localizationsDelegates: L10n.localizationsDelegates,
-      supportedLocales: L10n.supportedLocales,
-      home: const ShellPage(),
-    );
+  locale: locale,
+  theme: buildTheme(AppPalette.ai, Brightness.light),
+  localizationsDelegates: L10n.localizationsDelegates,
+  supportedLocales: L10n.supportedLocales,
+  home: const ShellPage(),
+);
 
 /// Biarkan query database (isolate asli) selesai, lalu render ulang.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
-    await tester.runAsync(() => Future<void>.delayed(
-        const Duration(milliseconds: 60)));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 60)),
+    );
     await tester.pump();
   }
 }
@@ -41,27 +42,36 @@ void main() {
   });
 
   for (final (code, labels, start2) in [
-    ('id', ['Beranda', 'Perusahaan', 'Peta', 'Riwayat', 'Pengaturan'],
-        'Mulai antar (2 wilayah)'),
-    ('en', ['Home', 'Companies', 'Map', 'History', 'Settings'],
-        'Start delivery (2 areas)'),
+    (
+      'id',
+      ['Beranda', 'Perusahaan', 'Peta', 'Riwayat', 'Pengaturan'],
+      'Mulai antar (2 wilayah)',
+    ),
+    (
+      'en',
+      ['Home', 'Companies', 'Map', 'History', 'Settings'],
+      'Start delivery (2 areas)',
+    ),
     ('ja', ['ホーム', '販売店', '地図', '履歴', '設定'], '配達開始（2区域）'),
   ]) {
-    testWidgets('bottom bar 5 menu & pilih 2 wilayah ($code)',
-        (tester) async {
+    testWidgets('bottom bar 5 menu & pilih 2 wilayah ($code)', (tester) async {
       await tester.runAsync(() async {
         final db = AppDb.instance;
         final c = await db.saveCompany(Company(name: 'Yomiuri Chuo'));
         final paper = await db.savePaper(
-            NewspaperType(companyId: c, name: '読売', color: 0xFF1E5AA8));
+          NewspaperType(companyId: c, name: '読売', color: 0xFF1E5AA8),
+        );
         for (final (i, name) in [(0, 'Chuo 1'), (1, 'Chuo 2')]) {
           final a = await db.saveArea(Area(companyId: c, name: name));
           for (var k = 0; k < 3; k++) {
-            await db.saveStop(Stop(
+            await db.saveStop(
+              Stop(
                 areaId: a,
                 seq: k + 1,
                 pos: LatLng(35 + i * 0.01, 139 + k * 0.0005),
-                papers: {paper: 1}));
+                papers: {paper: 1},
+              ),
+            );
           }
         }
       });
@@ -72,8 +82,10 @@ void main() {
       final bar = find.byType(NavigationBar);
       expect(bar, findsOneWidget);
       for (final t in labels) {
-        expect(find.descendant(of: bar, matching: find.text(t)),
-            findsOneWidget);
+        expect(
+          find.descendant(of: bar, matching: find.text(t)),
+          findsOneWidget,
+        );
       }
 
       // Beranda: perusahaan + dua wilayah dengan checkbox.
@@ -86,19 +98,24 @@ void main() {
       expect(find.textContaining('読売'), findsWidgets);
 
       // Tab Perusahaan menampilkan perusahaan.
-      await tester.tap(find.descendant(of: bar, matching: find.text(labels[1])));
+      await tester.tap(
+        find.descendant(of: bar, matching: find.text(labels[1])),
+      );
       await _settle(tester);
       expect(find.text('Yomiuri Chuo'), findsWidgets);
 
       // Tab Riwayat kosong.
-      await tester.tap(find.descendant(of: bar, matching: find.text(labels[3])));
+      await tester.tap(
+        find.descendant(of: bar, matching: find.text(labels[3])),
+      );
       await _settle(tester);
       expect(find.byIcon(Icons.history), findsWidgets);
     });
   }
 
-  testWidgets('tanpa perusahaan: Beranda mengarahkan ke tab Perusahaan',
-      (tester) async {
+  testWidgets('tanpa perusahaan: Beranda mengarahkan ke tab Perusahaan', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(const Locale('en')));
     await _settle(tester);
     expect(find.text('Welcome to Haitatsu Navi'), findsOneWidget);

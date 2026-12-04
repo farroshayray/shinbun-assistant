@@ -793,4 +793,11 @@ class L10nId extends L10n {
 
   @override
   String get statCopies => 'eks/hari';
+
+  @override
+  String get compassCalibrate => 'Kalibrasi kompas';
+
+  @override
+  String get compassCalibrateBody =>
+      'Kompas HP sedang kurang akurat. Gerakkan HP membentuk angka 8 beberapa kali, dan jauhkan dari mobil, tiang besi, atau casing bermagnet.';
 }

@@ -12,6 +12,7 @@ import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
+import '../services/heading_service.dart';
 import '../services/location_service.dart';
 import '../services/route_planner.dart';
 import '../theme.dart';
@@ -42,6 +43,7 @@ class _DeliverPageState extends State<DeliverPage> {
 
   final db = AppDb.instance;
   final _map = MapController();
+  final _compass = HeadingService();
   late final List<Stop> _stops = widget.plan.stops;
   late final List<int> _segOf = widget.plan.segmentOfStop;
   late final LatLng? _startPoint = planStartPoint(widget.plan);
@@ -66,6 +68,7 @@ class _DeliverPageState extends State<DeliverPage> {
   void initState() {
     super.initState();
     WakelockPlus.enable();
+    _compass.start();
     _init();
   }
 
@@ -82,6 +85,7 @@ class _DeliverPageState extends State<DeliverPage> {
   @override
   void dispose() {
     _sub?.cancel();
+    _compass.dispose();
     WakelockPlus.disable();
     super.dispose();
   }
@@ -130,6 +134,7 @@ class _DeliverPageState extends State<DeliverPage> {
   void _onPos(Position p) {
     final ll = p.latLng;
     _me = ll;
+    _compass.position = ll;
     if (p.accuracy < 30) {
       if (_lastWalk != null) _walked += distanceM(_lastWalk!, ll);
       _lastWalk = ll;
@@ -235,10 +240,12 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   /// Panah relatif: ke mana target dibanding arah jalan saat ini.
-  double? get _relativeAngle {
+  /// Pakai arah hadap HP (kompas) bila ada: panah langsung benar walau
+  /// pengguna berdiri diam. Tanpa kompas: arah jalan dari jejak GPS.
+  double? _relativeAngle(double? compass) {
     final me = _me, t = _target;
     if (me == null || t == null) return null;
-    final heading = travelHeadingFromTrack(_myTrack, lookBackM: 6);
+    final heading = compass ?? travelHeadingFromTrack(_myTrack, lookBackM: 6);
     if (heading == null) return null;
     return angleDiff(heading, bearingDeg(me, t));
   }
@@ -352,9 +359,30 @@ class _DeliverPageState extends State<DeliverPage> {
                           highlightIndex: _atStart ? _idx : null,
                           doneIds: _done,
                           onStopTap: _jumpTo,
+                          heading: _compass.heading,
                           onUserGesture: () {
                             if (_follow) setState(() => _follow = false);
                           },
+                        ),
+                        Positioned(
+                          top: 64,
+                          left: 12,
+                          child: ValueListenableBuilder<bool>(
+                            valueListenable: _compass.needsCalibration,
+                            builder: (context, bad, _) => !bad
+                                ? const SizedBox.shrink()
+                                : FloatingActionButton.small(
+                                    heroTag: 'calibrate',
+                                    tooltip: L10n.of(context).compassCalibrate,
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.errorContainer,
+                                    onPressed: _showCalibration,
+                                    child: const Icon(
+                                      Icons.explore_off_outlined,
+                                    ),
+                                  ),
+                          ),
                         ),
                         Positioned(
                           top: 64,
@@ -441,15 +469,33 @@ class _DeliverPageState extends State<DeliverPage> {
     );
   }
 
-  Widget _directionArrow() {
-    final rel = _relativeAngle;
-    if (rel == null) return const SizedBox(width: 40);
-    return Transform.rotate(
-      angle: rel * math.pi / 180,
-      child: Icon(
-        Icons.navigation_rounded,
-        size: 40,
-        color: Theme.of(context).colorScheme.primary,
+  Widget _directionArrow() => ValueListenableBuilder<double?>(
+    valueListenable: _compass.heading,
+    builder: (context, compass, _) {
+      final rel = _relativeAngle(compass);
+      if (rel == null) return const SizedBox(width: 40);
+      return Transform.rotate(
+        angle: rel * math.pi / 180,
+        child: Icon(
+          Icons.navigation_rounded,
+          size: 40,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
+    },
+  );
+
+  void _showCalibration() {
+    final l = L10n.of(context);
+    showDialog<void>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.explore_outlined, size: 40),
+        title: Text(l.compassCalibrate),
+        content: Text(l.compassCalibrateBody),
+        actions: [
+          FilledButton(onPressed: () => Navigator.pop(c), child: Text(l.close)),
+        ],
       ),
     );
   }
