@@ -17,8 +17,8 @@ import 'stop_edit_page.dart';
 
 /// Mode Rekam: menyusuri rute sambil merekam jejak GPS dan menambah rumah.
 class RecordPage extends StatefulWidget {
-  const RecordPage({super.key, required this.routeId});
-  final int routeId;
+  const RecordPage({super.key, required this.areaId});
+  final int areaId;
 
   @override
   State<RecordPage> createState() => _RecordPageState();
@@ -27,7 +27,7 @@ class RecordPage extends StatefulWidget {
 class _RecordPageState extends State<RecordPage> {
   final db = AppDb.instance;
   final _map = MapController();
-  DeliveryRoute? _route;
+  Area? _route;
   List<Stop> _stops = [];
   final List<LatLng> _newTrack = [];
   LatLng? _me;
@@ -46,8 +46,8 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Future<void> _init() async {
-    _route = await db.route(widget.routeId);
-    _stops = await db.stops(widget.routeId);
+    _route = await db.area(widget.areaId);
+    _stops = await db.stops(widget.areaId);
     _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
     if (_issue != null) return;
@@ -73,7 +73,9 @@ class _RecordPageState extends State<RecordPage> {
   void _safeMove(LatLng ll) {
     try {
       _map.move(ll, _map.camera.zoom);
-    } catch (_) {/* peta belum siap */}
+    } catch (_) {
+      /* peta belum siap */
+    }
   }
 
   @override
@@ -93,14 +95,14 @@ class _RecordPageState extends State<RecordPage> {
     final start = r.start ?? (track.isNotEmpty ? track.first : _me);
     _route = r.copyWith(track: track, start: start);
     _newTrack.clear();
-    await db.saveRoute(_route!);
+    await db.saveArea(_route!);
   }
 
   Future<void> _setStartHere() async {
     if (_me == null) return;
     final msg = L10n.of(context).startSaved;
     _route = _route!.copyWith(start: _me);
-    await db.saveRoute(_route!);
+    await db.saveArea(_route!);
     setState(() {});
     if (mounted) toast(context, msg);
   }
@@ -124,7 +126,7 @@ class _RecordPageState extends State<RecordPage> {
       context,
       MaterialPageRoute(
         builder: (_) => StopEditPage(
-          routeId: widget.routeId,
+          areaId: widget.areaId,
           newPos: pos,
           suggestedSide: side,
           openCamera: true,
@@ -132,7 +134,7 @@ class _RecordPageState extends State<RecordPage> {
       ),
     );
     if (saved == true) {
-      _stops = await db.stops(widget.routeId);
+      _stops = await db.stops(widget.areaId);
       if (mounted) setState(() {});
     }
   }
@@ -163,9 +165,11 @@ class _RecordPageState extends State<RecordPage> {
             ),
             IconButton(
               tooltip: _recording ? l.pauseTrack : l.resumeTrack,
-              icon: Icon(_recording
-                  ? Icons.pause_circle_outline
-                  : Icons.play_circle_outline),
+              icon: Icon(
+                _recording
+                    ? Icons.pause_circle_outline
+                    : Icons.play_circle_outline,
+              ),
               onPressed: () => setState(() => _recording = !_recording),
             ),
           ],
@@ -192,15 +196,15 @@ class _RecordPageState extends State<RecordPage> {
                       color: _issue != null
                           ? cs.error
                           : _recording
-                              ? Colors.red
-                              : cs.outline,
+                          ? Colors.red
+                          : cs.outline,
                       text: _issue != null
                           ? locationIssueText(l, _issue!)
                           : _me == null
-                              ? l.waitingGps
-                              : '${_recording ? l.recording : l.paused} · '
-                                  '${l.gpsAccuracy(_accuracy?.round() ?? 0)} · '
-                                  '${l.housesCount(_stops.length)}',
+                          ? l.waitingGps
+                          : '${_recording ? l.recording : l.paused} · '
+                                '${l.gpsAccuracy(_accuracy?.round() ?? 0)} · '
+                                '${l.housesCount(_stops.length)}',
                     ),
                   ),
                   Positioned(
@@ -212,9 +216,9 @@ class _RecordPageState extends State<RecordPage> {
                         setState(() => _follow = true);
                         if (_me != null) _safeMove(_me!);
                       },
-                      child: Icon(_follow
-                          ? Icons.my_location
-                          : Icons.location_searching),
+                      child: Icon(
+                        _follow ? Icons.my_location : Icons.location_searching,
+                      ),
                     ),
                   ),
                 ],
@@ -231,35 +235,46 @@ class _RecordPageState extends State<RecordPage> {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Row(children: [
-                          Icon(Icons.info_outline,
-                              size: 16, color: cs.onSurfaceVariant),
-                          const SizedBox(width: 6),
-                          Expanded(child: HintText(l.recordHint)),
-                        ]),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 16,
+                              color: cs.onSurfaceVariant,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(child: HintText(l.recordHint)),
+                          ],
+                        ),
                         const SizedBox(height: 10),
-                        Row(children: [
-                          Expanded(
-                            flex: 2,
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 60)),
-                              onPressed: _me == null ? null : _addHouse,
-                              icon: const Icon(Icons.add_home, size: 28),
-                              label: Text(l.addHouse,
-                                  style: const TextStyle(fontSize: 20)),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 60),
+                                ),
+                                onPressed: _me == null ? null : _addHouse,
+                                icon: const Icon(Icons.add_home, size: 28),
+                                label: Text(
+                                  l.addHouse,
+                                  style: const TextStyle(fontSize: 20),
+                                ),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 60)),
-                              onPressed: _finish,
-                              child: Text(l.finish),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 60),
+                                ),
+                                onPressed: _finish,
+                                child: Text(l.finish),
+                              ),
                             ),
-                          ),
-                        ]),
+                          ],
+                        ),
                       ],
                     ),
                   ),
@@ -284,11 +299,14 @@ class _StatusPill extends StatelessWidget {
       shape: const StadiumBorder(),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 10, color: color),
-          const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontSize: 13)),
-        ]),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.circle, size: 10, color: color),
+            const SizedBox(width: 6),
+            Text(text, style: const TextStyle(fontSize: 13)),
+          ],
+        ),
       ),
     );
   }

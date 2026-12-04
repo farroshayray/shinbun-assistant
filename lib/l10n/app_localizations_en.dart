@@ -105,7 +105,7 @@ class L10nEn extends L10n {
 
   @override
   String areaDeleteConfirm(String name) {
-    return 'Delete area \"$name\" with all its routes, houses and photos?';
+    return 'Delete area \"$name\" with all its houses and photos?';
   }
 
   @override
@@ -587,8 +587,8 @@ class L10nEn extends L10n {
     String _temp0 = intl.Intl.pluralLogic(
       routes,
       locale: localeName,
-      other: '$routes routes',
-      one: '1 route',
+      other: '$routes areas',
+      one: '1 area',
     );
     String _temp1 = intl.Intl.pluralLogic(
       houses,
@@ -612,4 +612,229 @@ class L10nEn extends L10n {
 
   @override
   String get arrivedHere => 'You\'re here!';
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabCompanies => 'Companies';
+
+  @override
+  String get tabMap => 'Map';
+
+  @override
+  String get tabHistory => 'History';
+
+  @override
+  String get companies => 'Companies';
+
+  @override
+  String get companyNew => 'New company';
+
+  @override
+  String get companyHint => 'e.g. Yomiuri Center Chuo';
+
+  @override
+  String get companiesEmptyTitle => 'No companies yet';
+
+  @override
+  String get companiesEmptyBody =>
+      'Add the newspaper agency you work for. Each company has its own newspaper types and areas.';
+
+  @override
+  String get addCompany => 'Add company';
+
+  @override
+  String get editCompany => 'Edit company';
+
+  @override
+  String companyDeleteConfirm(String name) {
+    return 'Delete company \"$name\" with all its areas, houses and photos?';
+  }
+
+  @override
+  String companyStats(int areas, int houses) {
+    String _temp0 = intl.Intl.pluralLogic(
+      areas,
+      locale: localeName,
+      other: '$areas areas',
+      one: '1 area',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      houses,
+      locale: localeName,
+      other: '$houses houses',
+      one: '1 house',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get areas => 'Areas';
+
+  @override
+  String get addArea => 'Add area';
+
+  @override
+  String get areasEmpty => 'No areas yet. Add an area, then record its houses.';
+
+  @override
+  String get companyName => 'Company name';
+
+  @override
+  String get companyNote => 'Note (phone, address, …)';
+
+  @override
+  String get companyColor => 'Color';
+
+  @override
+  String get choosePapersTitle => 'Which newspapers does this company deliver?';
+
+  @override
+  String get areaDelete => 'Delete area';
+
+  @override
+  String get homeNoCompaniesTitle => 'Welcome to Haitatsu Navi';
+
+  @override
+  String get homeNoCompaniesBody =>
+      'Start by adding the company you deliver for, then its areas.';
+
+  @override
+  String get goCompanies => 'Go to Companies';
+
+  @override
+  String get homeNoAreasBody =>
+      'Add an area to your company and record its houses first.';
+
+  @override
+  String get pickAreas => 'Choose areas to deliver';
+
+  @override
+  String get selectedCargo => 'Load for the selected areas';
+
+  @override
+  String startDeliveryN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Start delivery ($count areas)',
+      one: 'Start delivery (1 area)',
+      zero: 'Choose areas',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recent => 'Recent';
+
+  @override
+  String get planTitle => 'Delivery route';
+
+  @override
+  String get planHint =>
+      'Order and direction were chosen automatically for the shortest connections. Drag to reorder, tap the arrow to reverse.';
+
+  @override
+  String get forward => 'As recorded';
+
+  @override
+  String get reversedSide => 'Reversed · left ⇄ right swapped';
+
+  @override
+  String legToArea(String dist) {
+    return '$dist to here';
+  }
+
+  @override
+  String totalConnect(String dist) {
+    return 'Walking between areas: $dist';
+  }
+
+  @override
+  String get reverse => 'Reverse';
+
+  @override
+  String get calculating => 'Calculating the best route…';
+
+  @override
+  String newArea(String name) {
+    return 'New area: $name';
+  }
+
+  @override
+  String get historyEmptyTitle => 'No deliveries yet';
+
+  @override
+  String get historyEmptyBody => 'Finished deliveries will appear here.';
+
+  @override
+  String get deliverAgain => 'Deliver again';
+
+  @override
+  String minutes(int m) {
+    return '$m min';
+  }
+
+  @override
+  String walked(String dist) {
+    return '$dist walked';
+  }
+
+  @override
+  String get historyDeleteConfirm => 'Delete this record?';
+
+  @override
+  String get areaGone => 'Some areas of this record no longer exist.';
+
+  @override
+  String get searchHint => 'Search house number, name or note';
+
+  @override
+  String get allCompanies => 'All';
+
+  @override
+  String get noResults => 'No results';
+
+  @override
+  String get paperRomaji => 'Romaji (reading)';
+
+  @override
+  String get paperRomajiHint =>
+      'e.g. Yomiuri — filled automatically for known newspapers';
+
+  @override
+  String get papersManage => 'Manage';
+
+  @override
+  String papersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count types',
+      one: '1 type',
+      zero: 'No newspaper types yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get papersPageHint => 'Tap a name to edit the name and romaji.';
+
+  @override
+  String copiesShort(int count) {
+    return '$count copies';
+  }
+
+  @override
+  String get notRecorded => 'Not recorded yet';
+
+  @override
+  String get deliver => 'Deliver';
+
+  @override
+  String get statHouses => 'houses';
+
+  @override
+  String get statCopies => 'copies/day';
 }

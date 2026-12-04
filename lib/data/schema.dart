@@ -1,0 +1,139 @@
+import 'package:sqflite/sqflite.dart';
+
+import 'paper_presets.dart';
+
+/// Versi skema database.
+///  v1: areas → routes → stops, papers global
+///  v2: companies → (papers, areas) ; areas → stops ; deliveries (riwayat)
+///  v3: papers.romaji (cara baca nama koran)
+const schemaVersion = 3;
+
+Future<void> createSchema(DatabaseExecutor db) async {
+  await db.execute('''CREATE TABLE companies(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL, color INTEGER NOT NULL, note TEXT)''');
+  await db.execute('''CREATE TABLE papers(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id INTEGER REFERENCES companies(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, color INTEGER NOT NULL,
+    romaji TEXT NOT NULL DEFAULT '')''');
+  await _createAreasStops(db, 'areas', 'stops');
+  await db.execute('''CREATE TABLE photos(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    stop_id INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
+    path TEXT NOT NULL, thumb TEXT NOT NULL, bytes INTEGER NOT NULL)''');
+  await db.execute('''CREATE TABLE stop_papers(
+    stop_id INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
+    paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    qty INTEGER NOT NULL, PRIMARY KEY(stop_id, paper_id))''');
+  await db.execute('CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
+  await _createDeliveries(db);
+}
+
+Future<void> _createAreasStops(
+  DatabaseExecutor db,
+  String areas,
+  String stops,
+) async {
+  await db.execute('''CREATE TABLE $areas(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    name TEXT NOT NULL, start_lat REAL, start_lng REAL, track TEXT)''');
+  await db.execute('''CREATE TABLE $stops(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    area_id INTEGER NOT NULL REFERENCES areas(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
+    house_no TEXT, name_plate TEXT, side TEXT, note TEXT,
+    active INTEGER NOT NULL DEFAULT 1)''');
+}
+
+Future<void> _createDeliveries(DatabaseExecutor db) => db.execute(
+  '''
+  CREATE TABLE deliveries(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at INTEGER NOT NULL, finished_at INTEGER NOT NULL,
+    area_ids TEXT NOT NULL, area_names TEXT NOT NULL,
+    done INTEGER NOT NULL, skipped INTEGER NOT NULL, distance_m REAL NOT NULL)''',
+);
+
+/// Migrasi v1 → v2. Harus dijalankan dengan foreign key MATI (lihat AppDb).
+///  - Semua koran lama masuk ke satu perusahaan default.
+///  - Setiap rute lama menjadi satu wilayah (id sama dengan id rute, jadi
+///    stops.route_id langsung menjadi stops.area_id).
+Future<void> migrateV1ToV2(
+  DatabaseExecutor db, {
+  required String defaultCompanyName,
+}) async {
+  await db.execute('''CREATE TABLE companies(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL, color INTEGER NOT NULL, note TEXT)''');
+  final companyId = await db.insert('companies', {
+    'name': defaultCompanyName,
+    'color': 0xFF1F4E79,
+    'note': '',
+  });
+
+  // papers: tambahkan company_id
+  await db.execute(
+    'ALTER TABLE papers ADD COLUMN company_id INTEGER '
+    'REFERENCES companies(id) ON DELETE CASCADE',
+  );
+  await db.update('papers', {'company_id': companyId});
+
+  // areas + routes lama → areas baru
+  await _createAreasStops(db, 'areas_v2', 'stops_v2');
+  final oldAreas = {
+    for (final a in await db.query('areas'))
+      a['id'] as int: a['name'] as String,
+  };
+  final routes = await db.query('routes', orderBy: 'area_id, name');
+  final routesPerArea = <int, int>{};
+  for (final r in routes) {
+    final a = r['area_id'] as int;
+    routesPerArea[a] = (routesPerArea[a] ?? 0) + 1;
+  }
+  for (final r in routes) {
+    final areaId = r['area_id'] as int;
+    final areaName = oldAreas[areaId] ?? '';
+    final name = (routesPerArea[areaId] ?? 0) <= 1 || areaName.isEmpty
+        ? (areaName.isEmpty ? r['name'] as String : areaName)
+        : '$areaName – ${r['name']}';
+    await db.insert('areas_v2', {
+      'id': r['id'],
+      'company_id': companyId,
+      'name': name,
+      'start_lat': r['start_lat'],
+      'start_lng': r['start_lng'],
+      'track': r['track'],
+    });
+  }
+
+  await db.execute('''INSERT INTO stops_v2
+    (id, area_id, seq, lat, lng, house_no, name_plate, side, note, active)
+    SELECT id, route_id, seq, lat, lng, house_no, name_plate, side, note, active
+    FROM stops''');
+
+  await db.execute('DROP TABLE stops');
+  await db.execute('DROP TABLE routes');
+  await db.execute('DROP TABLE areas');
+  await db.execute('ALTER TABLE areas_v2 RENAME TO areas');
+  await db.execute('ALTER TABLE stops_v2 RENAME TO stops');
+
+  await _createDeliveries(db);
+}
+
+/// Migrasi v2 → v3: kolom romaji untuk jenis koran, diisi otomatis bila
+/// namanya ada di daftar koran Jepang.
+Future<void> migrateV2ToV3(DatabaseExecutor db) async {
+  await db.execute(
+    "ALTER TABLE papers ADD COLUMN romaji TEXT NOT NULL DEFAULT ''",
+  );
+  for (final p in paperPresets) {
+    await db.update(
+      'papers',
+      {'romaji': p.romaji},
+      where: 'name=?',
+      whereArgs: [p.name],
+    );
+  }
+}

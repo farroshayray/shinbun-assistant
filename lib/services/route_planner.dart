@@ -1,0 +1,231 @@
+import 'package:latlong2/latlong.dart';
+
+import '../data/models.dart';
+import 'geo.dart';
+
+/// Sisi rumah bila wilayah dijalani mundur: kiri ⇄ kanan.
+Side? effectiveSide(Side? s, bool reversed) {
+  if (!reversed || s == null) return s;
+  return s == Side.left ? Side.right : Side.left;
+}
+
+/// Satu wilayah di dalam rute gabungan.
+class Segment {
+  Segment._(this.area, this.original, this.reversed)
+    : stops = reversed
+          ? original.reversed
+                .map((s) => s.withSide(effectiveSide(s.side, true)))
+                .toList()
+          : List.unmodifiable(original);
+
+  factory Segment(
+    Area area,
+    List<Stop> recordedOrder, {
+    bool reversed = false,
+  }) => Segment._(area, List.unmodifiable(recordedOrder), reversed);
+
+  final Area area;
+
+  /// Rumah dalam urutan rekaman asli (tidak pernah diubah).
+  final List<Stop> original;
+
+  /// true = dijalani dari rumah terakhir ke rumah pertama.
+  final bool reversed;
+
+  /// Rumah dalam urutan jalan, sisi sudah disesuaikan arah.
+  final List<Stop> stops;
+
+  LatLng get entry => stops.first.pos;
+  LatLng get exit => stops.last.pos;
+
+  Segment flipped() => Segment._(area, original, !reversed);
+}
+
+class DeliveryPlan {
+  DeliveryPlan(this.segments, {this.from}) {
+    var total = 0.0;
+    final legs = <double>[];
+    LatLng? prev = from;
+    for (final s in segments) {
+      final d = prev == null ? 0.0 : distanceM(prev, s.entry);
+      legs.add(d);
+      total += d;
+      prev = s.exit;
+    }
+    connectLegs = List.unmodifiable(legs);
+    connectMeters = total;
+  }
+
+  final List<Segment> segments;
+  final LatLng? from;
+
+  /// Jarak garis lurus menuju awal tiap segmen (dari posisi / segmen sebelumnya).
+  late final List<double> connectLegs;
+  late final double connectMeters;
+
+  /// Semua rumah berurutan sesuai rute gabungan.
+  List<Stop> get stops => [for (final s in segments) ...s.stops];
+
+  /// Indeks segmen untuk setiap rumah di [stops].
+  List<int> get segmentOfStop => [
+    for (var i = 0; i < segments.length; i++)
+      ...List.filled(segments[i].stops.length, i),
+  ];
+
+  DeliveryPlan reorder(int from_, int to) {
+    final list = [...segments];
+    list.insert(to, list.removeAt(from_));
+    return DeliveryPlan(list, from: from);
+  }
+
+  DeliveryPlan flip(int i) {
+    final list = [...segments];
+    list[i] = list[i].flipped();
+    return DeliveryPlan(list, from: from);
+  }
+}
+
+/// Batas wilayah untuk pencarian menyeluruh (permutasi × arah).
+const exhaustiveLimit = 6;
+
+/// Susun rute gabungan paling pendek.
+/// Urutan rumah di dalam tiap wilayah tetap; yang dipilih hanya urutan
+/// wilayah dan arahnya (maju/mundur). Wilayah tanpa rumah diabaikan.
+DeliveryPlan planDelivery(List<(Area, List<Stop>)> input, {LatLng? from}) {
+  final items = [
+    for (final (a, s) in input)
+      if (s.isNotEmpty) (area: a, stops: s),
+  ];
+  final n = items.length;
+  if (n == 0) return DeliveryPlan(const [], from: from);
+
+  // Ujung-ujung tiap wilayah: [0] = rumah pertama rekaman, [1] = terakhir.
+  final ends = [
+    for (final it in items) [it.stops.first.pos, it.stops.last.pos],
+  ];
+  LatLng entryOf(int i, bool rev) => rev ? ends[i][1] : ends[i][0];
+  LatLng exitOf(int i, bool rev) => rev ? ends[i][0] : ends[i][1];
+
+  double cost(List<int> order, List<bool> rev) {
+    var c = 0.0;
+    LatLng? prev = from;
+    for (var k = 0; k < order.length; k++) {
+      final i = order[k];
+      if (prev != null) c += distanceM(prev, entryOf(i, rev[k]));
+      prev = exitOf(i, rev[k]);
+    }
+    return c;
+  }
+
+  List<int> bestOrder;
+  List<bool> bestRev;
+
+  if (n <= exhaustiveLimit) {
+    var best = double.infinity;
+    bestOrder = [];
+    bestRev = [];
+    final used = List.filled(n, false);
+    final order = <int>[];
+    final rev = <bool>[];
+    void search(double acc, LatLng? prev) {
+      if (acc >= best) return; // pangkas
+      if (order.length == n) {
+        best = acc;
+        bestOrder = [...order];
+        bestRev = [...rev];
+        return;
+      }
+      for (var i = 0; i < n; i++) {
+        if (used[i]) continue;
+        // Bila panjang wilayah 1 rumah, arah tidak berpengaruh: coba maju saja.
+        final dirs = items[i].stops.length == 1
+            ? const [false]
+            : const [false, true];
+        for (final r in dirs) {
+          used[i] = true;
+          order.add(i);
+          rev.add(r);
+          final step = prev == null ? 0.0 : distanceM(prev, entryOf(i, r));
+          search(acc + step, exitOf(i, r));
+          order.removeLast();
+          rev.removeLast();
+          used[i] = false;
+        }
+      }
+    }
+
+    search(0, from);
+  } else {
+    // Greedy: dari posisi sekarang ambil ujung wilayah terdekat.
+    final used = List.filled(n, false);
+    bestOrder = [];
+    bestRev = [];
+    LatLng? prev = from ?? ends[0][0];
+    for (var k = 0; k < n; k++) {
+      var bi = -1;
+      var br = false;
+      var bd = double.infinity;
+      for (var i = 0; i < n; i++) {
+        if (used[i]) continue;
+        for (final r in const [false, true]) {
+          final d = distanceM(prev!, entryOf(i, r));
+          if (d < bd) {
+            bd = d;
+            bi = i;
+            br = r;
+          }
+        }
+      }
+      used[bi] = true;
+      bestOrder.add(bi);
+      bestRev.add(br);
+      prev = exitOf(bi, br);
+    }
+    // 2-opt: balik sub-urutan (beserta arah tiap wilayahnya) bila lebih pendek.
+    var improved = true;
+    var bestCost = cost(bestOrder, bestRev);
+    while (improved) {
+      improved = false;
+      for (var i = 0; i < n - 1; i++) {
+        for (var j = i + 1; j < n; j++) {
+          final o = [
+            ...bestOrder.sublist(0, i),
+            ...bestOrder.sublist(i, j + 1).reversed,
+            ...bestOrder.sublist(j + 1),
+          ];
+          final r = [
+            ...bestRev.sublist(0, i),
+            ...bestRev.sublist(i, j + 1).reversed.map((x) => !x),
+            ...bestRev.sublist(j + 1),
+          ];
+          final c = cost(o, r);
+          if (c + 0.01 < bestCost) {
+            bestOrder = o;
+            bestRev = r;
+            bestCost = c;
+            improved = true;
+          }
+        }
+      }
+      // Coba juga membalik arah satu wilayah saja.
+      for (var k = 0; k < n; k++) {
+        final r = [...bestRev]..[k] = !bestRev[k];
+        final c = cost(bestOrder, r);
+        if (c + 0.01 < bestCost) {
+          bestRev = r;
+          bestCost = c;
+          improved = true;
+        }
+      }
+    }
+  }
+
+  return DeliveryPlan([
+    for (var k = 0; k < bestOrder.length; k++)
+      Segment(
+        items[bestOrder[k]].area,
+        items[bestOrder[k]].stops,
+        reversed: bestRev[k],
+      ),
+  ], from: from);
+}

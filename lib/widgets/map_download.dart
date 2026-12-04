@@ -34,23 +34,34 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: HintText(l.dlBody('${me.latitude.toStringAsFixed(5)}, '
-              '${me.longitude.toStringAsFixed(5)}')),
+          child: HintText(
+            l.dlBody(
+              '${me.latitude.toStringAsFixed(5)}, '
+              '${me.longitude.toStringAsFixed(5)}',
+            ),
+          ),
         ),
         for (final km in [1, 2, 3, 5])
           SimpleDialogOption(
             onPressed: () => Navigator.pop(c, km.toDouble()),
-            child: Row(children: [
-              const Icon(Icons.radar, size: 20),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Text(l.dlRadius(km),
-                      style: const TextStyle(fontSize: 16))),
-              Text(
+            child: Row(
+              children: [
+                const Icon(Icons.radar, size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    l.dlRadius(km),
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ),
+                Text(
                   '±${formatBytes(tilesAround(me, km.toDouble(), maxZoom: OfflineTileStore.maxZoom).length * 70 * 1024)}',
                   style: TextStyle(
-                      color: Theme.of(c).colorScheme.onSurfaceVariant)),
-            ]),
+                    color: Theme.of(c).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
           ),
       ],
     ),
@@ -66,11 +77,14 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
       title: Text(l.dlProgress),
       content: ValueListenableBuilder<(int, int)>(
         valueListenable: progress,
-        builder: (_, v, _) => Column(mainAxisSize: MainAxisSize.min, children: [
-          LinearProgressIndicator(value: v.$2 == 0 ? null : v.$1 / v.$2),
-          const SizedBox(height: 8),
-          Text(v.$2 == 0 ? l.preparing : l.tilesProgress(v.$1, v.$2)),
-        ]),
+        builder: (_, v, _) => Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LinearProgressIndicator(value: v.$2 == 0 ? null : v.$1 / v.$2),
+            const SizedBox(height: 8),
+            Text(v.$2 == 0 ? l.preparing : l.tilesProgress(v.$1, v.$2)),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: () => cancelled = true, child: Text(l.cancel)),
@@ -91,8 +105,8 @@ Future<bool> downloadMapAroundMe(BuildContext context) async {
     msg = cancelled
         ? l.dlCancelled
         : bytes == 0
-            ? l.dlAlready
-            : l.dlDone(formatBytes(bytes));
+        ? l.dlAlready
+        : l.dlDone(formatBytes(bytes));
   } catch (e) {
     msg = errorText(l, e);
   }

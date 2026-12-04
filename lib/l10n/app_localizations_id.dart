@@ -104,7 +104,7 @@ class L10nId extends L10n {
 
   @override
   String areaDeleteConfirm(String name) {
-    return 'Hapus area \"$name\" beserta semua rute, rumah & fotonya?';
+    return 'Hapus wilayah \"$name\" beserta semua rumah & fotonya?';
   }
 
   @override
@@ -570,7 +570,7 @@ class L10nId extends L10n {
 
   @override
   String homeSummary(int routes, int houses) {
-    return '$routes rute · $houses rumah';
+    return '$routes wilayah · $houses rumah';
   }
 
   @override
@@ -580,4 +580,217 @@ class L10nId extends L10n {
 
   @override
   String get arrivedHere => 'Sudah sampai!';
+
+  @override
+  String get tabHome => 'Beranda';
+
+  @override
+  String get tabCompanies => 'Perusahaan';
+
+  @override
+  String get tabMap => 'Peta';
+
+  @override
+  String get tabHistory => 'Riwayat';
+
+  @override
+  String get companies => 'Perusahaan';
+
+  @override
+  String get companyNew => 'Perusahaan baru';
+
+  @override
+  String get companyHint => 'mis. Yomiuri Center Chuo';
+
+  @override
+  String get companiesEmptyTitle => 'Belum ada perusahaan';
+
+  @override
+  String get companiesEmptyBody =>
+      'Tambahkan agen koran tempatmu bekerja. Tiap perusahaan punya jenis koran dan wilayahnya sendiri.';
+
+  @override
+  String get addCompany => 'Tambah perusahaan';
+
+  @override
+  String get editCompany => 'Ubah perusahaan';
+
+  @override
+  String companyDeleteConfirm(String name) {
+    return 'Hapus perusahaan \"$name\" beserta semua wilayah, rumah & fotonya?';
+  }
+
+  @override
+  String companyStats(int areas, int houses) {
+    return '$areas wilayah · $houses rumah';
+  }
+
+  @override
+  String get areas => 'Wilayah';
+
+  @override
+  String get addArea => 'Tambah wilayah';
+
+  @override
+  String get areasEmpty =>
+      'Belum ada wilayah. Tambah wilayah, lalu rekam rumah-rumahnya.';
+
+  @override
+  String get companyName => 'Nama perusahaan';
+
+  @override
+  String get companyNote => 'Catatan (telepon, alamat, …)';
+
+  @override
+  String get companyColor => 'Warna';
+
+  @override
+  String get choosePapersTitle => 'Koran apa saja yang diantar perusahaan ini?';
+
+  @override
+  String get areaDelete => 'Hapus wilayah';
+
+  @override
+  String get homeNoCompaniesTitle => 'Selamat datang di Haitatsu Navi';
+
+  @override
+  String get homeNoCompaniesBody =>
+      'Mulai dengan menambahkan perusahaan tempatmu mengantar, lalu wilayah-wilayahnya.';
+
+  @override
+  String get goCompanies => 'Ke Perusahaan';
+
+  @override
+  String get homeNoAreasBody =>
+      'Tambah wilayah di perusahaanmu dan rekam rumah-rumahnya dulu.';
+
+  @override
+  String get pickAreas => 'Pilih wilayah yang diantar';
+
+  @override
+  String get selectedCargo => 'Muatan wilayah terpilih';
+
+  @override
+  String startDeliveryN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mulai antar ($count wilayah)',
+      zero: 'Pilih wilayah',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recent => 'Terakhir';
+
+  @override
+  String get planTitle => 'Rute antar';
+
+  @override
+  String get planHint =>
+      'Urutan & arah dipilih otomatis agar sambungan antar-wilayah terpendek. Geser untuk mengubah urutan, ketuk panah untuk membalik arah.';
+
+  @override
+  String get forward => 'Sesuai rekaman';
+
+  @override
+  String get reversedSide => 'Mundur · kiri ⇄ kanan ditukar';
+
+  @override
+  String legToArea(String dist) {
+    return '$dist menuju sini';
+  }
+
+  @override
+  String totalConnect(String dist) {
+    return 'Jalan antar-wilayah: $dist';
+  }
+
+  @override
+  String get reverse => 'Balik arah';
+
+  @override
+  String get calculating => 'Menghitung rute terbaik…';
+
+  @override
+  String newArea(String name) {
+    return 'Wilayah baru: $name';
+  }
+
+  @override
+  String get historyEmptyTitle => 'Belum ada riwayat';
+
+  @override
+  String get historyEmptyBody =>
+      'Pengantaran yang selesai akan muncul di sini.';
+
+  @override
+  String get deliverAgain => 'Antar lagi';
+
+  @override
+  String minutes(int m) {
+    return '$m menit';
+  }
+
+  @override
+  String walked(String dist) {
+    return '$dist ditempuh';
+  }
+
+  @override
+  String get historyDeleteConfirm => 'Hapus catatan ini?';
+
+  @override
+  String get areaGone => 'Sebagian wilayah di catatan ini sudah tidak ada.';
+
+  @override
+  String get searchHint => 'Cari nomor rumah, nama, atau catatan';
+
+  @override
+  String get allCompanies => 'Semua';
+
+  @override
+  String get noResults => 'Tidak ditemukan';
+
+  @override
+  String get paperRomaji => 'Romaji (cara baca)';
+
+  @override
+  String get paperRomajiHint =>
+      'mis. Yomiuri — terisi otomatis untuk koran yang dikenal';
+
+  @override
+  String get papersManage => 'Kelola';
+
+  @override
+  String papersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jenis',
+      zero: 'Belum ada jenis koran',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get papersPageHint => 'Ketuk nama untuk mengubah nama dan romaji.';
+
+  @override
+  String copiesShort(int count) {
+    return '$count eks';
+  }
+
+  @override
+  String get notRecorded => 'Belum direkam';
+
+  @override
+  String get deliver => 'Antar';
+
+  @override
+  String get statHouses => 'rumah';
+
+  @override
+  String get statCopies => 'eks/hari';
 }

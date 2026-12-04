@@ -26,7 +26,8 @@ class BackupService {
           if (f is File) {
             final b = await f.readAsBytes();
             archive.addFile(
-                ArchiveFile('photos/${p.basename(f.path)}', b.length, b));
+              ArchiveFile('photos/${p.basename(f.path)}', b.length, b),
+            );
           }
         }
       }
@@ -73,8 +74,7 @@ class BackupService {
       await db.open();
     }
     // Pertahankan peta offline yang sudah ada di HP ini.
-    final mapExists =
-        mapRel != null && await File(db.abs(mapRel)).exists();
+    final mapExists = mapRel != null && await File(db.abs(mapRel)).exists();
     await db.setSetting('map_file', mapExists ? mapRel : null);
     MapService.instance.reset();
     try {

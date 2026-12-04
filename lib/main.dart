@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'app_settings.dart';
 import 'data/db.dart';
-import 'features/home_page.dart';
+import 'features/shell_page.dart';
 import 'l10n/app_localizations.dart';
 import 'theme.dart';
 
@@ -37,7 +37,7 @@ class HaitatsuNaviApp extends StatelessWidget {
           }
           return const Locale('en');
         },
-        home: const HomePage(),
+        home: const ShellPage(),
       ),
     );
   }

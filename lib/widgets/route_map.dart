@@ -25,7 +25,23 @@ class RouteMap extends StatefulWidget {
     this.onStopTap,
     this.initialCenter,
     this.onUserGesture,
+    this.extraTracks = const [],
+    this.markerColor,
+    this.labels,
+    this.fitAll = false,
   });
+
+  /// Jejak tambahan (mis. wilayah lain dalam rute gabungan).
+  final List<List<LatLng>> extraTracks;
+
+  /// Warna marker per indeks rumah (mis. warna perusahaan). Default indigo.
+  final Color Function(int index)? markerColor;
+
+  /// Label marker per indeks; default nomor urut rekaman.
+  final List<String>? labels;
+
+  /// Bila true, peta awal di-zoom agar semua rumah/jejak terlihat.
+  final bool fitAll;
 
   /// Dipanggil saat pengguna menggeser/zoom peta dengan jari.
   final VoidCallback? onUserGesture;
@@ -56,6 +72,21 @@ class _RouteMapState extends State<RouteMap> {
       (widget.track.isNotEmpty ? widget.track.first : null) ??
       const LatLng(35.681, 139.767); // Tokyo sebagai default
 
+  CameraFit? _fit() {
+    if (!widget.fitAll) return null;
+    final pts = [
+      ...widget.stops.map((s) => s.pos),
+      ...widget.track,
+      for (final t in widget.extraTracks) ...t,
+    ];
+    if (pts.length < 2) return null;
+    return CameraFit.coordinates(
+      coordinates: pts,
+      padding: const EdgeInsets.all(40),
+      maxZoom: 18,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<VectorTileProvider?>(
@@ -72,13 +103,15 @@ class _RouteMapState extends State<RouteMap> {
               options: MapOptions(
                 initialCenter: _center,
                 initialZoom: 17,
+                initialCameraFit: _fit(),
                 maxZoom: 20,
                 minZoom: 3,
                 onPositionChanged: (camera, hasGesture) {
                   if (hasGesture) widget.onUserGesture?.call();
                 },
                 interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all & ~InteractiveFlag.rotate),
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+                ),
               ),
               children: [
                 if (provider != null)
@@ -97,46 +130,53 @@ class _RouteMapState extends State<RouteMap> {
                     userAgentPackageName: 'com.haitatsunavi.app',
                     maxNativeZoom: 19,
                   ),
-                if (widget.track.length > 1)
-                  PolylineLayer(polylines: [
-                    Polyline(
-                      points: widget.track,
-                      strokeWidth: 5,
-                      color: Colors.blue.withValues(alpha: 0.6),
-                    ),
-                  ]),
-                MarkerLayer(markers: [
-                  if (widget.start != null)
-                    Marker(
-                      point: widget.start!,
-                      width: 44,
-                      height: 44,
-                      child: const _StartMarker(),
-                    ),
-                  for (var i = 0; i < widget.stops.length; i++)
-                    Marker(
-                      point: widget.stops[i].pos,
-                      width: i == widget.highlightIndex ? 44 : 32,
-                      height: i == widget.highlightIndex ? 44 : 32,
-                      child: GestureDetector(
-                        onTap: widget.onStopTap == null
-                            ? null
-                            : () => widget.onStopTap!(i),
-                        child: _StopMarker(
-                          number: widget.stops[i].seq,
-                          highlighted: i == widget.highlightIndex,
-                          done: widget.doneIds.contains(widget.stops[i].id),
+                PolylineLayer(
+                  polylines: [
+                    for (final t in [widget.track, ...widget.extraTracks])
+                      if (t.length > 1)
+                        Polyline(
+                          points: t,
+                          strokeWidth: 5,
+                          color: Colors.blue.withValues(alpha: 0.55),
+                        ),
+                  ],
+                ),
+                MarkerLayer(
+                  markers: [
+                    if (widget.start != null)
+                      Marker(
+                        point: widget.start!,
+                        width: 44,
+                        height: 44,
+                        child: const _StartMarker(),
+                      ),
+                    for (var i = 0; i < widget.stops.length; i++)
+                      Marker(
+                        point: widget.stops[i].pos,
+                        width: i == widget.highlightIndex ? 44 : 32,
+                        height: i == widget.highlightIndex ? 44 : 32,
+                        child: GestureDetector(
+                          onTap: widget.onStopTap == null
+                              ? null
+                              : () => widget.onStopTap!(i),
+                          child: _StopMarker(
+                            label:
+                                widget.labels?[i] ?? '${widget.stops[i].seq}',
+                            color: widget.markerColor?.call(i),
+                            highlighted: i == widget.highlightIndex,
+                            done: widget.doneIds.contains(widget.stops[i].id),
+                          ),
                         ),
                       ),
-                    ),
-                  if (widget.me != null)
-                    Marker(
-                      point: widget.me!,
-                      width: 24,
-                      height: 24,
-                      child: const _MeMarker(),
-                    ),
-                ]),
+                    if (widget.me != null)
+                      Marker(
+                        point: widget.me!,
+                        width: 24,
+                        height: 24,
+                        child: const _MeMarker(),
+                      ),
+                  ],
+                ),
                 const _Attribution(),
               ],
             ),
@@ -151,28 +191,33 @@ class _RouteMapState extends State<RouteMap> {
                   elevation: 2,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(8, 4, 4, 4),
-                    child: Row(children: [
-                      Expanded(
-                        child: Text(
-                          L10n.of(context).mapOnlineBanner,
-                          style: TextStyle(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            L10n.of(context).mapOnlineBanner,
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onTertiaryContainer),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onTertiaryContainer,
+                            ),
+                          ),
                         ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () async {
-                          if (await downloadMapAroundMe(context)) {
-                            setState(() => _provider =
-                                MapService.instance.provider());
-                          }
-                        },
-                        icon: const Icon(Icons.download, size: 18),
-                        label: Text(L10n.of(context).download),
-                      ),
-                    ]),
+                        TextButton.icon(
+                          onPressed: () async {
+                            if (await downloadMapAroundMe(context)) {
+                              setState(
+                                () =>
+                                    _provider = MapService.instance.provider(),
+                              );
+                            }
+                          },
+                          icon: const Icon(Icons.download, size: 18),
+                          label: Text(L10n.of(context).download),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -187,55 +232,65 @@ class _Attribution extends StatelessWidget {
   const _Attribution();
   @override
   Widget build(BuildContext context) => const Align(
-        alignment: Alignment.bottomLeft,
-        child: Padding(
-          padding: EdgeInsets.all(2),
-          child: Text('© OpenStreetMap',
-              style: TextStyle(fontSize: 9, color: Colors.black54)),
-        ),
-      );
+    alignment: Alignment.bottomLeft,
+    child: Padding(
+      padding: EdgeInsets.all(2),
+      child: Text(
+        '© OpenStreetMap',
+        style: TextStyle(fontSize: 9, color: Colors.black54),
+      ),
+    ),
+  );
 }
 
 class _StartMarker extends StatelessWidget {
   const _StartMarker();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.green.shade700,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-        ),
-        child: const Icon(Icons.flag, color: Colors.white, size: 22),
-      );
+    decoration: BoxDecoration(
+      color: Colors.green.shade700,
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+    ),
+    child: const Icon(Icons.flag, color: Colors.white, size: 22),
+  );
 }
 
 class _StopMarker extends StatelessWidget {
-  const _StopMarker(
-      {required this.number, required this.highlighted, required this.done});
-  final int number;
+  const _StopMarker({
+    required this.label,
+    required this.highlighted,
+    required this.done,
+    this.color,
+  });
+  final String label;
   final bool highlighted;
   final bool done;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final color = done
+    final fill = done
         ? Colors.grey
         : highlighted
-            ? Colors.red.shade700
-            : Colors.indigo;
+        ? Colors.red.shade700
+        : (color ?? const Color(0xFF1F4E79));
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color,
+        color: fill,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: 2),
         boxShadow: const [BoxShadow(blurRadius: 3, color: Colors.black26)],
       ),
-      child: Text('$number',
-          style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: highlighted ? 16 : 12)),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
+          fontSize: highlighted ? 16 : 12,
+        ),
+      ),
     );
   }
 }
@@ -244,11 +299,11 @@ class _MeMarker extends StatelessWidget {
   const _MeMarker();
   @override
   Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.blue,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 3),
-          boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
-        ),
-      );
+    decoration: BoxDecoration(
+      color: Colors.blue,
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [BoxShadow(blurRadius: 4, color: Colors.black38)],
+    ),
+  );
 }

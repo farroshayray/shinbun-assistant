@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 
 /// Pilihan warna tema bergaya warna tradisional Jepang.
 enum AppPalette {
-  ai(Color(0xFF1F4E79), DynamicSchemeVariant.fidelity, '藍'), // 藍 indigo (default)
+  ai(
+    Color(0xFF1F4E79),
+    DynamicSchemeVariant.fidelity,
+    '藍',
+  ), // 藍 indigo (default)
   asayake(Color(0xFFE2683C), DynamicSchemeVariant.fidelity, '朝焼け'), // 朝焼け fajar
   matcha(Color(0xFF5B8C3A), DynamicSchemeVariant.fidelity, '抹茶'), // 抹茶
   sumi(Color(0xFF3A3F44), DynamicSchemeVariant.neutral, '墨'), // 墨 arang
@@ -35,7 +39,8 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
   );
   // Permukaan bernuansa kertas (terang) / tinta (gelap), sedikit diwarnai tema.
   final base = dark ? _sumiNight : _washi;
-  Color tint(double a) => Color.alphaBlend(scheme.primary.withValues(alpha: a), base);
+  Color tint(double a) =>
+      Color.alphaBlend(scheme.primary.withValues(alpha: a), base);
   scheme = scheme.copyWith(
     surface: base,
     surfaceContainerLowest: base,
@@ -47,17 +52,16 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
 
   final radius = BorderRadius.circular(18);
   final textTheme = ThemeData(brightness: brightness).textTheme.apply(
-        bodyColor: scheme.onSurface,
-        displayColor: scheme.onSurface,
-      );
+    bodyColor: scheme.onSurface,
+    displayColor: scheme.onSurface,
+  );
 
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
     textTheme: textTheme.copyWith(
       titleLarge: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-      titleMedium:
-          textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      titleMedium: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     ),
     scaffoldBackgroundColor: scheme.surface,
     appBarTheme: AppBarTheme(
@@ -121,7 +125,9 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
       backgroundColor: scheme.surfaceContainerLow,
     ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.5)),
+    dividerTheme: DividerThemeData(
+      color: scheme.outlineVariant.withValues(alpha: 0.5),
+    ),
     listTileTheme: const ListTileThemeData(
       contentPadding: EdgeInsets.symmetric(horizontal: 16),
     ),
@@ -143,5 +149,9 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
       .withLightness((hsl.lightness + (dark ? -0.06 : 0.12)).clamp(0.0, 1.0))
       .toColor();
   // Mode gelap: teks terang bernuansa warna tema (kontras tinggi di latar gelap).
-  return (start, end, dark ? Color.lerp(cs.primary, Colors.white, 0.55)! : cs.onPrimary);
+  return (
+    start,
+    end,
+    dark ? Color.lerp(cs.primary, Colors.white, 0.55)! : cs.onPrimary,
+  );
 }

@@ -15,14 +15,18 @@ Color onColor(Color bg) =>
 String stopTitle(L10n l, Stop s) => s.titleOr(l.houseFallback(s.seq));
 
 String locationIssueText(L10n l, LocationIssue issue) => switch (issue) {
-      LocationIssue.serviceOff => l.errLocationOff,
-      LocationIssue.denied => l.errLocationDenied,
-    };
+  LocationIssue.serviceOff => l.errLocationOff,
+  LocationIssue.denied => l.errLocationDenied,
+};
 
 /// Chip daftar koran: "読売 ×1".
 class PaperChips extends StatelessWidget {
-  const PaperChips(
-      {super.key, required this.papers, required this.types, this.big = false});
+  const PaperChips({
+    super.key,
+    required this.papers,
+    required this.types,
+    this.big = false,
+  });
   final Map<int, int> papers;
   final List<NewspaperType> types;
   final bool big;
@@ -32,8 +36,10 @@ class PaperChips extends StatelessWidget {
     final byId = {for (final t in types) t.id: t};
     final entries = papers.entries.where((e) => e.value > 0).toList();
     if (entries.isEmpty) {
-      return Text(L10n.of(context).noPapers,
-          style: TextStyle(color: Theme.of(context).colorScheme.outline));
+      return Text(
+        L10n.of(context).noPapers,
+        style: TextStyle(color: Theme.of(context).colorScheme.outline),
+      );
     }
     return Wrap(
       spacing: 6,
@@ -52,12 +58,13 @@ class PaperChips extends StatelessWidget {
 }
 
 class PaperChip extends StatelessWidget {
-  const PaperChip(
-      {super.key,
-      required this.name,
-      required this.color,
-      this.qty,
-      this.big = false});
+  const PaperChip({
+    super.key,
+    required this.name,
+    required this.color,
+    this.qty,
+    this.big = false,
+  });
   final String name;
   final Color color;
   final int? qty;
@@ -67,22 +74,30 @@ class PaperChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = onColor(color);
     return Container(
-      padding:
-          EdgeInsets.symmetric(horizontal: big ? 14 : 9, vertical: big ? 7 : 3),
+      padding: EdgeInsets.symmetric(
+        horizontal: big ? 14 : 9,
+        vertical: big ? 7 : 3,
+      ),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text.rich(
-        TextSpan(children: [
-          TextSpan(text: name),
-          if (qty != null)
-            TextSpan(
+        TextSpan(
+          children: [
+            TextSpan(text: name),
+            if (qty != null)
+              TextSpan(
                 text: ' ×$qty',
-                style: TextStyle(color: fg.withValues(alpha: 0.85))),
-        ]),
+                style: TextStyle(color: fg.withValues(alpha: 0.85)),
+              ),
+          ],
+        ),
         style: TextStyle(
-            color: fg, fontWeight: FontWeight.bold, fontSize: big ? 20 : 13),
+          color: fg,
+          fontWeight: FontWeight.bold,
+          fontSize: big ? 20 : 13,
+        ),
       ),
     );
   }
@@ -90,20 +105,25 @@ class PaperChip extends StatelessWidget {
 
 /// Gambar dari path relatif folder aplikasi.
 class LocalImage extends StatelessWidget {
-  const LocalImage(this.rel,
-      {super.key, this.fit = BoxFit.cover, this.width, this.height});
+  const LocalImage(
+    this.rel, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.width,
+    this.height,
+  });
   final String rel;
   final BoxFit fit;
   final double? width, height;
 
   @override
   Widget build(BuildContext context) => Image.file(
-        File(AppDb.instance.abs(rel)),
-        fit: fit,
-        width: width,
-        height: height,
-        errorBuilder: (_, _, _) => HousePlaceholder(width: width, height: height),
-      );
+    File(AppDb.instance.abs(rel)),
+    fit: fit,
+    width: width,
+    height: height,
+    errorBuilder: (_, _, _) => HousePlaceholder(width: width, height: height),
+  );
 }
 
 class HousePlaceholder extends StatelessWidget {
@@ -134,39 +154,59 @@ class SideBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     if (side == null) {
-      return Text('?',
-          style: TextStyle(
-              fontSize: big ? 28 : 14,
-              color: Theme.of(context).colorScheme.outline));
+      return Text(
+        '?',
+        style: TextStyle(
+          fontSize: big ? 28 : 14,
+          color: Theme.of(context).colorScheme.outline,
+        ),
+      );
     }
     final left = side == Side.left;
     final color = left ? leftColor : rightColor;
-    final icon = Icon(left ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-        color: Colors.white, size: big ? 34 : 14);
+    final icon = Icon(
+      left ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+      color: Colors.white,
+      size: big ? 34 : 14,
+    );
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: big ? 14 : 7, vertical: big ? 6 : 2),
+        horizontal: big ? 14 : 7,
+        vertical: big ? 6 : 2,
+      ),
       decoration: BoxDecoration(
-          color: color, borderRadius: BorderRadius.circular(big ? 14 : 6)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (left) icon,
-        if (left) SizedBox(width: big ? 4 : 2),
-        Text(left ? l.sideLeft : l.sideRight,
+        color: color,
+        borderRadius: BorderRadius.circular(big ? 14 : 6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (left) icon,
+          if (left) SizedBox(width: big ? 4 : 2),
+          Text(
+            left ? l.sideLeft : l.sideRight,
             style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: big ? 28 : 12)),
-        if (!left) SizedBox(width: big ? 4 : 2),
-        if (!left) icon,
-      ]),
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+              fontSize: big ? 28 : 12,
+            ),
+          ),
+          if (!left) SizedBox(width: big ? 4 : 2),
+          if (!left) icon,
+        ],
+      ),
     );
   }
 }
 
 /// Tampilan kosong dengan ikon besar.
 class EmptyState extends StatelessWidget {
-  const EmptyState(
-      {super.key, required this.icon, required this.title, this.body});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.body,
+  });
   final IconData icon;
   final String title;
   final String? body;
@@ -178,22 +218,29 @@ class EmptyState extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-                color: cs.primaryContainer, shape: BoxShape.circle),
-            child: Icon(icon, size: 44, color: cs.onPrimaryContainer),
-          ),
-          const SizedBox(height: 16),
-          Text(title, style: tt.titleMedium, textAlign: TextAlign.center),
-          if (body != null) ...[
-            const SizedBox(height: 8),
-            Text(body!,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: cs.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 44, color: cs.onPrimaryContainer),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: tt.titleMedium, textAlign: TextAlign.center),
+            if (body != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                body!,
                 textAlign: TextAlign.center,
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              ),
+            ],
           ],
-        ]),
+        ),
       ),
     );
   }
@@ -211,17 +258,22 @@ class SectionHeader extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: padding ?? const EdgeInsets.fromLTRB(16, 24, 16, 8),
-      child: Row(children: [
-        if (icon != null) ...[
-          Icon(icon, size: 18, color: cs.primary),
-          const SizedBox(width: 6),
-        ],
-        Text(text,
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 18, color: cs.primary),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            text,
             style: TextStyle(
-                color: cs.primary,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3)),
-      ]),
+              color: cs.primary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -233,12 +285,15 @@ class HintText extends StatelessWidget {
   final EdgeInsets? padding;
   @override
   Widget build(BuildContext context) => Padding(
-        padding: padding ?? EdgeInsets.zero,
-        child: Text(text,
-            style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      );
+    padding: padding ?? EdgeInsets.zero,
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
 }
 
 Future<bool> confirm(BuildContext context, String msg) async {
@@ -249,18 +304,25 @@ Future<bool> confirm(BuildContext context, String msg) async {
           content: Text(msg),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(c, false),
-                child: Text(l.cancel)),
+              onPressed: () => Navigator.pop(c, false),
+              child: Text(l.cancel),
+            ),
             FilledButton(
-                onPressed: () => Navigator.pop(c, true), child: Text(l.yes)),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(l.yes),
+            ),
           ],
         ),
       ) ??
       false;
 }
 
-Future<String?> promptText(BuildContext context, String title,
-    {String initial = '', String hint = ''}) {
+Future<String?> promptText(
+  BuildContext context,
+  String title, {
+  String initial = '',
+  String hint = '',
+}) {
   final l = L10n.of(context);
   final ctrl = TextEditingController(text: initial);
   return showDialog<String>(
@@ -276,8 +338,9 @@ Future<String?> promptText(BuildContext context, String title,
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
         FilledButton(
-            onPressed: () => Navigator.pop(c, ctrl.text.trim()),
-            child: Text(l.save)),
+          onPressed: () => Navigator.pop(c, ctrl.text.trim()),
+          child: Text(l.save),
+        ),
       ],
     ),
   );

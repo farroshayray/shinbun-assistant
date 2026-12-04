@@ -58,7 +58,10 @@ class MapService {
     final db = AppDb.instance;
     final dir = Directory(db.abs('maps'));
     if (!await dir.exists()) await dir.create(recursive: true);
-    final rel = p.join('maps', 'map_${DateTime.now().millisecondsSinceEpoch}.pmtiles');
+    final rel = p.join(
+      'maps',
+      'map_${DateTime.now().millisecondsSinceEpoch}.pmtiles',
+    );
     await src.copy(db.abs(rel));
     // Android menyalin file pilihan ke cache; bersihkan agar tidak dobel.
     try {

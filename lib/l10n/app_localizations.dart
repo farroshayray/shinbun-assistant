@@ -264,7 +264,7 @@ abstract class L10n {
   /// No description provided for @areaDeleteConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete area \"{name}\" with all its routes, houses and photos?'**
+  /// **'Delete area \"{name}\" with all its houses and photos?'**
   String areaDeleteConfirm(String name);
 
   /// No description provided for @routeNewIn.
@@ -1098,7 +1098,7 @@ abstract class L10n {
   /// No description provided for @homeSummary.
   ///
   /// In en, this message translates to:
-  /// **'{routes, plural, =1{1 route} other{{routes} routes}} · {houses, plural, =1{1 house} other{{houses} houses}}'**
+  /// **'{routes, plural, =1{1 area} other{{routes} areas}} · {houses, plural, =1{1 house} other{{houses} houses}}'**
   String homeSummary(int routes, int houses);
 
   /// No description provided for @papersTotal.
@@ -1112,6 +1112,354 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'You\'re here!'**
   String get arrivedHere;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabCompanies.
+  ///
+  /// In en, this message translates to:
+  /// **'Companies'**
+  String get tabCompanies;
+
+  /// No description provided for @tabMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Map'**
+  String get tabMap;
+
+  /// No description provided for @tabHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get tabHistory;
+
+  /// No description provided for @companies.
+  ///
+  /// In en, this message translates to:
+  /// **'Companies'**
+  String get companies;
+
+  /// No description provided for @companyNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New company'**
+  String get companyNew;
+
+  /// No description provided for @companyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Yomiuri Center Chuo'**
+  String get companyHint;
+
+  /// No description provided for @companiesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No companies yet'**
+  String get companiesEmptyTitle;
+
+  /// No description provided for @companiesEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the newspaper agency you work for. Each company has its own newspaper types and areas.'**
+  String get companiesEmptyBody;
+
+  /// No description provided for @addCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Add company'**
+  String get addCompany;
+
+  /// No description provided for @editCompany.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit company'**
+  String get editCompany;
+
+  /// No description provided for @companyDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete company \"{name}\" with all its areas, houses and photos?'**
+  String companyDeleteConfirm(String name);
+
+  /// No description provided for @companyStats.
+  ///
+  /// In en, this message translates to:
+  /// **'{areas, plural, =1{1 area} other{{areas} areas}} · {houses, plural, =1{1 house} other{{houses} houses}}'**
+  String companyStats(int areas, int houses);
+
+  /// No description provided for @areas.
+  ///
+  /// In en, this message translates to:
+  /// **'Areas'**
+  String get areas;
+
+  /// No description provided for @addArea.
+  ///
+  /// In en, this message translates to:
+  /// **'Add area'**
+  String get addArea;
+
+  /// No description provided for @areasEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No areas yet. Add an area, then record its houses.'**
+  String get areasEmpty;
+
+  /// No description provided for @companyName.
+  ///
+  /// In en, this message translates to:
+  /// **'Company name'**
+  String get companyName;
+
+  /// No description provided for @companyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (phone, address, …)'**
+  String get companyNote;
+
+  /// No description provided for @companyColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get companyColor;
+
+  /// No description provided for @choosePapersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Which newspapers does this company deliver?'**
+  String get choosePapersTitle;
+
+  /// No description provided for @areaDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete area'**
+  String get areaDelete;
+
+  /// No description provided for @homeNoCompaniesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Haitatsu Navi'**
+  String get homeNoCompaniesTitle;
+
+  /// No description provided for @homeNoCompaniesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start by adding the company you deliver for, then its areas.'**
+  String get homeNoCompaniesBody;
+
+  /// No description provided for @goCompanies.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Companies'**
+  String get goCompanies;
+
+  /// No description provided for @homeNoAreasBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an area to your company and record its houses first.'**
+  String get homeNoAreasBody;
+
+  /// No description provided for @pickAreas.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose areas to deliver'**
+  String get pickAreas;
+
+  /// No description provided for @selectedCargo.
+  ///
+  /// In en, this message translates to:
+  /// **'Load for the selected areas'**
+  String get selectedCargo;
+
+  /// No description provided for @startDeliveryN.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Choose areas} =1{Start delivery (1 area)} other{Start delivery ({count} areas)}}'**
+  String startDeliveryN(int count);
+
+  /// No description provided for @recent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get recent;
+
+  /// No description provided for @planTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery route'**
+  String get planTitle;
+
+  /// No description provided for @planHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Order and direction were chosen automatically for the shortest connections. Drag to reorder, tap the arrow to reverse.'**
+  String get planHint;
+
+  /// No description provided for @forward.
+  ///
+  /// In en, this message translates to:
+  /// **'As recorded'**
+  String get forward;
+
+  /// No description provided for @reversedSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed · left ⇄ right swapped'**
+  String get reversedSide;
+
+  /// No description provided for @legToArea.
+  ///
+  /// In en, this message translates to:
+  /// **'{dist} to here'**
+  String legToArea(String dist);
+
+  /// No description provided for @totalConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Walking between areas: {dist}'**
+  String totalConnect(String dist);
+
+  /// No description provided for @reverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get reverse;
+
+  /// No description provided for @calculating.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating the best route…'**
+  String get calculating;
+
+  /// No description provided for @newArea.
+  ///
+  /// In en, this message translates to:
+  /// **'New area: {name}'**
+  String newArea(String name);
+
+  /// No description provided for @historyEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries yet'**
+  String get historyEmptyTitle;
+
+  /// No description provided for @historyEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished deliveries will appear here.'**
+  String get historyEmptyBody;
+
+  /// No description provided for @deliverAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver again'**
+  String get deliverAgain;
+
+  /// No description provided for @minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{m} min'**
+  String minutes(int m);
+
+  /// No description provided for @walked.
+  ///
+  /// In en, this message translates to:
+  /// **'{dist} walked'**
+  String walked(String dist);
+
+  /// No description provided for @historyDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this record?'**
+  String get historyDeleteConfirm;
+
+  /// No description provided for @areaGone.
+  ///
+  /// In en, this message translates to:
+  /// **'Some areas of this record no longer exist.'**
+  String get areaGone;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search house number, name or note'**
+  String get searchHint;
+
+  /// No description provided for @allCompanies.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get allCompanies;
+
+  /// No description provided for @noResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No results'**
+  String get noResults;
+
+  /// No description provided for @paperRomaji.
+  ///
+  /// In en, this message translates to:
+  /// **'Romaji (reading)'**
+  String get paperRomaji;
+
+  /// No description provided for @paperRomajiHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Yomiuri — filled automatically for known newspapers'**
+  String get paperRomajiHint;
+
+  /// No description provided for @papersManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get papersManage;
+
+  /// No description provided for @papersCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No newspaper types yet} =1{1 type} other{{count} types}}'**
+  String papersCount(int count);
+
+  /// No description provided for @papersPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a name to edit the name and romaji.'**
+  String get papersPageHint;
+
+  /// No description provided for @copiesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} copies'**
+  String copiesShort(int count);
+
+  /// No description provided for @notRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not recorded yet'**
+  String get notRecorded;
+
+  /// No description provided for @deliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliver'**
+  String get deliver;
+
+  /// No description provided for @statHouses.
+  ///
+  /// In en, this message translates to:
+  /// **'houses'**
+  String get statHouses;
+
+  /// No description provided for @statCopies.
+  ///
+  /// In en, this message translates to:
+  /// **'copies/day'**
+  String get statCopies;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

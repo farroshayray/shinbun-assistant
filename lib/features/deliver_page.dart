@@ -13,14 +13,23 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
+import '../services/route_planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/route_map.dart';
+import 'plan_page.dart';
 
-/// Mode Antar: menuntun dari titik start ke rumah demi rumah.
+/// Mode Antar: menuntun dari titik start ke rumah demi rumah, melewati
+/// satu atau beberapa wilayah sesuai [plan]. Sisi rumah sudah disesuaikan
+/// arah jalan (wilayah yang dijalani mundur: kiri ⇄ kanan).
 class DeliverPage extends StatefulWidget {
-  const DeliverPage({super.key, required this.routeId});
-  final int routeId;
+  const DeliverPage({
+    super.key,
+    required this.plan,
+    this.areaColors = const {},
+  });
+  final DeliveryPlan plan;
+  final Map<int, Color> areaColors;
 
   @override
   State<DeliverPage> createState() => _DeliverPageState();
@@ -33,8 +42,14 @@ class _DeliverPageState extends State<DeliverPage> {
 
   final db = AppDb.instance;
   final _map = MapController();
-  DeliveryRoute? _route;
-  List<Stop> _stops = [];
+  late final List<Stop> _stops = widget.plan.stops;
+  late final List<int> _segOf = widget.plan.segmentOfStop;
+  late final LatLng? _startPoint = planStartPoint(widget.plan);
+  bool _ready = false;
+  final DateTime _startedAt = DateTime.now();
+  double _walked = 0;
+  LatLng? _lastWalk;
+  bool _recorded = false;
   List<NewspaperType> _types = [];
   final Set<int> _done = {};
   int _idx = 0;
@@ -55,10 +70,9 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   Future<void> _init() async {
-    _route = await db.route(widget.routeId);
-    _stops = await db.stops(widget.routeId, onlyActive: true);
     _types = await db.papers();
-    _atStart = _route!.start == null;
+    _atStart = _startPoint == null;
+    _ready = true;
     _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
     if (_issue != null) return;
@@ -78,21 +92,54 @@ class _DeliverPageState extends State<DeliverPage> {
     } catch (_) {}
   }
 
-  Stop? get _current =>
-      _idx >= 0 && _idx < _stops.length ? _stops[_idx] : null;
+  Stop? get _current => _idx >= 0 && _idx < _stops.length ? _stops[_idx] : null;
 
   /// Target saat ini: titik start (bila belum sampai) atau rumah berikutnya.
-  LatLng? get _target => !_atStart ? _route?.start : _current?.pos;
+  LatLng? get _target => !_atStart ? _startPoint : _current?.pos;
+
+  bool get _multi => widget.plan.segments.length > 1;
+
+  /// Nomor yang ditampilkan: urutan gabungan, atau nomor rekaman bila
+  /// hanya satu wilayah yang dijalani maju.
+  String _label(int i) => _multi || widget.plan.segments.first.reversed
+      ? '${i + 1}'
+      : '${_stops[i].seq}';
+
+  Color _colorOf(int i) =>
+      widget.areaColors[widget.plan.segments[_segOf[i]].area.id] ??
+      Theme.of(context).colorScheme.primary;
+
+  /// Simpan ke Riwayat (sekali), bila ada rumah yang sudah diantar.
+  Future<void> _saveRecord() async {
+    if (_recorded || _done.isEmpty) return;
+    _recorded = true;
+    final segs = widget.plan.segments;
+    await db.saveDelivery(
+      DeliveryRecord(
+        startedAt: _startedAt,
+        finishedAt: DateTime.now(),
+        areaIds: [for (final s in segs) s.area.id!],
+        areaNames: [for (final s in segs) s.area.name],
+        done: _done.length,
+        skipped: _stops.length - _done.length,
+        distanceM: _walked,
+      ),
+    );
+  }
 
   void _onPos(Position p) {
     final ll = p.latLng;
     _me = ll;
+    if (p.accuracy < 30) {
+      if (_lastWalk != null) _walked += distanceM(_lastWalk!, ll);
+      _lastWalk = ll;
+    }
     if (_myTrack.isEmpty || distanceM(_myTrack.last, ll) >= 2) {
       _myTrack.add(ll);
       if (_myTrack.length > 50) _myTrack.removeAt(0);
     }
     if (!_atStart) {
-      if (distanceM(ll, _route!.start!) <= startRadius) {
+      if (distanceM(ll, _startPoint!) <= startRadius) {
         _atStart = true;
         _buzz();
       }
@@ -137,17 +184,17 @@ class _DeliverPageState extends State<DeliverPage> {
   void _skip() => setState(_goNext);
 
   void _prev() => setState(() {
-        _arrived = false;
-        if (_idx > 0) _idx--;
-        _done.remove(_stops[_idx].id);
-      });
+    _arrived = false;
+    if (_idx > 0) _idx--;
+    _done.remove(_stops[_idx].id);
+  });
 
   void _jumpTo(int i) => setState(() {
-        _atStart = true;
-        _arrived = false;
-        _idx = i;
-        _done.remove(_stops[i].id);
-      });
+    _atStart = true;
+    _arrived = false;
+    _idx = i;
+    _done.remove(_stops[i].id);
+  });
 
   Future<void> _finishedDialog() async {
     await Future<void>.delayed(Duration.zero);
@@ -159,17 +206,18 @@ class _DeliverPageState extends State<DeliverPage> {
       builder: (c) => AlertDialog(
         icon: const Icon(Icons.celebration_outlined, size: 40),
         title: Text(l.finishedTitle),
-        content: Text([
-          l.deliveredCount(_done.length),
-          if (skipped > 0) l.skippedCount(skipped),
-        ].join(' · ')),
+        content: Text(
+          [
+            l.deliveredCount(_done.length),
+            if (skipped > 0) l.skippedCount(skipped),
+          ].join(' · '),
+        ),
         actions: [
           if (skipped > 0)
             TextButton(
               onPressed: () {
                 Navigator.pop(c);
-                final first =
-                    _stops.indexWhere((s) => !_done.contains(s.id));
+                final first = _stops.indexWhere((s) => !_done.contains(s.id));
                 if (first >= 0) _jumpTo(first);
               },
               child: Text(l.goSkipped),
@@ -203,16 +251,20 @@ class _DeliverPageState extends State<DeliverPage> {
         builder: (_) => Scaffold(
           backgroundColor: Colors.black,
           appBar: AppBar(
-              backgroundColor: Colors.black,
-              foregroundColor: Colors.white,
-              title: Text(stopTitle(l, s),
-                  style: const TextStyle(color: Colors.white))),
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(
+              stopTitle(l, s),
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
           body: PageView(
             controller: PageController(initialPage: initial),
             children: [
               for (final ph in s.photos)
                 InteractiveViewer(
-                    child: LocalImage(ph.path, fit: BoxFit.contain)),
+                  child: LocalImage(ph.path, fit: BoxFit.contain),
+                ),
             ],
           ),
         ),
@@ -224,97 +276,168 @@ class _DeliverPageState extends State<DeliverPage> {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final cs = Theme.of(context).colorScheme;
-    final r = _route;
     final total = _stops.length;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(r?.name ?? l.delivery),
-        bottom: total == 0
-            ? null
-            : PreferredSize(
-                preferredSize: const Size.fromHeight(22),
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Row(children: [
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                            minHeight: 8, value: _done.length / total),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text('${_done.length}/$total',
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-        actions: [
-          IconButton(
-            tooltip: l.autoAdvanceTip,
-            icon: Icon(_autoAdvance
-                ? Icons.fast_forward_rounded
-                : Icons.touch_app_outlined),
-            onPressed: () {
-              setState(() => _autoAdvance = !_autoAdvance);
-              toast(context, _autoAdvance ? l.autoOn : l.autoOff);
-            },
+    final segs = widget.plan.segments;
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _saveRecord();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            segs.length == 1
+                ? segs.first.area.name
+                : (_current != null
+                      ? segs[_segOf[_idx]].area.name
+                      : l.delivery),
           ),
+          bottom: total == 0
+              ? null
+              : PreferredSize(
+                  preferredSize: const Size.fromHeight(22),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              minHeight: 8,
+                              value: _done.length / total,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '${_done.length}/$total',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+          actions: [
+            IconButton(
+              tooltip: l.autoAdvanceTip,
+              icon: Icon(
+                _autoAdvance
+                    ? Icons.fast_forward_rounded
+                    : Icons.touch_app_outlined,
+              ),
+              onPressed: () {
+                setState(() => _autoAdvance = !_autoAdvance);
+                toast(context, _autoAdvance ? l.autoOn : l.autoOff);
+              },
+            ),
+          ],
+        ),
+        body: !_ready
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                children: [
+                  Expanded(
+                    child: Stack(
+                      children: [
+                        RouteMap(
+                          controller: _map,
+                          stops: _stops,
+                          extraTracks: [for (final s in segs) s.area.track],
+                          start: _startPoint,
+                          me: _me,
+                          labels: [
+                            for (var i = 0; i < _stops.length; i++) _label(i),
+                          ],
+                          markerColor: _multi ? _colorOf : null,
+                          highlightIndex: _atStart ? _idx : null,
+                          doneIds: _done,
+                          onStopTap: _jumpTo,
+                          onUserGesture: () {
+                            if (_follow) setState(() => _follow = false);
+                          },
+                        ),
+                        Positioned(
+                          top: 64,
+                          right: 12,
+                          child: FloatingActionButton.small(
+                            heroTag: 'follow',
+                            onPressed: () {
+                              setState(() => _follow = true);
+                              if (_me != null) _safeMove(_me!);
+                            },
+                            child: Icon(
+                              _follow
+                                  ? Icons.my_location
+                                  : Icons.location_searching,
+                            ),
+                          ),
+                        ),
+                        if (_issue != null)
+                          Positioned(
+                            bottom: 8,
+                            left: 8,
+                            right: 8,
+                            child: Material(
+                              color: cs.errorContainer,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsets.all(10),
+                                child: Text(
+                                  locationIssueText(l, _issue!),
+                                  style: TextStyle(color: cs.onErrorContainer),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  _buildCard(),
+                ],
+              ),
+      ),
+    );
+  }
+
+  /// Nama wilayah rumah saat ini; disorot saat baru masuk wilayah lain.
+  Widget _areaStrip() {
+    final l = L10n.of(context);
+    final seg = widget.plan.segments[_segOf[_idx]];
+    final boundary = _idx > 0 && _segOf[_idx] != _segOf[_idx - 1];
+    final color = _colorOf(_idx);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: boundary ? color : color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            boundary ? Icons.flag_circle_outlined : Icons.place_outlined,
+            size: 18,
+            color: boundary ? onColor(color) : color,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              boundary ? l.newArea(seg.area.name) : seg.area.name,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: boundary ? onColor(color) : null,
+              ),
+            ),
+          ),
+          if (seg.reversed)
+            Icon(
+              Icons.swap_horiz_rounded,
+              size: 18,
+              color: boundary ? onColor(color) : color,
+            ),
         ],
       ),
-      body: r == null
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Expanded(
-                  child: Stack(children: [
-                    RouteMap(
-                      controller: _map,
-                      stops: _stops,
-                      track: r.track,
-                      start: r.start,
-                      me: _me,
-                      highlightIndex: _atStart ? _idx : null,
-                      doneIds: _done,
-                      onStopTap: _jumpTo,
-                      onUserGesture: () {
-                        if (_follow) setState(() => _follow = false);
-                      },
-                    ),
-                    Positioned(
-                      top: 64,
-                      right: 12,
-                      child: FloatingActionButton.small(
-                        heroTag: 'follow',
-                        onPressed: () {
-                          setState(() => _follow = true);
-                          if (_me != null) _safeMove(_me!);
-                        },
-                        child: Icon(_follow
-                            ? Icons.my_location
-                            : Icons.location_searching),
-                      ),
-                    ),
-                    if (_issue != null)
-                      Positioned(
-                        bottom: 8,
-                        left: 8,
-                        right: 8,
-                        child: Material(
-                          color: cs.errorContainer,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                              padding: const EdgeInsets.all(10),
-                              child: Text(locationIssueText(l, _issue!),
-                                  style: TextStyle(
-                                      color: cs.onErrorContainer))),
-                        ),
-                      ),
-                  ]),
-                ),
-                _buildCard(),
-              ],
-            ),
     );
   }
 
@@ -323,8 +446,11 @@ class _DeliverPageState extends State<DeliverPage> {
     if (rel == null) return const SizedBox(width: 40);
     return Transform.rotate(
       angle: rel * math.pi / 180,
-      child: Icon(Icons.navigation_rounded,
-          size: 40, color: Theme.of(context).colorScheme.primary),
+      child: Icon(
+        Icons.navigation_rounded,
+        size: 40,
+        color: Theme.of(context).colorScheme.primary,
+      ),
     );
   }
 
@@ -340,39 +466,47 @@ class _DeliverPageState extends State<DeliverPage> {
     if (!_atStart) {
       return _CardShell(
         color: cs.secondaryContainer,
-        child: Row(children: [
-          CircleAvatar(
-            radius: 26,
-            backgroundColor: Colors.green.shade700,
-            child: const Icon(Icons.flag, color: Colors.white),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.toStart,
-                    style: tt.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800)),
-                Text(dist == null ? l.waitingGps : formatDistance(dist),
-                    style: tt.titleLarge),
-              ],
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: Colors.green.shade700,
+              child: const Icon(Icons.flag, color: Colors.white),
             ),
-          ),
-          _directionArrow(),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: () => setState(() => _atStart = true),
-            child: Text(l.start),
-          ),
-        ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l.toStart,
+                    style: tt.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    dist == null ? l.waitingGps : formatDistance(dist),
+                    style: tt.titleLarge,
+                  ),
+                ],
+              ),
+            ),
+            _directionArrow(),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: () => setState(() => _atStart = true),
+              child: Text(l.start),
+            ),
+          ],
+        ),
       );
     }
 
     final s = _current;
     if (s == null) {
       return _CardShell(
-          child: Center(child: Text(l.allDone, style: tt.titleMedium)));
+        child: Center(child: Text(l.allDone, style: tt.titleMedium)),
+      );
     }
 
     return _CardShell(
@@ -391,92 +525,127 @@ class _DeliverPageState extends State<DeliverPage> {
                 color: arrivalColor,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                const Icon(Icons.where_to_vote, color: Colors.white),
-                const SizedBox(width: 6),
-                Text(l.arrivedHere,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.where_to_vote, color: Colors.white),
+                  const SizedBox(width: 6),
+                  Text(
+                    l.arrivedHere,
                     style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800)),
-              ]),
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
             ),
+          if (_multi) _areaStrip(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Foto rumah
               GestureDetector(
                 onTap: s.photos.isEmpty ? null : () => _showPhotos(s, 0),
-                child: Stack(children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: s.photos.isEmpty
-                        ? const HousePlaceholder(width: 140, height: 140)
-                        : LocalImage(s.photos.first.path,
-                            width: 140, height: 140),
-                  ),
-                  if (s.photos.length > 1)
-                    Positioned(
-                      right: 6,
-                      bottom: 6,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(6)),
-                        child: Text('+${s.photos.length - 1}',
-                            style: const TextStyle(color: Colors.white)),
-                      ),
+                child: Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: s.photos.isEmpty
+                          ? const HousePlaceholder(width: 140, height: 140)
+                          : LocalImage(
+                              s.photos.first.path,
+                              width: 140,
+                              height: 140,
+                            ),
                     ),
-                ]),
+                    if (s.photos.length > 1)
+                      Positioned(
+                        right: 6,
+                        bottom: 6,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '+${s.photos.length - 1}',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                            color: cs.primary,
-                            borderRadius: BorderRadius.circular(8)),
-                        child: Text('${s.seq}',
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _colorOf(_idx),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            _label(_idx),
                             style: TextStyle(
-                                color: cs.onPrimary,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 16)),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
+                              color: onColor(_colorOf(_idx)),
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
                             s.houseNo.isEmpty ? '' : s.houseNo,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 26, fontWeight: FontWeight.w900)),
-                      ),
-                    ]),
+                              fontSize: 26,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     if (s.namePlate.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 2),
-                        child: Text(s.namePlate,
-                            style: tt.titleMedium
-                                ?.copyWith(color: cs.onSurfaceVariant)),
+                        child: Text(
+                          s.namePlate,
+                          style: tt.titleMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
                       ),
                     const SizedBox(height: 8),
                     SideBadge(s.side, big: true),
                     const SizedBox(height: 6),
-                    Row(children: [
-                      _directionArrow(),
-                      const SizedBox(width: 4),
-                      Text(
-                        dist == null ? 'GPS…' : formatDistance(dist),
-                        style: const TextStyle(
-                            fontSize: 22, fontWeight: FontWeight.bold),
-                      ),
-                    ]),
+                    Row(
+                      children: [
+                        _directionArrow(),
+                        const SizedBox(width: 4),
+                        Text(
+                          dist == null ? 'GPS…' : formatDistance(dist),
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -492,32 +661,37 @@ class _DeliverPageState extends State<DeliverPage> {
                 color: cs.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Row(children: [
-                const Icon(Icons.sticky_note_2_outlined, size: 18),
-                const SizedBox(width: 6),
-                Expanded(
-                    child:
-                        Text(s.note, style: const TextStyle(fontSize: 16))),
-              ]),
-            ),
-          const SizedBox(height: 12),
-          Row(children: [
-            IconButton.outlined(
-                tooltip: l.previous,
-                onPressed: _idx > 0 ? _prev : null,
-                icon: const Icon(Icons.undo)),
-            const SizedBox(width: 8),
-            OutlinedButton(onPressed: _skip, child: Text(l.skip)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-                onPressed: _markDone,
-                icon: const Icon(Icons.check_rounded, size: 28),
-                label: Text(l.done, style: const TextStyle(fontSize: 20)),
+              child: Row(
+                children: [
+                  const Icon(Icons.sticky_note_2_outlined, size: 18),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(s.note, style: const TextStyle(fontSize: 16)),
+                  ),
+                ],
               ),
             ),
-          ]),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              IconButton.outlined(
+                tooltip: l.previous,
+                onPressed: _idx > 0 ? _prev : null,
+                icon: const Icon(Icons.undo),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(onPressed: _skip, child: Text(l.skip)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+                  onPressed: _markDone,
+                  icon: const Icon(Icons.check_rounded, size: 28),
+                  label: Text(l.done, style: const TextStyle(fontSize: 20)),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -531,14 +705,15 @@ class _CardShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        elevation: 10,
-        color: color ?? Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-              child: child),
-        ),
-      );
+    elevation: 10,
+    color: color ?? Theme.of(context).colorScheme.surface,
+    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: child,
+      ),
+    ),
+  );
 }

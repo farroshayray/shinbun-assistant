@@ -21,8 +21,10 @@ Future<void> setLocale(String? code) async {
 
 /// Tema: warna + mode terang/gelap.
 typedef AppLook = ({AppPalette palette, ThemeMode mode});
-final ValueNotifier<AppLook> appLook =
-    ValueNotifier((palette: AppPalette.ai, mode: ThemeMode.system));
+final ValueNotifier<AppLook> appLook = ValueNotifier((
+  palette: AppPalette.ai,
+  mode: ThemeMode.system,
+));
 
 const _paletteKey = 'palette';
 const _modeKey = 'theme_mode';
@@ -31,8 +33,10 @@ Future<void> loadLook() async {
   final db = AppDb.instance;
   final p = AppPalette.fromName(await db.getSetting(_paletteKey));
   final modeName = await db.getSetting(_modeKey);
-  final m = ThemeMode.values.firstWhere((m) => m.name == modeName,
-      orElse: () => ThemeMode.system);
+  final m = ThemeMode.values.firstWhere(
+    (m) => m.name == modeName,
+    orElse: () => ThemeMode.system,
+  );
   appLook.value = (palette: p, mode: m);
 }
 
@@ -47,11 +51,7 @@ Future<void> setThemeMode(ThemeMode m) async {
 }
 
 /// Nama bahasa ditulis dalam bahasanya sendiri.
-const languageNames = {
-  'id': 'Bahasa Indonesia',
-  'en': 'English',
-  'ja': '日本語',
-};
+const languageNames = {'id': 'Bahasa Indonesia', 'en': 'English', 'ja': '日本語'};
 
 /// Kesalahan yang pesannya diterjemahkan di UI.
 enum AppErrorCode { compress, notPmtiles, notBackup, mapList }

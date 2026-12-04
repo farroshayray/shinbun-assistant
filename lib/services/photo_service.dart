@@ -46,17 +46,29 @@ class PhotoService {
     final mainRel = p.join('photos', 'h_$stamp.jpg');
     final thumbRel = p.join('photos', 'h_${stamp}_t.jpg');
 
-    final main = await _compress(srcPath, db.abs(mainRel), mainSize, mainQuality);
-    final thumb =
-        await _compress(main.path, db.abs(thumbRel), thumbSize, thumbQuality);
+    final main = await _compress(
+      srcPath,
+      db.abs(mainRel),
+      mainSize,
+      mainQuality,
+    );
+    final thumb = await _compress(
+      main.path,
+      db.abs(thumbRel),
+      thumbSize,
+      thumbQuality,
+    );
 
     final bytes = await main.length() + await thumb.length();
     return StopPhoto(path: mainRel, thumb: thumbRel, bytes: bytes);
   }
 
   /// Kompres ulang foto yang sudah ada (mis. dari Pengaturan).
-  static Future<StopPhoto> recompress(StopPhoto ph,
-      {int size = 1024, int quality = 60}) async {
+  static Future<StopPhoto> recompress(
+    StopPhoto ph, {
+    int size = 1024,
+    int quality = 60,
+  }) async {
     final db = AppDb.instance;
     final src = db.abs(ph.path);
     final tmpOut = '$src.tmp.jpg';
@@ -67,17 +79,23 @@ class PhotoService {
       await out.copy(src);
     }
     await out.delete();
-    final total = await File(src).length() + await File(db.abs(ph.thumb)).length();
+    final total =
+        await File(src).length() + await File(db.abs(ph.thumb)).length();
     return StopPhoto(
-        id: ph.id,
-        stopId: ph.stopId,
-        path: ph.path,
-        thumb: ph.thumb,
-        bytes: total);
+      id: ph.id,
+      stopId: ph.stopId,
+      path: ph.path,
+      thumb: ph.thumb,
+      bytes: total,
+    );
   }
 
   static Future<File> _compress(
-      String src, String target, int size, int quality) async {
+    String src,
+    String target,
+    int size,
+    int quality,
+  ) async {
     final result = await FlutterImageCompress.compressAndGetFile(
       src,
       target,

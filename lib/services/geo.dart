@@ -21,7 +21,8 @@ double _deg(double r) => r * 180.0 / math.pi;
 double distanceM(LatLng a, LatLng b) {
   final dLat = _rad(b.latitude - a.latitude);
   final dLng = _rad(b.longitude - a.longitude);
-  final h = math.pow(math.sin(dLat / 2), 2) +
+  final h =
+      math.pow(math.sin(dLat / 2), 2) +
       math.cos(_rad(a.latitude)) *
           math.cos(_rad(b.latitude)) *
           math.pow(math.sin(dLng / 2), 2);
@@ -33,7 +34,8 @@ double bearingDeg(LatLng a, LatLng b) {
   final la1 = _rad(a.latitude), la2 = _rad(b.latitude);
   final dLng = _rad(b.longitude - a.longitude);
   final y = math.sin(dLng) * math.cos(la2);
-  final x = math.cos(la1) * math.sin(la2) -
+  final x =
+      math.cos(la1) * math.sin(la2) -
       math.sin(la1) * math.cos(la2) * math.cos(dLng);
   return (_deg(math.atan2(y, x)) + 360) % 360;
 }
@@ -49,19 +51,29 @@ double angleDiff(double heading, double target) {
 
 /// Sisi berdasarkan arah jalan dan arah HP (kamera) saat memotret rumah.
 /// Mengembalikan null bila arah hampir lurus ke depan/belakang (ambigu).
-Side? sideFromHeadings(double travelHeading, double facingHeading,
-    {double minAngle = 20}) {
+Side? sideFromHeadings(
+  double travelHeading,
+  double facingHeading, {
+  double minAngle = 20,
+}) {
   final d = angleDiff(travelHeading, facingHeading);
   if (d.abs() < minAngle || d.abs() > 180 - minAngle) return null;
   return d > 0 ? Side.right : Side.left;
 }
 
 /// Sisi sebuah titik relatif terhadap posisi & arah jalan.
-Side? sideOfPoint(LatLng from, double travelHeading, LatLng target,
-    {double minAngle = 20}) {
+Side? sideOfPoint(
+  LatLng from,
+  double travelHeading,
+  LatLng target, {
+  double minAngle = 20,
+}) {
   if (distanceM(from, target) < 1) return null;
-  return sideFromHeadings(travelHeading, bearingDeg(from, target),
-      minAngle: minAngle);
+  return sideFromHeadings(
+    travelHeading,
+    bearingDeg(from, target),
+    minAngle: minAngle,
+  );
 }
 
 /// Arah jalan dari jejak GPS: bearing dari titik yang berjarak

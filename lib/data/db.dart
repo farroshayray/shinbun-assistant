@@ -1,11 +1,22 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'models.dart';
-import 'paper_presets.dart';
+import 'schema.dart';
+
+/// Nama perusahaan default saat data lama (v1) dimigrasi.
+String defaultCompanyNameFor(String localeName) {
+  final lang = localeName.split(RegExp('[_-]')).first.toLowerCase();
+  return switch (lang) {
+    'id' => 'Perusahaan saya',
+    'ja' => 'マイ販売店',
+    _ => 'My company',
+  };
+}
 
 /// Akses database SQLite lokal (offline).
 class AppDb {
@@ -17,45 +28,54 @@ class AppDb {
   Database? _db;
   late String docsDir;
 
-  Future<void> open() async {
-    docsDir = (await getApplicationDocumentsDirectory()).path;
-    _db = await openDatabase(
-      p.join(docsDir, dbFileName),
-      version: 1,
-      onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
-      onCreate: (db, v) async {
-        await db.execute('''CREATE TABLE areas(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          name TEXT NOT NULL, edition TEXT)''');
-        await db.execute('''CREATE TABLE routes(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          area_id INTEGER NOT NULL REFERENCES areas(id) ON DELETE CASCADE,
-          name TEXT NOT NULL, start_lat REAL, start_lng REAL, track TEXT)''');
-        await db.execute('''CREATE TABLE stops(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
-          seq INTEGER NOT NULL, lat REAL NOT NULL, lng REAL NOT NULL,
-          house_no TEXT, name_plate TEXT, side TEXT, note TEXT,
-          active INTEGER NOT NULL DEFAULT 1)''');
-        await db.execute('''CREATE TABLE photos(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          stop_id INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
-          path TEXT NOT NULL, thumb TEXT NOT NULL, bytes INTEGER NOT NULL)''');
-        await db.execute('''CREATE TABLE papers(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          name TEXT NOT NULL, color INTEGER NOT NULL)''');
-        await db.execute('''CREATE TABLE stop_papers(
-          stop_id INTEGER NOT NULL REFERENCES stops(id) ON DELETE CASCADE,
-          paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
-          qty INTEGER NOT NULL, PRIMARY KEY(stop_id, paper_id))''');
-        await db.execute(
-            'CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
-        // Koran awal: 5 koran nasional Jepang (bisa diubah di Pengaturan).
-        for (final p in defaultPapers) {
-          await db.insert('papers', {'name': p.name, 'color': p.color});
+  /// Naik setiap kali data berubah; halaman di tab lain memuat ulang.
+  final changes = ValueNotifier<int>(0);
+  T _touch<T>(T v) {
+    changes.value++;
+    return v;
+  }
+
+  /// [dir] & [factory] hanya diisi saat tes.
+  Future<void> open({String? dir, DatabaseFactory? factory}) async {
+    docsDir = dir ?? (await getApplicationDocumentsDirectory()).path;
+    final path = p.join(docsDir, dbFileName);
+    final options = OpenDatabaseOptions(
+      version: schemaVersion,
+      // Foreign key baru dinyalakan setelah migrasi (onOpen), karena migrasi
+      // menghapus & mengganti tabel; bila menyala, data anak ikut terhapus.
+      onCreate: (db, v) => createSchema(db),
+      onUpgrade: (db, from, to) async {
+        if (from < 2) {
+          await migrateV1ToV2(
+            db,
+            defaultCompanyName: defaultCompanyNameFor(
+              await _savedLocale(db) ?? Platform.localeName,
+            ),
+          );
         }
+        if (from < 3) await migrateV2ToV3(db);
       },
+      onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
+    _db = await (factory ?? databaseFactory).openDatabase(
+      path,
+      options: options,
+    );
+    _touch(null);
+  }
+
+  static Future<String?> _savedLocale(DatabaseExecutor db) async {
+    try {
+      final r = await db.query(
+        'settings',
+        where: 'key=?',
+        whereArgs: ['locale'],
+      );
+      final v = r.isEmpty ? null : r.first['value'] as String?;
+      return (v == null || v.isEmpty) ? null : v;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> close() async {
@@ -73,104 +93,149 @@ class AppDb {
     return r.isEmpty ? null : r.first['value'] as String?;
   }
 
-  Future<void> setSetting(String key, String? value) => db.insert(
-      'settings', {'key': key, 'value': value},
-      conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> setSetting(String key, String? value) => db.insert('settings', {
+    'key': key,
+    'value': value,
+  }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+  // ---------- companies ----------
+  Future<List<Company>> companies() async => (await db.query(
+    'companies',
+    orderBy: 'name COLLATE NOCASE',
+  )).map(Company.fromMap).toList();
+
+  Future<Company> company(int id) async => Company.fromMap(
+    (await db.query('companies', where: 'id=?', whereArgs: [id])).first,
+  );
+
+  Future<int> saveCompany(Company c) async {
+    if (c.id == null) {
+      return _touch(await db.insert('companies', c.toMap()..remove('id')));
+    }
+    await db.update('companies', c.toMap(), where: 'id=?', whereArgs: [c.id]);
+    return _touch(c.id!);
+  }
+
+  Future<void> deleteCompany(int id) async {
+    for (final a in await areas(companyId: id)) {
+      await deleteArea(a.id!);
+    }
+    await db.delete('companies', where: 'id=?', whereArgs: [id]);
+    _touch(null);
+  }
 
   // ---------- areas ----------
-  Future<List<Area>> areas() async =>
-      (await db.query('areas', orderBy: 'name')).map(Area.fromMap).toList();
+  Future<List<Area>> areas({int? companyId}) async => (await db.query(
+    'areas',
+    where: companyId == null ? null : 'company_id=?',
+    whereArgs: companyId == null ? null : [companyId],
+    orderBy: 'name COLLATE NOCASE',
+  )).map(Area.fromMap).toList();
+
+  Future<Area> area(int id) async => Area.fromMap(
+    (await db.query('areas', where: 'id=?', whereArgs: [id])).first,
+  );
 
   Future<int> saveArea(Area a) async {
-    if (a.id == null) return db.insert('areas', a.toMap()..remove('id'));
-    await db.update('areas', a.toMap(), where: 'id=?', whereArgs: [a.id]);
-    return a.id!;
-  }
-
-  Future<void> deleteArea(int id) async {
-    for (final r in await routes(id)) {
-      await deleteRoute(r.id!);
+    if (a.id == null) {
+      return _touch(await db.insert('areas', a.toMap()..remove('id')));
     }
-    await db.delete('areas', where: 'id=?', whereArgs: [id]);
+    await db.update('areas', a.toMap(), where: 'id=?', whereArgs: [a.id]);
+    return _touch(a.id!);
   }
 
-  // ---------- routes ----------
-  Future<List<DeliveryRoute>> routes(int areaId) async => (await db.query(
-          'routes',
-          where: 'area_id=?',
-          whereArgs: [areaId],
-          orderBy: 'name'))
-      .map(DeliveryRoute.fromMap)
-      .toList();
-
-  Future<DeliveryRoute> route(int id) async => DeliveryRoute.fromMap(
-      (await db.query('routes', where: 'id=?', whereArgs: [id])).first);
-
-  Future<int> saveRoute(DeliveryRoute r) async {
-    if (r.id == null) return db.insert('routes', r.toMap()..remove('id'));
-    await db.update('routes', r.toMap(), where: 'id=?', whereArgs: [r.id]);
-    return r.id!;
-  }
-
-  Future<void> deleteRoute(int id) async {
+  /// Hapus wilayah beserta rumah & file fotonya.
+  Future<void> deleteArea(int id) async {
     for (final s in await stops(id)) {
       await deleteStop(s);
     }
-    await db.delete('routes', where: 'id=?', whereArgs: [id]);
+    await db.delete('areas', where: 'id=?', whereArgs: [id]);
+    _touch(null);
   }
 
   // ---------- papers ----------
-  Future<List<NewspaperType>> papers() async =>
-      (await db.query('papers', orderBy: 'id'))
-          .map(NewspaperType.fromMap)
-          .toList();
+  /// Jenis koran milik [companyId], atau semua bila null.
+  Future<List<NewspaperType>> papers({int? companyId}) async => (await db.query(
+    'papers',
+    where: companyId == null ? null : 'company_id=?',
+    whereArgs: companyId == null ? null : [companyId],
+    orderBy: 'id',
+  )).map(NewspaperType.fromMap).toList();
 
   Future<int> savePaper(NewspaperType t) async {
-    if (t.id == null) return db.insert('papers', t.toMap()..remove('id'));
+    if (t.id == null) {
+      return _touch(await db.insert('papers', t.toMap()..remove('id')));
+    }
     await db.update('papers', t.toMap(), where: 'id=?', whereArgs: [t.id]);
-    return t.id!;
+    return _touch(t.id!);
   }
 
-  Future<void> deletePaper(int id) =>
-      db.delete('papers', where: 'id=?', whereArgs: [id]);
+  Future<void> deletePaper(int id) async {
+    await db.delete('papers', where: 'id=?', whereArgs: [id]);
+    _touch(null);
+  }
 
   // ---------- stops ----------
-  Future<List<Stop>> stops(int routeId, {bool onlyActive = false}) async {
-    final rows = await db.query('stops',
-        where: onlyActive ? 'route_id=? AND active=1' : 'route_id=?',
-        whereArgs: [routeId],
-        orderBy: 'seq');
-    final result = <Stop>[];
-    for (final m in rows) {
-      result.add(await _hydrate(m));
+  Future<List<Stop>> stops(int areaId, {bool onlyActive = false}) async {
+    final rows = await db.query(
+      'stops',
+      where: onlyActive ? 'area_id=? AND active=1' : 'area_id=?',
+      whereArgs: [areaId],
+      orderBy: 'seq',
+    );
+    return _hydrateAll(rows);
+  }
+
+  /// Semua rumah dari semua wilayah (untuk Peta & Cari).
+  Future<List<Stop>> allStops() async =>
+      _hydrateAll(await db.query('stops', orderBy: 'area_id, seq'));
+
+  Future<List<Stop>> _hydrateAll(List<Map<String, Object?>> rows) async {
+    if (rows.isEmpty) return [];
+    final ids = rows.map((r) => r['id'] as int).toList();
+    final inList = List.filled(ids.length, '?').join(',');
+    final paperRows = await db.query(
+      'stop_papers',
+      where: 'stop_id IN ($inList)',
+      whereArgs: ids,
+    );
+    final photoRows = await db.query(
+      'photos',
+      where: 'stop_id IN ($inList)',
+      whereArgs: ids,
+      orderBy: 'id',
+    );
+    final papers = <int, Map<int, int>>{};
+    for (final r in paperRows) {
+      (papers[r['stop_id'] as int] ??= {})[r['paper_id'] as int] =
+          r['qty'] as int;
     }
-    return result;
+    final photos = <int, List<StopPhoto>>{};
+    for (final r in photoRows) {
+      (photos[r['stop_id'] as int] ??= []).add(StopPhoto.fromMap(r));
+    }
+    return [
+      for (final m in rows)
+        Stop.fromMap(
+          m,
+          papers: papers[m['id']] ?? const {},
+          photos: photos[m['id']] ?? const [],
+        ),
+    ];
   }
 
-  Future<Stop> _hydrate(Map<String, Object?> m) async {
-    final id = m['id'] as int;
-    final paperRows =
-        await db.query('stop_papers', where: 'stop_id=?', whereArgs: [id]);
-    final photoRows = await db.query('photos',
-        where: 'stop_id=?', whereArgs: [id], orderBy: 'id');
-    return Stop.fromMap(m,
-        papers: {
-          for (final r in paperRows) r['paper_id'] as int: r['qty'] as int
-        },
-        photos: photoRows.map(StopPhoto.fromMap).toList());
-  }
-
-  Future<int> nextSeq(int routeId) async {
+  Future<int> nextSeq(int areaId) async {
     final r = await db.rawQuery(
-        'SELECT COALESCE(MAX(seq),0)+1 AS n FROM stops WHERE route_id=?',
-        [routeId]);
+      'SELECT COALESCE(MAX(seq),0)+1 AS n FROM stops WHERE area_id=?',
+      [areaId],
+    );
     return r.first['n'] as int;
   }
 
   /// Simpan rumah beserta koran & foto. Foto yang dihapus dari daftar
   /// juga dihapus file-nya.
   Future<int> saveStop(Stop s) async {
-    return db.transaction((txn) async {
+    final id = await db.transaction((txn) async {
       int id;
       if (s.id == null) {
         id = await txn.insert('stops', s.toMap()..remove('id'));
@@ -181,11 +246,18 @@ class AppDb {
       await txn.delete('stop_papers', where: 'stop_id=?', whereArgs: [id]);
       for (final e in s.papers.entries) {
         if (e.value > 0) {
-          await txn.insert('stop_papers',
-              {'stop_id': id, 'paper_id': e.key, 'qty': e.value});
+          await txn.insert('stop_papers', {
+            'stop_id': id,
+            'paper_id': e.key,
+            'qty': e.value,
+          });
         }
       }
-      final old = await txn.query('photos', where: 'stop_id=?', whereArgs: [id]);
+      final old = await txn.query(
+        'photos',
+        where: 'stop_id=?',
+        whereArgs: [id],
+      );
       final keep = s.photos.where((ph) => ph.id != null).map((ph) => ph.id);
       for (final o in old) {
         if (!keep.contains(o['id'])) {
@@ -203,6 +275,7 @@ class AppDb {
       }
       return id;
     });
+    return _touch(id);
   }
 
   Future<void> deleteStop(Stop s) async {
@@ -210,15 +283,21 @@ class AppDb {
       await _deleteFiles([ph.path, ph.thumb]);
     }
     await db.delete('stops', where: 'id=?', whereArgs: [s.id]);
+    _touch(null);
   }
 
   Future<void> reorderStops(List<Stop> ordered) async {
     await db.transaction((txn) async {
       for (var i = 0; i < ordered.length; i++) {
-        await txn.update('stops', {'seq': i + 1},
-            where: 'id=?', whereArgs: [ordered[i].id]);
+        await txn.update(
+          'stops',
+          {'seq': i + 1},
+          where: 'id=?',
+          whereArgs: [ordered[i].id],
+        );
       }
     });
+    _touch(null);
   }
 
   Future<void> _deleteFiles(List<String> rels) async {
@@ -228,14 +307,33 @@ class AppDb {
     }
   }
 
+  // ---------- photos ----------
   Future<int> totalPhotoBytes() async {
-    final r = await db.rawQuery('SELECT COALESCE(SUM(bytes),0) AS b FROM photos');
+    final r = await db.rawQuery(
+      'SELECT COALESCE(SUM(bytes),0) AS b FROM photos',
+    );
     return r.first['b'] as int;
   }
 
   Future<List<StopPhoto>> allPhotos() async =>
       (await db.query('photos')).map(StopPhoto.fromMap).toList();
 
-  Future<void> updatePhoto(StopPhoto ph) => db.update('photos', ph.toMap(),
-      where: 'id=?', whereArgs: [ph.id]);
+  Future<void> updatePhoto(StopPhoto ph) =>
+      db.update('photos', ph.toMap(), where: 'id=?', whereArgs: [ph.id]);
+
+  // ---------- deliveries (riwayat) ----------
+  Future<int> saveDelivery(DeliveryRecord r) async =>
+      _touch(await db.insert('deliveries', r.toMap()..remove('id')));
+
+  Future<List<DeliveryRecord>> deliveries({int limit = 200}) async =>
+      (await db.query(
+        'deliveries',
+        orderBy: 'started_at DESC',
+        limit: limit,
+      )).map(DeliveryRecord.fromMap).toList();
+
+  Future<void> deleteDelivery(int id) async {
+    await db.delete('deliveries', where: 'id=?', whereArgs: [id]);
+    _touch(null);
+  }
 }

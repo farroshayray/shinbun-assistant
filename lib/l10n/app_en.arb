@@ -48,7 +48,7 @@
   "areaNew": "New area",
   "areaHint": "e.g. Zone 3 / Chuo 2-chome",
   "areaRename": "Rename area",
-  "areaDeleteConfirm": "Delete area \"{name}\" with all its routes, houses and photos?",
+  "areaDeleteConfirm": "Delete area \"{name}\" with all its houses and photos?",
   "@areaDeleteConfirm": {
     "placeholders": {
       "name": {
@@ -339,7 +339,7 @@
   "greetingMorning": "Good morning",
   "greetingDay": "Good afternoon",
   "greetingEvening": "Good evening",
-  "homeSummary": "{routes, plural, =1{1 route} other{{routes} routes}} · {houses, plural, =1{1 house} other{{houses} houses}}",
+  "homeSummary": "{routes, plural, =1{1 area} other{{routes} areas}} · {houses, plural, =1{1 house} other{{houses} houses}}",
   "@homeSummary": {
     "placeholders": {
       "routes": {
@@ -358,5 +358,124 @@
       }
     }
   },
-  "arrivedHere": "You're here!"
+  "arrivedHere": "You're here!",
+  "tabHome": "Home",
+  "tabCompanies": "Companies",
+  "tabMap": "Map",
+  "tabHistory": "History",
+  "companies": "Companies",
+  "companyNew": "New company",
+  "companyHint": "e.g. Yomiuri Center Chuo",
+  "companiesEmptyTitle": "No companies yet",
+  "companiesEmptyBody": "Add the newspaper agency you work for. Each company has its own newspaper types and areas.",
+  "addCompany": "Add company",
+  "editCompany": "Edit company",
+  "companyDeleteConfirm": "Delete company \"{name}\" with all its areas, houses and photos?",
+  "@companyDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "companyStats": "{areas, plural, =1{1 area} other{{areas} areas}} · {houses, plural, =1{1 house} other{{houses} houses}}",
+  "@companyStats": {
+    "placeholders": {
+      "areas": {
+        "type": "int"
+      },
+      "houses": {
+        "type": "int"
+      }
+    }
+  },
+  "areas": "Areas",
+  "addArea": "Add area",
+  "areasEmpty": "No areas yet. Add an area, then record its houses.",
+  "companyName": "Company name",
+  "companyNote": "Note (phone, address, …)",
+  "companyColor": "Color",
+  "choosePapersTitle": "Which newspapers does this company deliver?",
+  "areaDelete": "Delete area",
+  "homeNoCompaniesTitle": "Welcome to Haitatsu Navi",
+  "homeNoCompaniesBody": "Start by adding the company you deliver for, then its areas.",
+  "goCompanies": "Go to Companies",
+  "homeNoAreasBody": "Add an area to your company and record its houses first.",
+  "pickAreas": "Choose areas to deliver",
+  "selectedCargo": "Load for the selected areas",
+  "startDeliveryN": "{count, plural, =0{Choose areas} =1{Start delivery (1 area)} other{Start delivery ({count} areas)}}",
+  "@startDeliveryN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recent": "Recent",
+  "planTitle": "Delivery route",
+  "planHint": "Order and direction were chosen automatically for the shortest connections. Drag to reorder, tap the arrow to reverse.",
+  "forward": "As recorded",
+  "reversedSide": "Reversed · left ⇄ right swapped",
+  "legToArea": "{dist} to here",
+  "@legToArea": {
+    "placeholders": {
+      "dist": {
+        "type": "String"
+      }
+    }
+  },
+  "totalConnect": "Walking between areas: {dist}",
+  "@totalConnect": {
+    "placeholders": {
+      "dist": {
+        "type": "String"
+      }
+    }
+  },
+  "reverse": "Reverse",
+  "calculating": "Calculating the best route…",
+  "newArea": "New area: {name}",
+  "@newArea": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "historyEmptyTitle": "No deliveries yet",
+  "historyEmptyBody": "Finished deliveries will appear here.",
+  "deliverAgain": "Deliver again",
+  "minutes": "{m} min",
+  "@minutes": {
+    "placeholders": {
+      "m": {
+        "type": "int"
+      }
+    }
+  },
+  "walked": "{dist} walked",
+  "@walked": {
+    "placeholders": {
+      "dist": {
+        "type": "String"
+      }
+    }
+  },
+  "historyDeleteConfirm": "Delete this record?",
+  "areaGone": "Some areas of this record no longer exist.",
+  "searchHint": "Search house number, name or note",
+  "allCompanies": "All",
+  "noResults": "No results",
+  "paperRomaji": "Romaji (reading)",
+  "paperRomajiHint": "e.g. Yomiuri — filled automatically for known newspapers",
+  "papersManage": "Manage",
+  "papersCount": "{count, plural, =0{No newspaper types yet} =1{1 type} other{{count} types}}",
+  "papersPageHint": "Tap a name to edit the name and romaji.",
+  "@papersCount": {"placeholders": {"count": {"type": "int"}}},
+  "copiesShort": "{count} copies",
+  "notRecorded": "Not recorded yet",
+  "deliver": "Deliver",
+  "@copiesShort": {"placeholders": {"count": {"type": "int"}}},
+  "statHouses": "houses",
+  "statCopies": "copies/day"
 }

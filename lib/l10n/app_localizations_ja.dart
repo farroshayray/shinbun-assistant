@@ -103,7 +103,7 @@ class L10nJa extends L10n {
 
   @override
   String areaDeleteConfirm(String name) {
-    return '区域「$name」とそのルート・家・写真をすべて削除しますか？';
+    return '区域「$name」とその家・写真をすべて削除しますか？';
   }
 
   @override
@@ -561,7 +561,7 @@ class L10nJa extends L10n {
 
   @override
   String homeSummary(int routes, int houses) {
-    return '$routesルート · $houses軒';
+    return '$routes区域 · $houses軒';
   }
 
   @override
@@ -571,4 +571,210 @@ class L10nJa extends L10n {
 
   @override
   String get arrivedHere => '到着しました！';
+
+  @override
+  String get tabHome => 'ホーム';
+
+  @override
+  String get tabCompanies => '販売店';
+
+  @override
+  String get tabMap => '地図';
+
+  @override
+  String get tabHistory => '履歴';
+
+  @override
+  String get companies => '販売店';
+
+  @override
+  String get companyNew => '新しい販売店';
+
+  @override
+  String get companyHint => '例: YC中央';
+
+  @override
+  String get companiesEmptyTitle => '販売店がまだありません';
+
+  @override
+  String get companiesEmptyBody => '勤務先の販売店を追加してください。販売店ごとに新聞の種類と区域を管理できます。';
+
+  @override
+  String get addCompany => '販売店を追加';
+
+  @override
+  String get editCompany => '販売店を編集';
+
+  @override
+  String companyDeleteConfirm(String name) {
+    return '販売店「$name」とその区域・家・写真をすべて削除しますか？';
+  }
+
+  @override
+  String companyStats(int areas, int houses) {
+    return '$areas区域 · $houses軒';
+  }
+
+  @override
+  String get areas => '区域';
+
+  @override
+  String get addArea => '区域を追加';
+
+  @override
+  String get areasEmpty => '区域がまだありません。区域を追加して家を記録しましょう。';
+
+  @override
+  String get companyName => '販売店名';
+
+  @override
+  String get companyNote => 'メモ（電話番号・住所など）';
+
+  @override
+  String get companyColor => '色';
+
+  @override
+  String get choosePapersTitle => 'この販売店が配達する新聞は？';
+
+  @override
+  String get areaDelete => '区域を削除';
+
+  @override
+  String get homeNoCompaniesTitle => '配達ナビへようこそ';
+
+  @override
+  String get homeNoCompaniesBody => 'まず配達している販売店を追加し、その区域を登録しましょう。';
+
+  @override
+  String get goCompanies => '販売店へ';
+
+  @override
+  String get homeNoAreasBody => '販売店に区域を追加して、家を記録してください。';
+
+  @override
+  String get pickAreas => '配達する区域を選択';
+
+  @override
+  String get selectedCargo => '選択した区域の部数';
+
+  @override
+  String startDeliveryN(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '配達開始（$count区域）',
+      zero: '区域を選択',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recent => '最近';
+
+  @override
+  String get planTitle => '配達ルート';
+
+  @override
+  String get planHint => '区域間の移動が最短になるよう順番と向きを自動で決めました。ドラッグで並べ替え、矢印で向きを反転できます。';
+
+  @override
+  String get forward => '記録どおり';
+
+  @override
+  String get reversedSide => '逆順 · 左右が入れ替わります';
+
+  @override
+  String legToArea(String dist) {
+    return 'ここまで $dist';
+  }
+
+  @override
+  String totalConnect(String dist) {
+    return '区域間の移動: $dist';
+  }
+
+  @override
+  String get reverse => '逆にする';
+
+  @override
+  String get calculating => '最適ルートを計算中…';
+
+  @override
+  String newArea(String name) {
+    return '次の区域: $name';
+  }
+
+  @override
+  String get historyEmptyTitle => '配達履歴はまだありません';
+
+  @override
+  String get historyEmptyBody => '完了した配達がここに表示されます。';
+
+  @override
+  String get deliverAgain => 'もう一度配達';
+
+  @override
+  String minutes(int m) {
+    return '$m分';
+  }
+
+  @override
+  String walked(String dist) {
+    return '移動 $dist';
+  }
+
+  @override
+  String get historyDeleteConfirm => 'この記録を削除しますか？';
+
+  @override
+  String get areaGone => 'この記録の一部の区域は削除されています。';
+
+  @override
+  String get searchHint => '番地・名前・メモで検索';
+
+  @override
+  String get allCompanies => 'すべて';
+
+  @override
+  String get noResults => '見つかりません';
+
+  @override
+  String get paperRomaji => 'ローマ字（読み方）';
+
+  @override
+  String get paperRomajiHint => '例: Yomiuri — 既知の新聞は自動入力';
+
+  @override
+  String get papersManage => '管理';
+
+  @override
+  String papersCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count種類',
+      zero: '新聞の種類がありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get papersPageHint => '名前をタップで名前とローマ字を編集。';
+
+  @override
+  String copiesShort(int count) {
+    return '$count部';
+  }
+
+  @override
+  String get notRecorded => '未記録';
+
+  @override
+  String get deliver => '配達';
+
+  @override
+  String get statHouses => '軒';
+
+  @override
+  String get statCopies => '部/日';
 }

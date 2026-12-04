@@ -29,11 +29,15 @@ class OfflineTileStore {
   Future<Database> _open() async {
     if (_db != null) return _db!;
     await Directory(p.dirname(_path)).create(recursive: true);
-    _db = await openDatabase(_path, version: 1, onCreate: (db, v) async {
-      await db.execute('''CREATE TABLE tiles(
+    _db = await openDatabase(
+      _path,
+      version: 1,
+      onCreate: (db, v) async {
+        await db.execute('''CREATE TABLE tiles(
         z INTEGER, x INTEGER, y INTEGER, gz INTEGER, data BLOB,
         PRIMARY KEY(z, x, y))''');
-    });
+      },
+    );
     return _db!;
   }
 
@@ -41,7 +45,8 @@ class OfflineTileStore {
     if (!File(_path).existsSync()) return (count: 0, bytes: 0);
     final db = await _open();
     final r = await db.rawQuery(
-        'SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(data)),0) AS b FROM tiles');
+      'SELECT COUNT(*) AS c, COALESCE(SUM(LENGTH(data)),0) AS b FROM tiles',
+    );
     return (count: r.first['c'] as int, bytes: r.first['b'] as int);
   }
 
@@ -56,10 +61,12 @@ class OfflineTileStore {
 
   Future<Uint8List?> read(int z, int x, int y) async {
     final db = await _open();
-    final r = await db.query('tiles',
-        columns: ['gz', 'data'],
-        where: 'z=? AND x=? AND y=?',
-        whereArgs: [z, x, y]);
+    final r = await db.query(
+      'tiles',
+      columns: ['gz', 'data'],
+      where: 'z=? AND x=? AND y=?',
+      whereArgs: [z, x, y],
+    );
     if (r.isEmpty) return null;
     final data = r.first['data'] as Uint8List;
     return r.first['gz'] == 1 ? Uint8List.fromList(gzip.decode(data)) : data;
@@ -97,10 +104,12 @@ class OfflineTileStore {
     // Lewati tile yang sudah ada.
     final todo = <TileXYZ>[];
     for (final t in wanted) {
-      final r = await db.query('tiles',
-          columns: ['z'],
-          where: 'z=? AND x=? AND y=?',
-          whereArgs: [t.z, t.x, t.y]);
+      final r = await db.query(
+        'tiles',
+        columns: ['z'],
+        where: 'z=? AND x=? AND y=?',
+        whereArgs: [t.z, t.x, t.y],
+      );
       if (r.isEmpty) todo.add(t);
     }
     onProgress?.call(0, todo.length);
@@ -116,7 +125,7 @@ class OfflineTileStore {
         if (isCancelled?.call() ?? false) break;
         final chunk = todo.sublist(i, (i + batch).clamp(0, todo.length));
         final idToXyz = {
-          for (final t in chunk) ZXY(t.z, t.x, t.y).toTileId(): t
+          for (final t in chunk) ZXY(t.z, t.x, t.y).toTileId(): t,
         };
         final rows = <Map<String, Object?>>[];
         await for (final tile in archive.tiles(idToXyz.keys.toList())) {
@@ -138,8 +147,11 @@ class OfflineTileStore {
         }
         await db.transaction((txn) async {
           for (final r in rows) {
-            await txn.insert('tiles', r,
-                conflictAlgorithm: ConflictAlgorithm.replace);
+            await txn.insert(
+              'tiles',
+              r,
+              conflictAlgorithm: ConflictAlgorithm.replace,
+            );
           }
         });
         done += chunk.length;

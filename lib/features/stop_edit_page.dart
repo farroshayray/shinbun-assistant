@@ -16,14 +16,14 @@ import '../widgets/common.dart';
 class StopEditPage extends StatefulWidget {
   const StopEditPage({
     super.key,
-    required this.routeId,
+    required this.areaId,
     this.stop,
     this.newPos,
     this.suggestedSide,
     this.openCamera = false,
   });
 
-  final int routeId;
+  final int areaId;
   final Stop? stop; // null = rumah baru
   final LatLng? newPos;
   final Side? suggestedSide;
@@ -53,7 +53,11 @@ class _StopEditPageState extends State<StopEditPage> {
   @override
   void initState() {
     super.initState();
-    db.papers().then((t) => setState(() => _types = t));
+    db.area(widget.areaId).then((a) => db.papers(companyId: a.companyId)).then((
+      t,
+    ) {
+      if (mounted) setState(() => _types = t);
+    });
     if (widget.openCamera) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _takePhoto());
     }
@@ -115,20 +119,22 @@ class _StopEditPageState extends State<StopEditPage> {
       return;
     }
     setState(() => _busy = true);
-    final seq = widget.stop?.seq ?? await db.nextSeq(widget.routeId);
-    await db.saveStop(Stop(
-      id: widget.stop?.id,
-      routeId: widget.routeId,
-      seq: seq,
-      pos: _pos!,
-      houseNo: _houseNo.text.trim(),
-      namePlate: _namePlate.text.trim(),
-      side: _side,
-      note: _note.text.trim(),
-      active: _active,
-      papers: _papers,
-      photos: _photos,
-    ));
+    final seq = widget.stop?.seq ?? await db.nextSeq(widget.areaId);
+    await db.saveStop(
+      Stop(
+        id: widget.stop?.id,
+        areaId: widget.areaId,
+        seq: seq,
+        pos: _pos!,
+        houseNo: _houseNo.text.trim(),
+        namePlate: _namePlate.text.trim(),
+        side: _side,
+        note: _note.text.trim(),
+        active: _active,
+        papers: _papers,
+        photos: _photos,
+      ),
+    );
     _saved = true;
     if (mounted) Navigator.pop(context, true);
   }
@@ -159,9 +165,10 @@ class _StopEditPageState extends State<StopEditPage> {
         actions: [
           if (!_isNew)
             IconButton(
-                tooltip: l.delete,
-                icon: const Icon(Icons.delete_outline),
-                onPressed: _delete),
+              tooltip: l.delete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _delete,
+            ),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -181,9 +188,11 @@ class _StopEditPageState extends State<StopEditPage> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             // ---- Foto ----
-            SectionHeader(l.photos,
-                icon: Icons.photo_camera_outlined,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8)),
+            SectionHeader(
+              l.photos,
+              icon: Icons.photo_camera_outlined,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            ),
             SizedBox(
               height: 150,
               child: ListView(
@@ -193,36 +202,49 @@ class _StopEditPageState extends State<StopEditPage> {
                   for (final ph in _photos)
                     Padding(
                       padding: const EdgeInsets.only(right: 10),
-                      child: Stack(children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: LocalImage(ph.thumb, width: 150, height: 150),
-                        ),
-                        Positioned(
-                          right: 4,
-                          top: 4,
-                          child: IconButton.filledTonal(
-                            visualDensity: VisualDensity.compact,
-                            iconSize: 18,
-                            onPressed: () => _removePhoto(ph),
-                            icon: const Icon(Icons.close),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: LocalImage(
+                              ph.thumb,
+                              width: 150,
+                              height: 150,
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          left: 6,
-                          bottom: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
+                          Positioned(
+                            right: 4,
+                            top: 4,
+                            child: IconButton.filledTonal(
+                              visualDensity: VisualDensity.compact,
+                              iconSize: 18,
+                              onPressed: () => _removePhoto(ph),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ),
+                          Positioned(
+                            left: 6,
+                            bottom: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
                                 color: Colors.black54,
-                                borderRadius: BorderRadius.circular(6)),
-                            child: Text(formatBytes(ph.bytes),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                formatBytes(ph.bytes),
                                 style: const TextStyle(
-                                    color: Colors.white, fontSize: 11)),
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ]),
+                        ],
+                      ),
                     ),
                   Material(
                     color: cs.primaryContainer,
@@ -237,12 +259,18 @@ class _StopEditPageState extends State<StopEditPage> {
                             : Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.add_a_photo_outlined,
-                                      size: 40, color: cs.onPrimaryContainer),
+                                  Icon(
+                                    Icons.add_a_photo_outlined,
+                                    size: 40,
+                                    color: cs.onPrimaryContainer,
+                                  ),
                                   const SizedBox(height: 6),
-                                  Text(l.takePhoto,
-                                      style: TextStyle(
-                                          color: cs.onPrimaryContainer)),
+                                  Text(
+                                    l.takePhoto,
+                                    style: TextStyle(
+                                      color: cs.onPrimaryContainer,
+                                    ),
+                                  ),
                                 ],
                               ),
                       ),
@@ -256,50 +284,64 @@ class _StopEditPageState extends State<StopEditPage> {
             SectionHeader(l.houseInfo, icon: Icons.home_outlined),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(children: [
-                TextField(
-                  controller: _houseNo,
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w600),
-                  decoration: InputDecoration(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _houseNo,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    decoration: InputDecoration(
                       labelText: l.houseNo,
-                      prefixIcon: const Icon(Icons.tag)),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _namePlate,
-                  decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.tag),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _namePlate,
+                    decoration: InputDecoration(
                       labelText: l.namePlate,
-                      prefixIcon: const Icon(Icons.badge_outlined)),
-                ),
-              ]),
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                    ),
+                  ),
+                ],
+              ),
             ),
 
             // ---- Sisi ----
             SectionHeader(l.sideQuestion, icon: Icons.swap_horiz),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(children: [
-                Expanded(
+              child: Row(
+                children: [
+                  Expanded(
                     child: _SideButton(
-                  side: Side.left,
-                  selected: _side == Side.left,
-                  onTap: () => setState(
-                      () => _side = _side == Side.left ? null : Side.left),
-                )),
-                const SizedBox(width: 12),
-                Expanded(
+                      side: Side.left,
+                      selected: _side == Side.left,
+                      onTap: () => setState(
+                        () => _side = _side == Side.left ? null : Side.left,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
                     child: _SideButton(
-                  side: Side.right,
-                  selected: _side == Side.right,
-                  onTap: () => setState(
-                      () => _side = _side == Side.right ? null : Side.right),
-                )),
-              ]),
+                      side: Side.right,
+                      selected: _side == Side.right,
+                      onTap: () => setState(
+                        () => _side = _side == Side.right ? null : Side.right,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (_isNew && widget.suggestedSide != null)
-              HintText(l.sideAuto,
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 0)),
+              HintText(
+                l.sideAuto,
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
+              ),
 
             // ---- Koran ----
             SectionHeader(l.papers, icon: Icons.newspaper),
@@ -326,8 +368,9 @@ class _StopEditPageState extends State<StopEditPage> {
                 controller: _note,
                 maxLines: 2,
                 decoration: InputDecoration(
-                    labelText: l.note,
-                    prefixIcon: const Icon(Icons.sticky_note_2_outlined)),
+                  labelText: l.note,
+                  prefixIcon: const Icon(Icons.sticky_note_2_outlined),
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -342,14 +385,17 @@ class _StopEditPageState extends State<StopEditPage> {
             ListTile(
               leading: Icon(Icons.place_outlined, color: cs.primary),
               title: Text(l.location),
-              subtitle: Text(_pos == null
-                  ? l.noLocation
-                  : '${_pos!.latitude.toStringAsFixed(6)}, '
-                      '${_pos!.longitude.toStringAsFixed(6)}'),
+              subtitle: Text(
+                _pos == null
+                    ? l.noLocation
+                    : '${_pos!.latitude.toStringAsFixed(6)}, '
+                          '${_pos!.longitude.toStringAsFixed(6)}',
+              ),
               trailing: TextButton.icon(
-                  onPressed: _useMyPosition,
-                  icon: const Icon(Icons.my_location, size: 18),
-                  label: Text(l.useMyPosition)),
+                onPressed: _useMyPosition,
+                icon: const Icon(Icons.my_location, size: 18),
+                label: Text(l.useMyPosition),
+              ),
             ),
           ],
         ),
@@ -359,8 +405,11 @@ class _StopEditPageState extends State<StopEditPage> {
 }
 
 class _SideButton extends StatelessWidget {
-  const _SideButton(
-      {required this.side, required this.selected, required this.onTap});
+  const _SideButton({
+    required this.side,
+    required this.selected,
+    required this.onTap,
+  });
   final Side side;
   final bool selected;
   final VoidCallback onTap;
@@ -383,18 +432,25 @@ class _SideButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (left)
-                Icon(Icons.arrow_back_rounded,
-                    color: selected ? Colors.white : color),
+                Icon(
+                  Icons.arrow_back_rounded,
+                  color: selected ? Colors.white : color,
+                ),
               const SizedBox(width: 6),
-              Text(left ? l.sideLeft : l.sideRight,
-                  style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: selected ? Colors.white : color)),
+              Text(
+                left ? l.sideLeft : l.sideRight,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: selected ? Colors.white : color,
+                ),
+              ),
               const SizedBox(width: 6),
               if (!left)
-                Icon(Icons.arrow_forward_rounded,
-                    color: selected ? Colors.white : color),
+                Icon(
+                  Icons.arrow_forward_rounded,
+                  color: selected ? Colors.white : color,
+                ),
             ],
           ),
         ),
@@ -405,8 +461,11 @@ class _SideButton extends StatelessWidget {
 
 /// Kartu koran: ketuk untuk +1, tombol − untuk mengurangi.
 class _PaperCounter extends StatelessWidget {
-  const _PaperCounter(
-      {required this.type, required this.qty, required this.onChanged});
+  const _PaperCounter({
+    required this.type,
+    required this.qty,
+    required this.onChanged,
+  });
   final NewspaperType type;
   final int qty;
   final ValueChanged<int> onChanged;
@@ -420,37 +479,53 @@ class _PaperCounter extends StatelessWidget {
     return Material(
       color: on ? color : cs.surfaceContainerHigh,
       shape: StadiumBorder(
-          side: BorderSide(color: on ? color : color.withValues(alpha: 0.6))),
+        side: BorderSide(color: on ? color : color.withValues(alpha: 0.6)),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: () => onChanged(qty + 1),
         child: Padding(
           padding: EdgeInsets.fromLTRB(14, 6, on ? 4 : 14, 6),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (!on)
-              Container(
-                width: 10,
-                height: 10,
-                margin: const EdgeInsets.only(right: 8),
-                decoration:
-                    BoxDecoration(color: color, shape: BoxShape.circle),
-              ),
-            Text(type.name,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!on)
+                Container(
+                  width: 10,
+                  height: 10,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              Text(
+                type.name,
                 style: TextStyle(
-                    color: fg, fontWeight: FontWeight.w700, fontSize: 16)),
-            if (on) ...[
-              Text('  ×$qty',
-                  style: TextStyle(
-                      color: fg, fontWeight: FontWeight.w900, fontSize: 16)),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                iconSize: 20,
-                color: fg,
-                onPressed: () => onChanged(qty - 1),
-                icon: const Icon(Icons.remove_circle_outline),
+                  color: fg,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
+              if (on) ...[
+                Text(
+                  '  ×$qty',
+                  style: TextStyle(
+                    color: fg,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  color: fg,
+                  onPressed: () => onChanged(qty - 1),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+              ],
             ],
-          ]),
+          ),
         ),
       ),
     );

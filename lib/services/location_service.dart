@@ -38,11 +38,35 @@ class LocationService {
               ),
       );
 
+  /// Posisi cepat untuk perencanaan rute: posisi baru (maks. [timeout]),
+  /// atau posisi terakhir yang diketahui. null bila GPS tidak tersedia.
+  static Future<LatLng?> quick({
+    Duration timeout = const Duration(seconds: 6),
+  }) async {
+    if (await ensurePermission() != null) return null;
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: timeout,
+        ),
+      );
+      return p.latLng;
+    } catch (_) {
+      try {
+        return (await Geolocator.getLastKnownPosition())?.latLng;
+      } catch (_) {
+        return null;
+      }
+    }
+  }
+
   static Future<LatLng?> current() async {
     try {
       final p = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(accuracy: LocationAccuracy.best),
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.best,
+        ),
       );
       return LatLng(p.latitude, p.longitude);
     } catch (_) {

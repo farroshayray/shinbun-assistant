@@ -15,11 +15,14 @@ int latToTileY(double lat, int z) {
 
 /// Semua tile (z, x, y) yang menutupi lingkaran berjari-jari [radiusKm]
 /// di sekitar [center], dari [minZoom] sampai [maxZoom].
-List<TileXYZ> tilesAround(LatLng center, double radiusKm,
-    {int minZoom = 0, int maxZoom = 15}) {
+List<TileXYZ> tilesAround(
+  LatLng center,
+  double radiusKm, {
+  int minZoom = 0,
+  int maxZoom = 15,
+}) {
   final dLat = radiusKm / 111.32;
-  final dLon =
-      radiusKm / (111.32 * math.cos(center.latitude * math.pi / 180));
+  final dLon = radiusKm / (111.32 * math.cos(center.latitude * math.pi / 180));
   final south = (center.latitude - dLat).clamp(-85.0, 85.0);
   final north = (center.latitude + dLat).clamp(-85.0, 85.0);
   final west = center.longitude - dLon;
