@@ -443,7 +443,7 @@
     }
   },
   "historyEmptyTitle": "No deliveries yet",
-  "historyEmptyBody": "Finished deliveries will appear here.",
+  "historyEmptyBody": "Finished and unfinished deliveries will appear here.",
   "deliverAgain": "Deliver again",
   "minutes": "{m} min",
   "@minutes": {
@@ -471,11 +471,23 @@
   "papersManage": "Manage",
   "papersCount": "{count, plural, =0{No newspaper types yet} =1{1 type} other{{count} types}}",
   "papersPageHint": "Tap a name to edit the name and romaji.",
-  "@papersCount": {"placeholders": {"count": {"type": "int"}}},
+  "@papersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "copiesShort": "{count} copies",
   "notRecorded": "Not recorded yet",
   "deliver": "Deliver",
-  "@copiesShort": {"placeholders": {"count": {"type": "int"}}},
+  "@copiesShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statHouses": "houses",
   "statCopies": "copies/day",
   "compassCalibrate": "Calibrate compass",
@@ -506,8 +518,106 @@
   "nextRoom": "Next room",
   "roomsLeft": "{count, plural, =1{1 room left} other{{count} rooms left}}",
   "roomDeleteConfirm": "Delete this room?",
-  "@roomsCount": {"placeholders": {"count": {"type": "int"}}},
-  "@roomsLeft": {"placeholders": {"count": {"type": "int"}}},
-  "@roomFallback": {"placeholders": {"n": {"type": "int"}}},
-  "@buildingFallback": {"placeholders": {"seq": {"type": "int"}}}
+  "@roomsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@roomFallback": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@buildingFallback": {
+    "placeholders": {
+      "seq": {
+        "type": "int"
+      }
+    }
+  },
+  "exitDeliveryTitle": "Leave delivery?",
+  "exitDeliveryBody": "{done} of {total} delivered. Your progress is saved as unfinished — continue it later from History or the area page.",
+  "exitNoProgress": "No house delivered yet. Nothing will be saved.",
+  "exitSave": "Save & leave",
+  "exitDiscard": "Delete progress",
+  "exitDiscardConfirm": "Delete this delivery's progress? It will not appear in History.",
+  "exitContinue": "Keep delivering",
+  "exitLeave": "Leave",
+  "pipTip": "Floating window",
+  "@exitDeliveryBody": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exitFinishHere": "Finish here",
+  "stopListTitle": "Stops on this route",
+  "stopListHint": "Tap a stop to continue from there.",
+  "startFromTitle": "Continue from no. {label}?",
+  "startFromBody": "If you already delivered up to here (e.g. after leaving by accident), mark the earlier stops as delivered.",
+  "startFromMarkBefore": "Mark earlier as delivered",
+  "startFromMoveOnly": "Only move here",
+  "progressUpdated": "Progress: {done}/{total}",
+  "unfinished": "Unfinished",
+  "unfinishedTitle": "Unfinished progress",
+  "unfinishedHint": "Saved automatically. Up to 5 per area are kept.",
+  "resume": "Continue",
+  "resumeAsk": "You have unfinished progress here ({done}/{total}, {when}). Continue it?",
+  "resumeStartNew": "Start new",
+  "resumeGone": "The areas of this progress no longer exist.",
+  "unfinishedDeleteConfirm": "Delete this unfinished progress?",
+  "@startFromTitle": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "@progressUpdated": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@resumeAsk": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "seeAll": "See all ({count})",
+  "completed": "Completed",
+  "@seeAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -708,7 +708,7 @@ class L10nJa extends L10n {
   String get historyEmptyTitle => '配達履歴はまだありません';
 
   @override
-  String get historyEmptyBody => '完了した配達がここに表示されます。';
+  String get historyEmptyBody => '完了・未完了の配達がここに表示されます。';
 
   @override
   String get deliverAgain => 'もう一度配達';
@@ -876,4 +876,95 @@ class L10nJa extends L10n {
 
   @override
   String get roomDeleteConfirm => 'この部屋を削除しますか？';
+
+  @override
+  String get exitDeliveryTitle => '配達を終了しますか？';
+
+  @override
+  String exitDeliveryBody(int done, int total) {
+    return '$total件中$done件配達済み。進捗は「未完了」として保存され、履歴や区域ページから再開できます。';
+  }
+
+  @override
+  String get exitNoProgress => 'まだ配達していません。保存されるものはありません。';
+
+  @override
+  String get exitSave => '保存して終了';
+
+  @override
+  String get exitDiscard => '進捗を削除';
+
+  @override
+  String get exitDiscardConfirm => 'この配達の進捗を削除しますか？履歴には残りません。';
+
+  @override
+  String get exitContinue => '配達を続ける';
+
+  @override
+  String get exitLeave => '終了';
+
+  @override
+  String get pipTip => 'フローティング表示';
+
+  @override
+  String get exitFinishHere => 'ここで完了';
+
+  @override
+  String get stopListTitle => 'ルートの配達先一覧';
+
+  @override
+  String get stopListHint => 'タップするとそこから再開します。';
+
+  @override
+  String startFromTitle(String label) {
+    return '$label番から再開しますか？';
+  }
+
+  @override
+  String get startFromBody => 'ここまで配達済みなら（誤って終了した場合など）、それより前を配達済みにできます。';
+
+  @override
+  String get startFromMarkBefore => '前を配達済みにする';
+
+  @override
+  String get startFromMoveOnly => '移動のみ';
+
+  @override
+  String progressUpdated(int done, int total) {
+    return '進捗：$done/$total';
+  }
+
+  @override
+  String get unfinished => '未完了';
+
+  @override
+  String get unfinishedTitle => '未完了の進捗';
+
+  @override
+  String get unfinishedHint => '自動保存。区域ごとに最大5件まで保存されます。';
+
+  @override
+  String get resume => '再開';
+
+  @override
+  String resumeAsk(int done, int total, String when) {
+    return '未完了の進捗があります（$done/$total、$when）。再開しますか？';
+  }
+
+  @override
+  String get resumeStartNew => '新しく開始';
+
+  @override
+  String get resumeGone => 'この進捗の区域はもうありません。';
+
+  @override
+  String get unfinishedDeleteConfirm => 'この未完了の進捗を削除しますか？';
+
+  @override
+  String seeAll(int count) {
+    return 'すべて表示（$count）';
+  }
+
+  @override
+  String get completed => '完了';
 }

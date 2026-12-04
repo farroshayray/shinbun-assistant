@@ -1350,7 +1350,7 @@ abstract class L10n {
   /// No description provided for @historyEmptyBody.
   ///
   /// In en, this message translates to:
-  /// **'Finished deliveries will appear here.'**
+  /// **'Finished and unfinished deliveries will appear here.'**
   String get historyEmptyBody;
 
   /// No description provided for @deliverAgain.
@@ -1628,6 +1628,168 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Delete this room?'**
   String get roomDeleteConfirm;
+
+  /// No description provided for @exitDeliveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave delivery?'**
+  String get exitDeliveryTitle;
+
+  /// No description provided for @exitDeliveryBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} delivered. Your progress is saved as unfinished — continue it later from History or the area page.'**
+  String exitDeliveryBody(int done, int total);
+
+  /// No description provided for @exitNoProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'No house delivered yet. Nothing will be saved.'**
+  String get exitNoProgress;
+
+  /// No description provided for @exitSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & leave'**
+  String get exitSave;
+
+  /// No description provided for @exitDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete progress'**
+  String get exitDiscard;
+
+  /// No description provided for @exitDiscardConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this delivery\'s progress? It will not appear in History.'**
+  String get exitDiscardConfirm;
+
+  /// No description provided for @exitContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep delivering'**
+  String get exitContinue;
+
+  /// No description provided for @exitLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get exitLeave;
+
+  /// No description provided for @pipTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Floating window'**
+  String get pipTip;
+
+  /// No description provided for @exitFinishHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish here'**
+  String get exitFinishHere;
+
+  /// No description provided for @stopListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops on this route'**
+  String get stopListTitle;
+
+  /// No description provided for @stopListHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a stop to continue from there.'**
+  String get stopListHint;
+
+  /// No description provided for @startFromTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue from no. {label}?'**
+  String startFromTitle(String label);
+
+  /// No description provided for @startFromBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you already delivered up to here (e.g. after leaving by accident), mark the earlier stops as delivered.'**
+  String get startFromBody;
+
+  /// No description provided for @startFromMarkBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark earlier as delivered'**
+  String get startFromMarkBefore;
+
+  /// No description provided for @startFromMoveOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only move here'**
+  String get startFromMoveOnly;
+
+  /// No description provided for @progressUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress: {done}/{total}'**
+  String progressUpdated(int done, int total);
+
+  /// No description provided for @unfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished'**
+  String get unfinished;
+
+  /// No description provided for @unfinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished progress'**
+  String get unfinishedTitle;
+
+  /// No description provided for @unfinishedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved automatically. Up to 5 per area are kept.'**
+  String get unfinishedHint;
+
+  /// No description provided for @resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get resume;
+
+  /// No description provided for @resumeAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unfinished progress here ({done}/{total}, {when}). Continue it?'**
+  String resumeAsk(int done, int total, String when);
+
+  /// No description provided for @resumeStartNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Start new'**
+  String get resumeStartNew;
+
+  /// No description provided for @resumeGone.
+  ///
+  /// In en, this message translates to:
+  /// **'The areas of this progress no longer exist.'**
+  String get resumeGone;
+
+  /// No description provided for @unfinishedDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this unfinished progress?'**
+  String get unfinishedDeleteConfirm;
+
+  /// No description provided for @seeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all ({count})'**
+  String seeAll(int count);
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

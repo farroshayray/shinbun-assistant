@@ -8,6 +8,8 @@ import '../widgets/route_map.dart';
 import 'plan_page.dart';
 import 'record_page.dart';
 import 'stop_edit_page.dart';
+import 'delivery_cards.dart';
+import 'history_page.dart';
 
 /// Detail wilayah: peta, ringkasan muatan, daftar rumah (bisa diurutkan ulang).
 class AreaPage extends StatefulWidget {
@@ -25,10 +27,29 @@ class _AreaPageState extends State<AreaPage> {
   List<NewspaperType> _types = [];
   int _mapVersion = 0;
 
+  /// Riwayat wilayah ini: selesai & belum selesai (terbaru dulu).
+  List<DeliveryRecord> _history = [];
+
+  /// Jumlah catatan yang ditampilkan langsung di halaman ini.
+  static const _historyPreview = 3;
+
   @override
   void initState() {
     super.initState();
+    db.changes.addListener(_loadHistory);
     _load();
+    _loadHistory();
+  }
+
+  @override
+  void dispose() {
+    db.changes.removeListener(_loadHistory);
+    super.dispose();
+  }
+
+  Future<void> _loadHistory() async {
+    final h = await db.deliveriesOfArea(widget.areaId);
+    if (mounted) setState(() => _history = h);
   }
 
   Future<void> _load() async {
@@ -152,6 +173,37 @@ class _AreaPageState extends State<AreaPage> {
               ),
             ),
           ),
+          if (_history.isNotEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SectionHeader(
+                            l.tabHistory,
+                            icon: Icons.history,
+                            padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
+                          ),
+                        ),
+                        if (_history.length > _historyPreview)
+                          TextButton(
+                            onPressed: () =>
+                                _open(HistoryPage(areaId: r.id, title: r.name)),
+                            child: Text(l.seeAll(_history.length)),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    for (final h in _history.take(_historyPreview))
+                      DeliveryCard(record: h, showAreas: false, showDate: true),
+                  ],
+                ),
+              ),
+            ),
           if (_stops.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(

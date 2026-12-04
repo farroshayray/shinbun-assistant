@@ -7,7 +7,8 @@ import 'paper_presets.dart';
 ///  v2: companies → (papers, areas) ; areas → stops ; deliveries (riwayat)
 ///  v3: papers.romaji (cara baca nama koran)
 ///  v4: gedung/apartemen — stops.kind & drop_mode, tabel units & unit_papers
-const schemaVersion = 4;
+///  v5: deliveries.status/state/updated_at — progres belum selesai bisa dilanjut
+const schemaVersion = 5;
 
 Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE companies(
@@ -30,6 +31,7 @@ Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT)');
   await _createDeliveries(db);
   await migrateV3ToV4(db);
+  await migrateV4ToV5(db);
 }
 
 Future<void> _createAreasStops(
@@ -160,4 +162,16 @@ Future<void> migrateV3ToV4(DatabaseExecutor db) async {
     paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
     qty INTEGER NOT NULL, PRIMARY KEY(unit_id, paper_id))''');
   await db.execute('CREATE INDEX units_stop ON units(stop_id)');
+}
+
+/// Migrasi v4 → v5: catatan pengantaran bisa "belum selesai" dan menyimpan
+/// keadaan (rumah yang sudah diantar, posisi) agar bisa dilanjutkan.
+/// Catatan lama otomatis berstatus 'done'.
+Future<void> migrateV4ToV5(DatabaseExecutor db) async {
+  await db.execute(
+    "ALTER TABLE deliveries ADD COLUMN status TEXT NOT NULL DEFAULT 'done'",
+  );
+  await db.execute('ALTER TABLE deliveries ADD COLUMN state TEXT');
+  await db.execute('ALTER TABLE deliveries ADD COLUMN updated_at INTEGER');
+  await db.execute('UPDATE deliveries SET updated_at = finished_at');
 }

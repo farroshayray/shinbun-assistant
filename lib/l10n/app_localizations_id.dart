@@ -723,7 +723,7 @@ class L10nId extends L10n {
 
   @override
   String get historyEmptyBody =>
-      'Pengantaran yang selesai akan muncul di sini.';
+      'Pengantaran yang selesai maupun belum selesai akan muncul di sini.';
 
   @override
   String get deliverAgain => 'Antar lagi';
@@ -894,4 +894,98 @@ class L10nId extends L10n {
 
   @override
   String get roomDeleteConfirm => 'Hapus kamar ini?';
+
+  @override
+  String get exitDeliveryTitle => 'Keluar dari mode antar?';
+
+  @override
+  String exitDeliveryBody(int done, int total) {
+    return '$done dari $total sudah diantar. Progres tersimpan sebagai belum selesai — bisa dilanjutkan dari Riwayat atau halaman wilayah.';
+  }
+
+  @override
+  String get exitNoProgress =>
+      'Belum ada rumah yang diantar. Tidak ada yang disimpan.';
+
+  @override
+  String get exitSave => 'Simpan & keluar';
+
+  @override
+  String get exitDiscard => 'Hapus progres';
+
+  @override
+  String get exitDiscardConfirm =>
+      'Hapus progres pengantaran ini? Tidak akan muncul di Riwayat.';
+
+  @override
+  String get exitContinue => 'Lanjut antar';
+
+  @override
+  String get exitLeave => 'Keluar';
+
+  @override
+  String get pipTip => 'Jendela mengambang';
+
+  @override
+  String get exitFinishHere => 'Selesai di sini';
+
+  @override
+  String get stopListTitle => 'Daftar titik di rute';
+
+  @override
+  String get stopListHint => 'Ketuk titik untuk lanjut dari sana.';
+
+  @override
+  String startFromTitle(String label) {
+    return 'Lanjut dari no. $label?';
+  }
+
+  @override
+  String get startFromBody =>
+      'Kalau sudah mengantar sampai sini (mis. tadi tidak sengaja keluar), tandai titik-titik sebelumnya sudah diantar.';
+
+  @override
+  String get startFromMarkBefore => 'Tandai sebelumnya sudah diantar';
+
+  @override
+  String get startFromMoveOnly => 'Pindah ke sini saja';
+
+  @override
+  String progressUpdated(int done, int total) {
+    return 'Progres: $done/$total';
+  }
+
+  @override
+  String get unfinished => 'Belum selesai';
+
+  @override
+  String get unfinishedTitle => 'Progres belum selesai';
+
+  @override
+  String get unfinishedHint => 'Tersimpan otomatis. Maksimal 5 per wilayah.';
+
+  @override
+  String get resume => 'Lanjutkan';
+
+  @override
+  String resumeAsk(int done, int total, String when) {
+    return 'Ada progres belum selesai di sini ($done/$total, $when). Lanjutkan?';
+  }
+
+  @override
+  String get resumeStartNew => 'Mulai baru';
+
+  @override
+  String get resumeGone => 'Wilayah pada progres ini sudah tidak ada.';
+
+  @override
+  String get unfinishedDeleteConfirm => 'Hapus progres belum selesai ini?';
+
+  @override
+  String seeAll(int count) {
+    return 'Lihat semua ($count)';
+  }
+
+  @override
+  String get completed => 'Selesai';
 }

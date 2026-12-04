@@ -55,6 +55,7 @@ class AppDb {
         }
         if (from < 3) await migrateV2ToV3(db);
         if (from < 4) await migrateV3ToV4(db);
+        if (from < 5) await migrateV4ToV5(db);
       },
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
@@ -391,15 +392,72 @@ class AppDb {
       db.update('photos', ph.toMap(), where: 'id=?', whereArgs: [ph.id]);
 
   // ---------- deliveries (riwayat) ----------
-  Future<int> saveDelivery(DeliveryRecord r) async =>
-      _touch(await db.insert('deliveries', r.toMap()..remove('id')));
+  /// Batas progres belum selesai yang disimpan per wilayah.
+  static const maxUnfinishedPerArea = 5;
+
+  /// Simpan atau perbarui catatan. Untuk yang belum selesai, progres lama
+  /// di wilayah yang sama dipangkas menjadi [maxUnfinishedPerArea].
+  Future<int> saveDelivery(DeliveryRecord r) async {
+    int id;
+    if (r.id == null) {
+      id = await db.insert('deliveries', r.toMap()..remove('id'));
+    } else {
+      id = r.id!;
+      await db.update('deliveries', r.toMap(), where: 'id=?', whereArgs: [id]);
+    }
+    if (r.unfinished) await _pruneUnfinished(r.areaIds, keepId: id);
+    return _touch(id);
+  }
+
+  /// Simpan paling banyak [maxUnfinishedPerArea] progres belum selesai
+  /// (terbaru) per wilayah; [keepId] (yang sedang berjalan) selalu disimpan.
+  Future<void> _pruneUnfinished(List<int> areaIds, {int? keepId}) async {
+    final rows = await db.query(
+      'deliveries',
+      where: "status='unfinished'",
+      orderBy: 'COALESCE(updated_at, finished_at) DESC, id DESC',
+    );
+    final records = rows.map(DeliveryRecord.fromMap).toList();
+    final remove = <int>{};
+    for (final area in areaIds) {
+      final inArea = records
+          .where((r) => r.areaIds.contains(area) && !remove.contains(r.id))
+          .toList();
+      var kept = inArea.any((r) => r.id == keepId) ? 1 : 0;
+      for (final r in inArea) {
+        if (r.id == keepId) continue;
+        if (kept < maxUnfinishedPerArea) {
+          kept++;
+        } else {
+          remove.add(r.id!);
+        }
+      }
+    }
+    for (final id in remove) {
+      await db.delete('deliveries', where: 'id=?', whereArgs: [id]);
+    }
+  }
 
   Future<List<DeliveryRecord>> deliveries({int limit = 200}) async =>
       (await db.query(
         'deliveries',
-        orderBy: 'started_at DESC',
+        orderBy: 'COALESCE(updated_at, finished_at) DESC, id DESC',
         limit: limit,
       )).map(DeliveryRecord.fromMap).toList();
+
+  /// Catatan yang melibatkan wilayah [areaId] (terbaru dulu).
+  Future<List<DeliveryRecord>> deliveriesOfArea(
+    int areaId, {
+    bool onlyUnfinished = false,
+  }) async => [
+    for (final r in await deliveries(limit: 1000))
+      if (r.areaIds.contains(areaId) && (!onlyUnfinished || r.unfinished)) r,
+  ];
+
+  Future<DeliveryRecord?> delivery(int id) async {
+    final r = await db.query('deliveries', where: 'id=?', whereArgs: [id]);
+    return r.isEmpty ? null : DeliveryRecord.fromMap(r.first);
+  }
 
   Future<void> deleteDelivery(int id) async {
     await db.delete('deliveries', where: 'id=?', whereArgs: [id]);

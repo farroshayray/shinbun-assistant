@@ -766,7 +766,8 @@ class L10nEn extends L10n {
   String get historyEmptyTitle => 'No deliveries yet';
 
   @override
-  String get historyEmptyBody => 'Finished deliveries will appear here.';
+  String get historyEmptyBody =>
+      'Finished and unfinished deliveries will appear here.';
 
   @override
   String get deliverAgain => 'Deliver again';
@@ -945,4 +946,98 @@ class L10nEn extends L10n {
 
   @override
   String get roomDeleteConfirm => 'Delete this room?';
+
+  @override
+  String get exitDeliveryTitle => 'Leave delivery?';
+
+  @override
+  String exitDeliveryBody(int done, int total) {
+    return '$done of $total delivered. Your progress is saved as unfinished — continue it later from History or the area page.';
+  }
+
+  @override
+  String get exitNoProgress => 'No house delivered yet. Nothing will be saved.';
+
+  @override
+  String get exitSave => 'Save & leave';
+
+  @override
+  String get exitDiscard => 'Delete progress';
+
+  @override
+  String get exitDiscardConfirm =>
+      'Delete this delivery\'s progress? It will not appear in History.';
+
+  @override
+  String get exitContinue => 'Keep delivering';
+
+  @override
+  String get exitLeave => 'Leave';
+
+  @override
+  String get pipTip => 'Floating window';
+
+  @override
+  String get exitFinishHere => 'Finish here';
+
+  @override
+  String get stopListTitle => 'Stops on this route';
+
+  @override
+  String get stopListHint => 'Tap a stop to continue from there.';
+
+  @override
+  String startFromTitle(String label) {
+    return 'Continue from no. $label?';
+  }
+
+  @override
+  String get startFromBody =>
+      'If you already delivered up to here (e.g. after leaving by accident), mark the earlier stops as delivered.';
+
+  @override
+  String get startFromMarkBefore => 'Mark earlier as delivered';
+
+  @override
+  String get startFromMoveOnly => 'Only move here';
+
+  @override
+  String progressUpdated(int done, int total) {
+    return 'Progress: $done/$total';
+  }
+
+  @override
+  String get unfinished => 'Unfinished';
+
+  @override
+  String get unfinishedTitle => 'Unfinished progress';
+
+  @override
+  String get unfinishedHint =>
+      'Saved automatically. Up to 5 per area are kept.';
+
+  @override
+  String get resume => 'Continue';
+
+  @override
+  String resumeAsk(int done, int total, String when) {
+    return 'You have unfinished progress here ($done/$total, $when). Continue it?';
+  }
+
+  @override
+  String get resumeStartNew => 'Start new';
+
+  @override
+  String get resumeGone => 'The areas of this progress no longer exist.';
+
+  @override
+  String get unfinishedDeleteConfirm => 'Delete this unfinished progress?';
+
+  @override
+  String seeAll(int count) {
+    return 'See all ($count)';
+  }
+
+  @override
+  String get completed => 'Completed';
 }

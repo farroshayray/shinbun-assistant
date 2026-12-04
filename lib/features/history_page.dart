@@ -3,13 +3,18 @@ import 'package:flutter/material.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
-import '../services/geo.dart';
 import '../widgets/common.dart';
-import 'plan_page.dart';
+import 'delivery_cards.dart';
 
-/// Tab Riwayat: catatan pengantaran yang sudah selesai.
+/// Riwayat: satu daftar berurutan waktu (terbaru dulu), berisi catatan
+/// selesai dan progres belum selesai (bisa langsung dilanjutkan).
+/// Dengan [areaId]: hanya catatan yang melibatkan wilayah itu.
 class HistoryPage extends StatefulWidget {
-  const HistoryPage({super.key});
+  const HistoryPage({super.key, this.areaId, this.title});
+  final int? areaId;
+
+  /// Judul AppBar (default: "Riwayat").
+  final String? title;
 
   @override
   State<HistoryPage> createState() => _HistoryPageState();
@@ -18,7 +23,6 @@ class HistoryPage extends StatefulWidget {
 class _HistoryPageState extends State<HistoryPage> {
   final db = AppDb.instance;
   List<DeliveryRecord> _records = [];
-  Set<int> _areaIds = {};
   bool _loading = true;
 
   @override
@@ -35,35 +39,23 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _load() async {
-    final r = await db.deliveries();
-    final ids = (await db.areas()).map((a) => a.id!).toSet();
+    final id = widget.areaId;
+    final r = id == null
+        ? await db.deliveries()
+        : await db.deliveriesOfArea(id);
     if (!mounted) return;
     setState(() {
       _records = r;
-      _areaIds = ids;
       _loading = false;
     });
-  }
-
-  Future<void> _again(DeliveryRecord r) async {
-    final ids = r.areaIds.where(_areaIds.contains).toList();
-    if (ids.length < r.areaIds.length) {
-      toast(context, L10n.of(context).areaGone);
-    }
-    if (ids.isEmpty) return;
-    await launchDelivery(context, ids);
-  }
-
-  Future<void> _delete(DeliveryRecord r) async {
-    if (!await confirm(context, L10n.of(context).historyDeleteConfirm)) return;
-    await db.deleteDelivery(r.id!);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final single = widget.areaId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l.tabHistory)),
+      appBar: AppBar(title: Text(widget.title ?? l.tabHistory)),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _records.isEmpty
@@ -77,11 +69,12 @@ class _HistoryPageState extends State<HistoryPage> {
               itemCount: _records.length,
               itemBuilder: (_, i) {
                 final r = _records[i];
+                // Dikelompokkan per hari aktivitas terakhir (urutan daftar).
                 final newDay =
                     i == 0 ||
                     !DateUtils.isSameDay(
-                      _records[i - 1].startedAt,
-                      r.startedAt,
+                      _records[i - 1].finishedAt,
+                      r.finishedAt,
                     );
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,93 +83,14 @@ class _HistoryPageState extends State<HistoryPage> {
                       SectionHeader(
                         MaterialLocalizations.of(
                           context,
-                        ).formatFullDate(r.startedAt),
+                        ).formatFullDate(r.finishedAt),
                         padding: EdgeInsets.fromLTRB(4, i == 0 ? 4 : 16, 4, 6),
                       ),
-                    _tile(r),
+                    DeliveryCard(record: r, showAreas: !single),
                   ],
                 );
               },
             ),
-    );
-  }
-
-  Widget _tile(DeliveryRecord r) {
-    final l = L10n.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final ml = MaterialLocalizations.of(context);
-    final time = ml.formatTimeOfDay(TimeOfDay.fromDateTime(r.startedAt));
-    final minutes = r.duration.inMinutes;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    r.areaNames.join(' + '),
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 2,
-                    children: [
-                      _info(Icons.schedule, '$time · ${l.minutes(minutes)}'),
-                      _info(
-                        Icons.check_circle_outline,
-                        l.deliveredCount(r.done),
-                        color: cs.primary,
-                      ),
-                      if (r.skipped > 0)
-                        _info(
-                          Icons.skip_next_outlined,
-                          l.skippedCount(r.skipped),
-                          color: cs.error,
-                        ),
-                      if (r.distanceM > 0)
-                        _info(
-                          Icons.directions_walk,
-                          l.walked(formatDistance(r.distanceM)),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            IconButton.filledTonal(
-              tooltip: l.deliverAgain,
-              onPressed: () => _again(r),
-              icon: const Icon(Icons.replay),
-            ),
-            PopupMenuButton<String>(
-              onSelected: (_) => _delete(r),
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'delete', child: Text(l.delete)),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _info(IconData icon, String text, {Color? color}) {
-    final c = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: c),
-        const SizedBox(width: 3),
-        Text(text, style: TextStyle(fontSize: 13, color: c)),
-      ],
     );
   }
 }

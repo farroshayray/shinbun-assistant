@@ -269,12 +269,16 @@ class SectionHeader extends StatelessWidget {
             Icon(icon, size: 18, color: cs.primary),
             const SizedBox(width: 6),
           ],
-          Text(
-            text,
-            style: TextStyle(
-              color: cs.primary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.3,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: cs.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.3,
+              ),
             ),
           ),
         ],

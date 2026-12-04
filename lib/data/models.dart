@@ -376,9 +376,92 @@ int householdsOf(Iterable<Stop> stops) =>
     stops.fold(0, (n, s) => n + s.households);
 
 /// Satu catatan pengantaran (untuk Riwayat).
+/// Keadaan pengantaran yang belum selesai, agar bisa dilanjutkan.
+/// Disimpan sebagai JSON di kolom deliveries.state.
+class DeliveryState {
+  /// Urutan wilayah dan arahnya (dibalik atau tidak), sama seperti rencana.
+  final List<({int areaId, bool reversed})> segments;
+  final Set<int> doneStops;
+
+  /// stopId → indeks kamar (dalam activeUnits) yang sudah / dilewati.
+  final Map<int, Set<int>> unitsDone;
+  final Map<int, Set<int>> unitsSkipped;
+
+  /// Titik yang sedang dituju (null = belum berangkat dari titik awal).
+  final int? currentStopId;
+  final bool atStart;
+  final double walked;
+
+  const DeliveryState({
+    required this.segments,
+    this.doneStops = const {},
+    this.unitsDone = const {},
+    this.unitsSkipped = const {},
+    this.currentStopId,
+    this.atStart = false,
+    this.walked = 0,
+  });
+
+  static Map<String, List<int>> _encUnits(Map<int, Set<int>> m) => {
+    for (final e in m.entries)
+      if (e.value.isNotEmpty) '${e.key}': (e.value.toList()..sort()),
+  };
+
+  static Map<int, Set<int>> _decUnits(Object? o) => {
+    if (o is Map)
+      for (final e in o.entries)
+        int.parse('${e.key}'): {for (final v in e.value as List) v as int},
+  };
+
+  Map<String, Object?> toJson() => {
+    'segments': [
+      for (final s in segments) {'area': s.areaId, 'rev': s.reversed},
+    ],
+    'done': doneStops.toList()..sort(),
+    'unitsDone': _encUnits(unitsDone),
+    'unitsSkipped': _encUnits(unitsSkipped),
+    'current': currentStopId,
+    'atStart': atStart,
+    'walked': walked,
+  };
+
+  factory DeliveryState.fromJson(Map<String, Object?> j) => DeliveryState(
+    segments: [
+      for (final s in (j['segments'] as List? ?? const []))
+        (
+          areaId: (s as Map)['area'] as int,
+          reversed: s['rev'] as bool? ?? false,
+        ),
+    ],
+    doneStops: {for (final v in (j['done'] as List? ?? const [])) v as int},
+    unitsDone: _decUnits(j['unitsDone']),
+    unitsSkipped: _decUnits(j['unitsSkipped']),
+    currentStopId: j['current'] as int?,
+    atStart: j['atStart'] as bool? ?? false,
+    walked: (j['walked'] as num?)?.toDouble() ?? 0,
+  );
+
+  String encode() => jsonEncode(toJson());
+  static DeliveryState? decode(String? s) {
+    if (s == null || s.isEmpty) return null;
+    try {
+      return DeliveryState.fromJson(
+        (jsonDecode(s) as Map).cast<String, Object?>(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Status catatan pengantaran.
+enum DeliveryStatus { done, unfinished }
+
 class DeliveryRecord {
   final int? id;
   final DateTime startedAt;
+
+  /// Waktu selesai (untuk yang belum selesai: waktu progres terakhir).
   final DateTime finishedAt;
   final List<int> areaIds;
   final List<String>
@@ -386,6 +469,10 @@ class DeliveryRecord {
   final int done;
   final int skipped;
   final double distanceM;
+  final DeliveryStatus status;
+
+  /// Keadaan untuk melanjutkan (hanya untuk yang belum selesai).
+  final DeliveryState? state;
 
   DeliveryRecord({
     this.id,
@@ -396,19 +483,39 @@ class DeliveryRecord {
     required this.done,
     required this.skipped,
     required this.distanceM,
+    this.status = DeliveryStatus.done,
+    this.state,
   });
 
+  bool get unfinished => status == DeliveryStatus.unfinished;
+
+  DeliveryRecord withId(int? newId) => DeliveryRecord(
+    id: newId,
+    startedAt: startedAt,
+    finishedAt: finishedAt,
+    areaIds: areaIds,
+    areaNames: areaNames,
+    done: done,
+    skipped: skipped,
+    distanceM: distanceM,
+    status: status,
+    state: state,
+  );
+  int get total => done + skipped;
   Duration get duration => finishedAt.difference(startedAt);
 
   Map<String, Object?> toMap() => {
     'id': id,
     'started_at': startedAt.millisecondsSinceEpoch,
     'finished_at': finishedAt.millisecondsSinceEpoch,
+    'updated_at': finishedAt.millisecondsSinceEpoch,
     'area_ids': jsonEncode(areaIds),
     'area_names': jsonEncode(areaNames),
     'done': done,
     'skipped': skipped,
     'distance_m': distanceM,
+    'status': status.name,
+    'state': unfinished ? state?.encode() : null,
   };
 
   factory DeliveryRecord.fromMap(Map<String, Object?> m) => DeliveryRecord(
@@ -420,6 +527,10 @@ class DeliveryRecord {
     done: m['done'] as int,
     skipped: m['skipped'] as int,
     distanceM: (m['distance_m'] as num).toDouble(),
+    status: m['status'] == 'unfinished'
+        ? DeliveryStatus.unfinished
+        : DeliveryStatus.done,
+    state: DeliveryState.decode(m['state'] as String?),
   );
 }
 

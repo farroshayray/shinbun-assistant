@@ -44,6 +44,44 @@ Future<void> launchDelivery(BuildContext context, List<int> areaIds) async {
   ];
   input.removeWhere((e) => e.$2.isEmpty);
   if (input.isEmpty) return;
+
+  // Ada progres belum selesai untuk wilayah yang sama persis? Tawarkan lanjut.
+  final ids = {for (final e in input) e.$1.id!};
+  final pending = [
+    for (final r in await db.deliveries(limit: 300))
+      if (r.unfinished &&
+          r.state != null &&
+          r.areaIds.length == ids.length &&
+          r.areaIds.every(ids.contains))
+        r,
+  ];
+  if (pending.isNotEmpty && context.mounted) {
+    final r = pending.first;
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.restore, size: 36),
+        title: Text(l.unfinishedTitle),
+        content: Text(l.resumeAsk(r.done, r.total, whenText(c, r.finishedAt))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.resumeStartNew),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.pop(c, true),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text(l.resume),
+          ),
+        ],
+      ),
+    );
+    if (go == null) return;
+    if (go && context.mounted) {
+      await resumeDelivery(context, r);
+      return;
+    }
+  }
   final colors = await areaColors(input.map((e) => e.$1));
 
   if (input.length == 1) {
@@ -83,6 +121,47 @@ Future<void> launchDelivery(BuildContext context, List<int> areaIds) async {
   await nav.push(
     MaterialPageRoute(
       builder: (_) => PlanPage(plan: plan, areaColors: colors),
+    ),
+  );
+}
+
+/// "14:05, Sen 3 Des" — waktu singkat untuk catatan.
+String whenText(BuildContext context, DateTime t) {
+  final ml = MaterialLocalizations.of(context);
+  final time = ml.formatTimeOfDay(TimeOfDay.fromDateTime(t));
+  return DateUtils.isSameDay(t, DateTime.now())
+      ? time
+      : '$time, ${ml.formatShortMonthDay(t)}';
+}
+
+/// Lanjutkan progres belum selesai: rute disusun ulang dari wilayah & arah
+/// yang tersimpan, memakai data rumah terbaru.
+Future<void> resumeDelivery(BuildContext context, DeliveryRecord r) async {
+  final st = r.state;
+  if (st == null) return;
+  final db = AppDb.instance;
+  final nav = Navigator.of(context);
+  final l = L10n.of(context);
+  final all = {for (final a in await db.areas()) a.id!: a};
+  final segs = <Segment>[];
+  for (final g in st.segments) {
+    final a = all[g.areaId];
+    if (a == null) continue;
+    final stops = (await db.stops(
+      a.id!,
+      onlyActive: true,
+    )).where((s) => s.households > 0).toList();
+    if (stops.isNotEmpty) segs.add(Segment(a, stops, reversed: g.reversed));
+  }
+  if (segs.isEmpty) {
+    if (context.mounted) toast(context, l.resumeGone);
+    return;
+  }
+  final colors = await areaColors(segs.map((s) => s.area));
+  await nav.push(
+    MaterialPageRoute(
+      builder: (_) =>
+          DeliverPage(plan: DeliveryPlan(segs), areaColors: colors, resume: r),
     ),
   );
 }

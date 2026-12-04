@@ -14,6 +14,7 @@ import '../l10n/app_localizations.dart';
 import '../services/geo.dart';
 import '../services/heading_service.dart';
 import '../services/location_service.dart';
+import '../services/pip_service.dart';
 import '../services/route_planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -28,9 +29,13 @@ class DeliverPage extends StatefulWidget {
     super.key,
     required this.plan,
     this.areaColors = const {},
+    this.resume,
   });
   final DeliveryPlan plan;
   final Map<int, Color> areaColors;
+
+  /// Progres belum selesai yang dilanjutkan (null = pengantaran baru).
+  final DeliveryRecord? resume;
 
   @override
   State<DeliverPage> createState() => _DeliverPageState();
@@ -48,10 +53,19 @@ class _DeliverPageState extends State<DeliverPage> {
   late final List<int> _segOf = widget.plan.segmentOfStop;
   late final LatLng? _startPoint = planStartPoint(widget.plan);
   bool _ready = false;
-  final DateTime _startedAt = DateTime.now();
+  DateTime _startedAt = DateTime.now();
   double _walked = 0;
   LatLng? _lastWalk;
-  bool _recorded = false;
+
+  /// Catatan di Riwayat untuk pengantaran ini. Progres disimpan otomatis
+  /// setiap ada perubahan (status "belum selesai"), jadi tetap aman walau
+  /// aplikasi tertutup tiba-tiba.
+  int? _recordId;
+  Future<void> _saving = Future.value();
+
+  /// true setelah ditandai selesai / dihapus: tidak disimpan lagi.
+  bool _closed = false;
+  late final AppLifecycleListener _life;
   List<NewspaperType> _types = [];
   final Set<int> _done = {};
 
@@ -62,7 +76,15 @@ class _DeliverPageState extends State<DeliverPage> {
   int _idx = 0;
   bool _atStart = false; // sudah sampai/lewati titik start
   bool _arrived = false;
-  bool _autoAdvance = true;
+
+  /// Maju otomatis setelah lewat rumah. Default OFF; selanjutnya mengikuti
+  /// pilihan terakhir pengguna (disimpan di pengaturan).
+  static const _autoAdvanceKey = 'auto_advance';
+  bool _autoAdvance = false;
+
+  /// true setelah pengguna memilih keluar (lolos dari konfirmasi).
+  bool _leaving = false;
+  bool _pipSupported = false;
   bool _follow = true;
   LatLng? _me;
   final List<LatLng> _myTrack = [];
@@ -74,12 +96,26 @@ class _DeliverPageState extends State<DeliverPage> {
     super.initState();
     WakelockPlus.enable();
     _compass.start();
+    _life = AppLifecycleListener(
+      onStateChange: (st) {
+        if (st == AppLifecycleState.paused ||
+            st == AppLifecycleState.hidden ||
+            st == AppLifecycleState.detached) {
+          _persist();
+        }
+      },
+    );
+    PipService.instance.setAuto(true).then((ok) {
+      if (mounted) setState(() => _pipSupported = ok);
+    });
     _init();
   }
 
   Future<void> _init() async {
     _types = await db.papers();
+    _autoAdvance = await db.getSetting(_autoAdvanceKey) == '1';
     _atStart = _startPoint == null;
+    _restore();
     _ready = true;
     _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
@@ -89,8 +125,11 @@ class _DeliverPageState extends State<DeliverPage> {
 
   @override
   void dispose() {
+    _persist(); // keluar tanpa lewat dialog (mis. sistem menutup halaman)
+    _life.dispose();
     _sub?.cancel();
     _compass.dispose();
+    PipService.instance.setAuto(false);
     WakelockPlus.disable();
     super.dispose();
   }
@@ -118,22 +157,89 @@ class _DeliverPageState extends State<DeliverPage> {
       widget.areaColors[widget.plan.segments[_segOf[i]].area.id] ??
       Theme.of(context).colorScheme.primary;
 
-  /// Simpan ke Riwayat (sekali), bila ada rumah yang sudah diantar.
-  Future<void> _saveRecord() async {
-    if (_recorded || _doneCount == 0) return;
-    _recorded = true;
+  /// Kembalikan keadaan dari progres yang dilanjutkan.
+  void _restore() {
+    final r = widget.resume, st = r?.state;
+    if (r == null || st == null) return;
+    _recordId = r.id;
+    _startedAt = r.startedAt;
+    _walked = st.walked;
+    final byId = {for (final s in _stops) s.id: s};
+    _done.addAll(st.doneStops.where(byId.containsKey));
+    for (final (src, dst) in [
+      (st.unitsDone, _unitsDone),
+      (st.unitsSkipped, _unitsSkipped),
+    ]) {
+      src.forEach((id, units) {
+        final s = byId[id];
+        if (s == null || !_isDoor(s)) return;
+        final n = s.activeUnits.length;
+        final ok = units.where((u) => u < n).toSet();
+        if (ok.isNotEmpty) dst[id] = ok;
+      });
+    }
+    _atStart = st.atStart || _startPoint == null;
+    var i = st.currentStopId == null
+        ? -1
+        : _stops.indexWhere((s) => s.id == st.currentStopId);
+    if (i < 0 || _done.contains(_stops[i].id)) {
+      i = _stops.indexWhere((s) => !_done.contains(s.id));
+    }
+    _idx = i < 0 ? 0 : i;
+  }
+
+  bool get _hasProgress => _doneCount > 0 || _idx > 0;
+
+  /// Simpan progres ke Riwayat. [finished] = tandai selesai (bukan lagi
+  /// "belum selesai"). Penulisan diantrekan agar tidak saling mendahului.
+  Future<void> _persist({bool finished = false}) {
+    if (_closed || !_ready) return _saving;
+    if (finished) _closed = true;
+    if (_recordId == null && !_hasProgress) return _saving;
     final segs = widget.plan.segments;
-    await db.saveDelivery(
-      DeliveryRecord(
-        startedAt: _startedAt,
-        finishedAt: DateTime.now(),
-        areaIds: [for (final s in segs) s.area.id!],
-        areaNames: [for (final s in segs) s.area.name],
-        done: _doneCount,
-        skipped: _totalHouseholds - _doneCount,
-        distanceM: _walked,
+    final done = _doneCount;
+    final rec = DeliveryRecord(
+      startedAt: _startedAt,
+      finishedAt: DateTime.now(),
+      areaIds: [for (final s in segs) s.area.id!],
+      areaNames: [for (final s in segs) s.area.name],
+      done: done,
+      skipped: _totalHouseholds - done,
+      distanceM: _walked,
+      status: finished ? DeliveryStatus.done : DeliveryStatus.unfinished,
+      state: DeliveryState(
+        segments: [
+          for (final s in segs) (areaId: s.area.id!, reversed: s.reversed),
+        ],
+        doneStops: {..._done},
+        unitsDone: {
+          for (final e in _unitsDone.entries) e.key: {...e.value},
+        },
+        unitsSkipped: {
+          for (final e in _unitsSkipped.entries) e.key: {...e.value},
+        },
+        currentStopId: _current?.id,
+        atStart: _atStart,
+        walked: _walked,
       ),
     );
+    return _saving = _saving
+        .then((_) async {
+          if (finished && done == 0) {
+            // Tidak ada yang diantar: tidak perlu catatan.
+            if (_recordId != null) await db.deleteDelivery(_recordId!);
+            _recordId = null;
+            return;
+          }
+          _recordId = await db.saveDelivery(rec.withId(_recordId));
+        })
+        .catchError((Object _) {});
+  }
+
+  /// Ubah keadaan lalu simpan progres.
+  void _change(VoidCallback f) {
+    setState(f);
+    _persist();
   }
 
   void _onPos(Position p) {
@@ -152,6 +258,7 @@ class _DeliverPageState extends State<DeliverPage> {
       if (distanceM(ll, _startPoint!) <= startRadius) {
         _atStart = true;
         _buzz();
+        _persist();
       }
     } else if (_current != null) {
       final d = distanceM(ll, _current!.pos);
@@ -205,7 +312,7 @@ class _DeliverPageState extends State<DeliverPage> {
   void _markDone() {
     final s = _current;
     if (s == null) return;
-    setState(() {
+    _change(() {
       if (_isDoor(s)) {
         final u = _nextUnit(s);
         if (u != null) (_unitsDone[s.id!] ??= {}).add(u);
@@ -221,7 +328,7 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   /// Ketuk kamar di kartu (mode ke pintu): centang / batalkan.
-  void _toggleUnit(Stop s, int i) => setState(() {
+  void _toggleUnit(Stop s, int i) => _change(() {
     final done = _unitsDone[s.id!] ??= {};
     if (!done.remove(i)) {
       done.add(i);
@@ -245,7 +352,7 @@ class _DeliverPageState extends State<DeliverPage> {
     if (_idx >= _stops.length) _finishedDialog();
   }
 
-  void _skip() => setState(() {
+  void _skip() => _change(() {
     final s = _current;
     if (s != null && _isDoor(s)) {
       final u = _nextUnit(s);
@@ -255,7 +362,7 @@ class _DeliverPageState extends State<DeliverPage> {
     _goNext();
   });
 
-  void _prev() => setState(() {
+  void _prev() => _change(() {
     _arrived = false;
     if (_idx > 0) _idx--;
     final s = _stops[_idx];
@@ -264,13 +371,175 @@ class _DeliverPageState extends State<DeliverPage> {
     _unitsSkipped.remove(s.id);
   });
 
-  void _jumpTo(int i) => setState(() {
+  void _jumpTo(int i) => _change(() {
     _atStart = true;
     _arrived = false;
     _idx = i;
     _done.remove(_stops[i].id);
     _unitsSkipped.remove(_stops[i].id); // kamar yang dilewati dicoba lagi
   });
+
+  /// Atur progres manual: mulai dari titik [i]. Bila [markBefore], semua
+  /// titik sebelumnya ditandai sudah diantar (mis. setelah tidak sengaja
+  /// keluar padahal sudah sampai titik tertentu).
+  void _startFrom(int i, {required bool markBefore}) => _change(() {
+    if (markBefore) {
+      for (var k = 0; k < i; k++) {
+        final s = _stops[k];
+        _done.add(s.id!);
+        if (_isDoor(s)) {
+          _unitsDone[s.id!] = {
+            for (var u = 0; u < s.activeUnits.length; u++) u,
+          };
+          _unitsSkipped.remove(s.id);
+        }
+      }
+    }
+    _atStart = true;
+    _arrived = false;
+    _idx = i;
+    _done.remove(_stops[i].id);
+    _unitsSkipped.remove(_stops[i].id);
+  });
+
+  /// Daftar semua titik yang akan dilewati; ketuk untuk loncat ke sana.
+  Future<void> _showStopList() async {
+    final l = L10n.of(context);
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.7,
+        maxChildSize: 0.95,
+        builder: (c, scroll) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Text(
+                l.stopListTitle,
+                style: Theme.of(c).textTheme.titleLarge,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                l.stopListHint,
+                style: TextStyle(
+                  color: Theme.of(c).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                controller: scroll,
+                itemCount: _stops.length,
+                itemBuilder: (c, i) => _stopListTile(c, i),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final markBefore = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.low_priority, size: 36),
+        title: Text(l.startFromTitle(_label(picked))),
+        content: Text(l.startFromBody),
+        actionsOverflowDirection: VerticalDirection.up,
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(l.cancel)),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.startFromMoveOnly),
+          ),
+          if (picked > 0)
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(c, true),
+              icon: const Icon(Icons.done_all),
+              label: Text(l.startFromMarkBefore),
+            ),
+        ],
+      ),
+    );
+    if (markBefore == null) return;
+    _startFrom(picked, markBefore: markBefore);
+    if (mounted) {
+      toast(context, l.progressUpdated(_doneCount, _totalHouseholds));
+    }
+  }
+
+  Widget _stopListTile(BuildContext c, int i) {
+    final l = L10n.of(c);
+    final cs = Theme.of(c).colorScheme;
+    final s = _stops[i];
+    final isCurrent = _atStart && i == _idx;
+    final done = _done.contains(s.id);
+    final doorDone = _isDoor(s) ? (_unitsDone[s.id]?.length ?? 0) : 0;
+    final color = _colorOf(i);
+    final showArea = _multi && (i == 0 || _segOf[i] != _segOf[i - 1]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showArea)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 2),
+            child: Text(
+              widget.plan.segments[_segOf[i]].area.name,
+              style: TextStyle(color: color, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ListTile(
+          selected: isCurrent,
+          selectedTileColor: cs.primaryContainer.withValues(alpha: 0.5),
+          onTap: () => Navigator.pop(c, i),
+          leading: Container(
+            width: 40,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: done ? cs.surfaceContainerHighest : color,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              _label(i),
+              style: TextStyle(
+                color: done ? cs.onSurfaceVariant : onColor(color),
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          title: Text(
+            stopTitle(l, s),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              decoration: done ? TextDecoration.lineThrough : null,
+              color: done ? cs.onSurfaceVariant : null,
+            ),
+          ),
+          subtitle: s.isBuilding
+              ? Text(
+                  _isDoor(s)
+                      ? '${l.roomsCount(s.activeUnits.length)} · $doorDone/${s.activeUnits.length}'
+                      : l.roomsCount(s.activeUnits.length),
+                )
+              : null,
+          trailing: done
+              ? Icon(Icons.check_circle, color: cs.primary)
+              : isCurrent
+              ? Icon(Icons.navigation_rounded, color: cs.primary)
+              : SideBadge(s.side),
+        ),
+      ],
+    );
+  }
 
   Future<void> _finishedDialog() async {
     await Future<void>.delayed(Duration.zero);
@@ -302,7 +571,7 @@ class _DeliverPageState extends State<DeliverPage> {
           FilledButton(
             onPressed: () {
               Navigator.pop(c);
-              Navigator.pop(context);
+              _exit('finish');
             },
             child: Text(l.close),
           ),
@@ -358,146 +627,370 @@ class _DeliverPageState extends State<DeliverPage> {
     final total = _totalHouseholds;
     final segs = widget.plan.segments;
     return PopScope(
+      canPop: _leaving,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _saveRecord();
+        if (!didPop) _confirmExit();
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            segs.length == 1
-                ? segs.first.area.name
-                : (_current != null
-                      ? segs[_segOf[_idx]].area.name
-                      : l.delivery),
-          ),
-          bottom: total == 0
-              ? null
-              : PreferredSize(
-                  preferredSize: const Size.fromHeight(22),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              minHeight: 8,
-                              value: _doneCount / total,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          '$_doneCount/$total',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-          actions: [
-            IconButton(
-              tooltip: l.autoAdvanceTip,
-              icon: Icon(
-                _autoAdvance
-                    ? Icons.fast_forward_rounded
-                    : Icons.touch_app_outlined,
-              ),
-              onPressed: () {
-                setState(() => _autoAdvance = !_autoAdvance);
-                toast(context, _autoAdvance ? l.autoOn : l.autoOff);
-              },
+      child: ValueListenableBuilder<bool>(
+        valueListenable: PipService.instance.inPip,
+        builder: (context, pip, page) => pip ? _pipView() : page!,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(
+              segs.length == 1
+                  ? segs.first.area.name
+                  : (_current != null
+                        ? segs[_segOf[_idx]].area.name
+                        : l.delivery),
             ),
-          ],
-        ),
-        body: !_ready
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  Expanded(
-                    child: Stack(
-                      children: [
-                        RouteMap(
-                          controller: _map,
-                          stops: _stops,
-                          extraTracks: [for (final s in segs) s.area.track],
-                          start: _startPoint,
-                          me: _me,
-                          labels: [
-                            for (var i = 0; i < _stops.length; i++) _label(i),
-                          ],
-                          markerColor: _multi ? _colorOf : null,
-                          highlightIndex: _atStart ? _idx : null,
-                          doneIds: _done,
-                          onStopTap: _jumpTo,
-                          heading: _compass.heading,
-                          onUserGesture: () {
-                            if (_follow) setState(() => _follow = false);
-                          },
-                        ),
-                        Positioned(
-                          top: 64,
-                          left: 12,
-                          child: ValueListenableBuilder<bool>(
-                            valueListenable: _compass.needsCalibration,
-                            builder: (context, bad, _) => !bad
-                                ? const SizedBox.shrink()
-                                : FloatingActionButton.small(
-                                    heroTag: 'calibrate',
-                                    tooltip: L10n.of(context).compassCalibrate,
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.errorContainer,
-                                    onPressed: _showCalibration,
-                                    child: const Icon(
-                                      Icons.explore_off_outlined,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        Positioned(
-                          top: 64,
-                          right: 12,
-                          child: FloatingActionButton.small(
-                            heroTag: 'follow',
-                            onPressed: () {
-                              setState(() => _follow = true);
-                              if (_me != null) _safeMove(_me!);
-                            },
-                            child: Icon(
-                              _follow
-                                  ? Icons.my_location
-                                  : Icons.location_searching,
-                            ),
-                          ),
-                        ),
-                        if (_issue != null)
-                          Positioned(
-                            bottom: 8,
-                            left: 8,
-                            right: 8,
-                            child: Material(
-                              color: cs.errorContainer,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Text(
-                                  locationIssueText(l, _issue!),
-                                  style: TextStyle(color: cs.onErrorContainer),
-                                ),
+            bottom: total == 0
+                ? null
+                : PreferredSize(
+                    preferredSize: const Size.fromHeight(22),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                minHeight: 8,
+                                value: _doneCount / total,
                               ),
                             ),
                           ),
-                      ],
+                          const SizedBox(width: 10),
+                          Text(
+                            '$_doneCount/$total',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  _buildCard(),
-                ],
+            actions: [
+              IconButton(
+                tooltip: l.stopListTitle,
+                icon: const Icon(Icons.format_list_numbered),
+                onPressed: _ready ? _showStopList : null,
               ),
+              if (_pipSupported)
+                IconButton(
+                  tooltip: l.pipTip,
+                  icon: const Icon(Icons.picture_in_picture_alt_outlined),
+                  onPressed: PipService.instance.enterNow,
+                ),
+              IconButton(
+                tooltip: l.autoAdvanceTip,
+                icon: Icon(
+                  _autoAdvance
+                      ? Icons.fast_forward_rounded
+                      : Icons.touch_app_outlined,
+                ),
+                onPressed: () {
+                  setState(() => _autoAdvance = !_autoAdvance);
+                  db.setSetting(_autoAdvanceKey, _autoAdvance ? '1' : '0');
+                  toast(context, _autoAdvance ? l.autoOn : l.autoOff);
+                },
+              ),
+            ],
+          ),
+          body: !_ready
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    Expanded(
+                      child: Stack(
+                        children: [
+                          RouteMap(
+                            controller: _map,
+                            stops: _stops,
+                            extraTracks: [for (final s in segs) s.area.track],
+                            start: _startPoint,
+                            me: _me,
+                            labels: [
+                              for (var i = 0; i < _stops.length; i++) _label(i),
+                            ],
+                            markerColor: _multi ? _colorOf : null,
+                            highlightIndex: _atStart ? _idx : null,
+                            doneIds: _done,
+                            onStopTap: _jumpTo,
+                            heading: _compass.heading,
+                            onUserGesture: () {
+                              if (_follow) setState(() => _follow = false);
+                            },
+                          ),
+                          Positioned(
+                            top: 64,
+                            left: 12,
+                            child: ValueListenableBuilder<bool>(
+                              valueListenable: _compass.needsCalibration,
+                              builder: (context, bad, _) => !bad
+                                  ? const SizedBox.shrink()
+                                  : FloatingActionButton.small(
+                                      heroTag: 'calibrate',
+                                      tooltip: L10n.of(
+                                        context,
+                                      ).compassCalibrate,
+                                      backgroundColor: Theme.of(
+                                        context,
+                                      ).colorScheme.errorContainer,
+                                      onPressed: _showCalibration,
+                                      child: const Icon(
+                                        Icons.explore_off_outlined,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                          Positioned(
+                            top: 64,
+                            right: 12,
+                            child: FloatingActionButton.small(
+                              heroTag: 'follow',
+                              onPressed: () {
+                                setState(() => _follow = true);
+                                if (_me != null) _safeMove(_me!);
+                              },
+                              child: Icon(
+                                _follow
+                                    ? Icons.my_location
+                                    : Icons.location_searching,
+                              ),
+                            ),
+                          ),
+                          if (_issue != null)
+                            Positioned(
+                              bottom: 8,
+                              left: 8,
+                              right: 8,
+                              child: Material(
+                                color: cs.errorContainer,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Text(
+                                    locationIssueText(l, _issue!),
+                                    style: TextStyle(
+                                      color: cs.onErrorContainer,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    _buildCard(),
+                  ],
+                ),
+        ),
       ),
     );
   }
+
+  // ---------------------------------------------------------------------------
+  // Keluar dari mode antar: selalu dengan konfirmasi.
+
+  /// [how]: 'keep' = simpan sebagai belum selesai, 'finish' = tandai selesai,
+  /// 'discard' = hapus progres.
+  Future<void> _exit(String how) async {
+    if (how == 'discard') {
+      _closed = true;
+      await _saving;
+      if (_recordId != null) await db.deleteDelivery(_recordId!);
+      _recordId = null;
+    } else {
+      await _persist(finished: how == 'finish');
+    }
+    if (!mounted) return;
+    setState(() => _leaving = true);
+    Navigator.pop(context);
+  }
+
+  Future<void> _confirmExit() async {
+    final l = L10n.of(context);
+    final done = _doneCount;
+    final progress = _hasProgress || _recordId != null;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        icon: const Icon(Icons.exit_to_app, size: 36),
+        title: Text(l.exitDeliveryTitle),
+        content: Text(
+          !progress
+              ? l.exitNoProgress
+              : l.exitDeliveryBody(done, _totalHouseholds),
+        ),
+        actionsOverflowDirection: VerticalDirection.up,
+        actionsOverflowButtonSpacing: 4,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: Text(l.exitContinue),
+          ),
+          if (!progress)
+            FilledButton(
+              onPressed: () => Navigator.pop(c, 'keep'),
+              child: Text(l.exitLeave),
+            )
+          else ...[
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(c).colorScheme.error,
+              ),
+              onPressed: () async {
+                if (await confirm(c, l.exitDiscardConfirm) && c.mounted) {
+                  Navigator.pop(c, 'discard');
+                }
+              },
+              child: Text(l.exitDiscard),
+            ),
+            if (done > 0)
+              OutlinedButton.icon(
+                onPressed: () => Navigator.pop(c, 'finish'),
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(l.exitFinishHere),
+              ),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(c, 'keep'),
+              icon: const Icon(Icons.bookmark_added_outlined),
+              label: Text(l.exitSave),
+            ),
+          ],
+        ],
+      ),
+    );
+    if (choice == null) return; // lanjut antar
+    await _exit(choice);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Picture-in-Picture: tampilan ringkas di jendela kecil mengambang.
+
+  Widget _pipView() {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final s = _current;
+    final dist = (_me != null && _target != null)
+        ? distanceM(_me!, _target!)
+        : null;
+    final distText = dist == null ? 'GPS…' : formatDistance(dist);
+
+    Widget body;
+    if (!_atStart) {
+      body = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.flag, size: 48, color: Colors.green.shade700),
+          Text(
+            l.toStart,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [_directionArrow(), _pipDistance(distText)],
+          ),
+        ],
+      );
+    } else if (s == null) {
+      body = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.celebration_outlined, size: 56, color: cs.primary),
+          Text(
+            l.allDone,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+        ],
+      );
+    } else {
+      final door = _isDoor(s) ? _nextUnit(s) : null;
+      final title = door != null
+          ? unitTitle(l, s.activeUnits[door], door)
+          : (s.isBuilding ? s.namePlate : s.houseNo);
+      final papers = door != null ? s.activeUnits[door].papers : s.papers;
+      body = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                decoration: BoxDecoration(
+                  color: _colorOf(_idx),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  _label(_idx),
+                  style: TextStyle(
+                    color: onColor(_colorOf(_idx)),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              if (s.isBuilding) ...[
+                const SizedBox(width: 4),
+                Icon(Icons.apartment, size: 20, color: cs.tertiary),
+              ],
+              const Spacer(),
+              Text(
+                '$_doneCount/$_totalHouseholds',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (title.isNotEmpty)
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900),
+            ),
+          const SizedBox(height: 6),
+          SideBadge(s.side, big: true),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [_directionArrow(), _pipDistance(distText)],
+          ),
+          if (papers.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            PaperChips(papers: papers, types: _types),
+          ],
+        ],
+      );
+    }
+
+    // Didesain pada ukuran tetap lalu diskalakan ke ukuran jendela PiP.
+    return Material(
+      color: _arrived
+          ? Color.alphaBlend(arrivalColor.withValues(alpha: 0.25), cs.surface)
+          : cs.surface,
+      child: Center(
+        child: FittedBox(
+          child: SizedBox(
+            width: 220,
+            height: 275,
+            child: Padding(padding: const EdgeInsets.all(12), child: body),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _pipDistance(String text) => Text(
+    text,
+    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+  );
 
   /// Daftar kamar di kartu antar.
   ///  - Kotak surat: total koran + semua kamar (nomor besar + koran).
