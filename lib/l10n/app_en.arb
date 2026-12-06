@@ -682,5 +682,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "paletteHaitatsu": "Haitatsu (brand)"
 }

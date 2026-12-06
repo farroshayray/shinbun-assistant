@@ -58,6 +58,23 @@ File disimpan di folder **Haitatsu Navi Backup** di Google Drive pengguna. Aplik
 
 Kalau login gagal atau langsung "dibatalkan", biasanya SHA-1, package name, atau Client ID Web-nya tidak cocok.
 
+## Branding
+
+Logo sumber ada di `mydesign/shinbun_logo.jpg` (pesawat kertas berisi koran dan pin lokasi). Semua aset dibuat otomatis darinya:
+
+```powershell
+python tools/make_brand_assets.py
+```
+
+Hasilnya:
+- Icon peluncur Android: biasa, bulat, adaptif, dan monokrom (untuk ikon bertema Android 13+).
+- Gambar splash.
+- `assets/branding/logo_mark.png` dan `logo_tile.png` untuk di dalam aplikasi.
+
+Kalau logonya diganti, cukup timpa file JPG itu lalu jalankan ulang skripnya.
+
+Warna merek: navy `#213456`, emas `#CD9959`, oranye `#C7774E`, krem `#F9F9F4`. Tema **Haitatsu** (navy + aksen emas) menjadi tema default dan bisa diganti di Pengaturan.
+
 ## Foto
 Setiap foto disimpan ±1280 px JPEG 70% (≈100–250 KB) + thumbnail 320 px, tanpa EXIF. File sementara kamera dihapus.
 

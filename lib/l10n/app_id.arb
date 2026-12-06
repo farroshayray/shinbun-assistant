@@ -309,5 +309,6 @@
   "deleting": "Menghapus…",
   "refresh": "Muat ulang",
   "zonesSelected": "{count} wilayah dipilih · urutan rute",
-  "zoneGone": "dihapus"
+  "zoneGone": "dihapus",
+  "paletteHaitatsu": "Haitatsu (merek)"
 }

@@ -1137,4 +1137,7 @@ class L10nEn extends L10n {
 
   @override
   String get zoneGone => 'deleted';
+
+  @override
+  String get paletteHaitatsu => 'Haitatsu (brand)';
 }

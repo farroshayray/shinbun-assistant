@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
 String paletteName(L10n l, AppPalette p) => switch (p) {
+  AppPalette.haitatsu => l.paletteHaitatsu,
   AppPalette.ai => l.paletteAi,
   AppPalette.asayake => l.paletteAsayake,
   AppPalette.matcha => l.paletteMatcha,
@@ -31,7 +32,7 @@ class PalettePicker extends StatelessWidget {
             for (final p in AppPalette.values)
               Expanded(
                 child: Tooltip(
-                  message: p == AppPalette.ai
+                  message: p == AppPalette.haitatsu
                       ? '${paletteName(l, p)} · ${l.recommended}'
                       : paletteName(l, p),
                   child: InkWell(
@@ -69,11 +70,12 @@ class PalettePicker extends StatelessWidget {
                                         end: Alignment.bottomRight,
                                         colors: [
                                           p.seed,
-                                          Color.lerp(
-                                            p.seed,
-                                            Colors.white,
-                                            0.45,
-                                          )!,
+                                          p.accent ??
+                                              Color.lerp(
+                                                p.seed,
+                                                Colors.white,
+                                                0.45,
+                                              )!,
                                         ],
                                       ),
                                     ),

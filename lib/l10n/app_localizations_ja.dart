@@ -1062,4 +1062,7 @@ class L10nJa extends L10n {
 
   @override
   String get zoneGone => '削除済み';
+
+  @override
+  String get paletteHaitatsu => '配達ナビ';
 }

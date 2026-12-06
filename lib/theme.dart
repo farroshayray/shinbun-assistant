@@ -2,26 +2,33 @@ import 'package:flutter/material.dart';
 
 /// Pilihan warna tema bergaya warna tradisional Jepang.
 enum AppPalette {
-  ai(
-    Color(0xFF1F4E79),
-    DynamicSchemeVariant.fidelity,
-    '藍',
-  ), // 藍 indigo (default)
+  /// Warna merek dari logo: navy + aksen emas (default).
+  haitatsu(brandNavy, DynamicSchemeVariant.fidelity, '配達', accent: brandGold),
+  ai(Color(0xFF1F4E79), DynamicSchemeVariant.fidelity, '藍'), // 藍 indigo
   asayake(Color(0xFFE2683C), DynamicSchemeVariant.fidelity, '朝焼け'), // 朝焼け fajar
   matcha(Color(0xFF5B8C3A), DynamicSchemeVariant.fidelity, '抹茶'), // 抹茶
   sumi(Color(0xFF3A3F44), DynamicSchemeVariant.neutral, '墨'), // 墨 arang
   sakura(Color(0xFFC85A7C), DynamicSchemeVariant.fidelity, '桜'); // 桜
 
-  const AppPalette(this.seed, this.variant, this.kanji);
+  const AppPalette(this.seed, this.variant, this.kanji, {this.accent});
   final Color seed;
   final DynamicSchemeVariant variant;
+
+  /// Warna kedua (aksen/tertiary). null = dari skema otomatis.
+  final Color? accent;
 
   /// Nama Jepang, ditampilkan kecil di bawah nama bila bahasa bukan Jepang.
   final String kanji;
 
   static AppPalette fromName(String? n) =>
-      AppPalette.values.firstWhere((p) => p.name == n, orElse: () => ai);
+      AppPalette.values.firstWhere((p) => p.name == n, orElse: () => haitatsu);
 }
+
+/// Warna merek (diambil dari logo).
+const brandNavy = Color(0xFF213456);
+const brandGold = Color(0xFFCD9959);
+const brandOrange = Color(0xFFC7774E);
+const brandCream = Color(0xFFF9F9F4);
 
 /// Aksen "朝焼け" untuk momen penting (mis. sudah sampai di rumah).
 const arrivalColor = Color(0xFFF08A3E);
@@ -37,6 +44,20 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
     brightness: brightness,
     dynamicSchemeVariant: palette.variant,
   );
+  // Aksen merek (emas) sebagai warna tertiary.
+  if (palette.accent != null) {
+    final acc = ColorScheme.fromSeed(
+      seedColor: palette.accent!,
+      brightness: brightness,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
+    );
+    scheme = scheme.copyWith(
+      tertiary: acc.primary,
+      onTertiary: acc.onPrimary,
+      tertiaryContainer: acc.primaryContainer,
+      onTertiaryContainer: acc.onPrimaryContainer,
+    );
+  }
   // Permukaan bernuansa kertas (terang) / tinta (gelap), sedikit diwarnai tema.
   final base = dark ? _sumiNight : _washi;
   Color tint(double a) =>
@@ -145,7 +166,7 @@ ThemeData buildTheme(AppPalette palette, Brightness brightness) {
   }
   final hsl = HSLColor.fromColor(start);
   final end = hsl
-      .withHue((hsl.hue + 18) % 360)
+      .withHue((hsl.hue + 6) % 360)
       .withLightness((hsl.lightness + (dark ? -0.06 : 0.12)).clamp(0.0, 1.0))
       .toColor();
   // Mode gelap: teks terang bernuansa warna tema (kontras tinggi di latar gelap).

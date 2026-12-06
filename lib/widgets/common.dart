@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import '../theme.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
 
@@ -404,4 +405,30 @@ void toast(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg)));
+}
+
+/// Logo aplikasi: pesawat kertas berisi koran + pin lokasi, di atas kartu
+/// krem membulat (terlihat jelas di mode terang maupun gelap).
+class AppLogo extends StatelessWidget {
+  const AppLogo({super.key, this.size = 36});
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    padding: EdgeInsets.all(size * 0.13),
+    decoration: BoxDecoration(
+      color: brandCream,
+      borderRadius: BorderRadius.circular(size * 0.24),
+      border: Border.all(
+        color: Theme.of(context).colorScheme.outlineVariant,
+        width: size > 60 ? 1.5 : 1,
+      ),
+    ),
+    child: Image.asset(
+      'assets/branding/logo_mark.png',
+      filterQuality: FilterQuality.medium,
+    ),
+  );
 }

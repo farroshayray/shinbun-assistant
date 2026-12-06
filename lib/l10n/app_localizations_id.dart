@@ -1085,4 +1085,7 @@ class L10nId extends L10n {
 
   @override
   String get zoneGone => 'dihapus';
+
+  @override
+  String get paletteHaitatsu => 'Haitatsu (merek)';
 }

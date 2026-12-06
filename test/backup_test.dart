@@ -27,6 +27,18 @@ void main() {
     await dir.delete(recursive: true);
   });
 
+  test(
+    'branding: tema merek diterapkan sekali, lalu pilihan pengguna tetap',
+    () async {
+      await db.setSetting('palette', 'sakura'); // pilihan lama sebelum branding
+      await loadLook();
+      expect(appLook.value.palette, AppPalette.haitatsu);
+      await setPalette(AppPalette.matcha); // pengguna memilih lagi
+      await loadLook();
+      expect(appLook.value.palette, AppPalette.matcha);
+    },
+  );
+
   test('nama file backup bertanggal', () {
     expect(
       BackupService.fileName(DateTime(2026, 12, 4, 5, 7)),

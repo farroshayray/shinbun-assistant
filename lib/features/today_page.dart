@@ -121,20 +121,12 @@ class _TodayPageState extends State<TodayPage> {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    final cs = Theme.of(context).colorScheme;
     final hasAreas = _allAreas.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: cs.primary,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(Icons.newspaper, color: cs.onPrimary, size: 20),
-            ),
+            const AppLogo(size: 34),
             const SizedBox(width: 10),
             Text(l.appTitle),
           ],
@@ -248,7 +240,38 @@ class _TodayPageState extends State<TodayPage> {
 
   Widget _emptyCall(String title, String body) => Column(
     children: [
-      EmptyState(icon: Icons.storefront_outlined, title: title, body: body),
+      // Sambutan pertama kali: tampilkan logo aplikasi.
+      if (_data.isEmpty) ...[
+        const SizedBox(height: 24),
+        const AppLogo(size: 112),
+        const SizedBox(height: 4),
+      ],
+      _data.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(32, 12, 32, 24),
+              child: Column(
+                children: [
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    body,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          : EmptyState(
+              icon: Icons.storefront_outlined,
+              title: title,
+              body: body,
+            ),
       if (widget.onGoCompanies != null)
         FilledButton.tonalIcon(
           onPressed: widget.onGoCompanies,
@@ -316,7 +339,8 @@ class _TodayPageState extends State<TodayPage> {
                 ? Icons.wb_sunny_outlined
                 : Icons.nights_stay_outlined,
             size: 44,
-            color: fg.withValues(alpha: 0.85),
+            // Aksen kedua tema (emas pada warna merek).
+            color: Color.lerp(cs.tertiary, Colors.white, 0.25),
           ),
         ],
       ),

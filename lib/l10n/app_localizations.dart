@@ -1958,6 +1958,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'deleted'**
   String get zoneGone;
+
+  /// No description provided for @paletteHaitatsu.
+  ///
+  /// In en, this message translates to:
+  /// **'Haitatsu (brand)'**
+  String get paletteHaitatsu;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

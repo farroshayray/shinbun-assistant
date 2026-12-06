@@ -309,5 +309,6 @@
   "deleting": "削除中…",
   "refresh": "再読み込み",
   "zonesSelected": "{count}区域を選択・ルート順",
-  "zoneGone": "削除済み"
+  "zoneGone": "削除済み",
+  "paletteHaitatsu": "配達ナビ"
 }

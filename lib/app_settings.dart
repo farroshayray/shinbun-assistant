@@ -22,15 +22,23 @@ Future<void> setLocale(String? code) async {
 /// Tema: warna + mode terang/gelap.
 typedef AppLook = ({AppPalette palette, ThemeMode mode});
 final ValueNotifier<AppLook> appLook = ValueNotifier((
-  palette: AppPalette.ai,
+  palette: AppPalette.haitatsu,
   mode: ThemeMode.system,
 ));
 
 const _paletteKey = 'palette';
 const _modeKey = 'theme_mode';
 
+/// Sekali saja setelah branding baru: ganti ke warna merek. Setelah itu
+/// pilihan pengguna di Pengaturan tetap dihormati.
+const _brandAppliedKey = 'brand_v1_applied';
+
 Future<void> loadLook() async {
   final db = AppDb.instance;
+  if (await db.getSetting(_brandAppliedKey) == null) {
+    await db.setSetting(_brandAppliedKey, '1');
+    await db.setSetting(_paletteKey, AppPalette.haitatsu.name);
+  }
   final p = AppPalette.fromName(await db.getSetting(_paletteKey));
   final modeName = await db.getSetting(_modeKey);
   final m = ThemeMode.values.firstWhere(
