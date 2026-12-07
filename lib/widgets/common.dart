@@ -432,3 +432,47 @@ class AppLogo extends StatelessWidget {
     ),
   );
 }
+
+/// Catatan singkat di kartu rumah: ikon kecil + teks miring, maks. 2 baris.
+class NoteLine extends StatelessWidget {
+  const NoteLine(this.note, {super.key, this.maxLines = 2});
+  final String note;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final text = note.trim();
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.sticky_note_2_outlined,
+              size: 14,
+              color: cs.tertiary,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: maxLines,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.25,
+                fontStyle: FontStyle.italic,
+                color: cs.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

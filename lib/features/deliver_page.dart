@@ -15,11 +15,15 @@ import '../services/geo.dart';
 import '../services/heading_service.dart';
 import '../services/location_service.dart';
 import '../services/pip_service.dart';
+import '../services/road_router.dart';
+import '../services/route_guide.dart';
 import '../services/route_planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/photo_viewer.dart';
 import '../widgets/route_map.dart';
 import 'plan_page.dart';
+import 'stop_edit_page.dart';
 
 /// Mode Antar: menuntun dari titik start ke rumah demi rumah, melewati
 /// satu atau beberapa wilayah sesuai [plan]. Sisi rumah sudah disesuaikan
@@ -72,7 +76,7 @@ class _DeliverPageState extends State<DeliverPage> {
   /// Gedung mode ke pintu: indeks kamar aktif yang sudah diantar / dilewati.
   final Map<int, Set<int>> _unitsDone = {};
   final Map<int, Set<int>> _unitsSkipped = {};
-  late final int _totalHouseholds = householdsOf(_stops);
+  int get _totalHouseholds => householdsOf(_stops);
   int _idx = 0;
   bool _atStart = false; // sudah sampai/lewati titik start
   bool _arrived = false;
@@ -81,6 +85,28 @@ class _DeliverPageState extends State<DeliverPage> {
   /// pilihan terakhir pengguna (disimpan di pengaturan).
   static const _autoAdvanceKey = 'auto_advance';
   bool _autoAdvance = false;
+
+  /// Tampilan navigasi (heading-up seperti Google Maps): peta berputar
+  /// mengikuti arah jalan, posisi saya di bagian bawah, ada garis panduan &
+  /// petunjuk belok. Default nyala; pilihan terakhir diingat.
+  static const _navViewKey = 'nav_view';
+  bool _navView = true;
+
+  /// Zoom tampilan navigasi (tombol + / −), diingat di pengaturan.
+  static const _navZoomKey = 'nav_zoom';
+  static const _navZoomMin = 15.0, _navZoomMax = 20.0;
+  double _navZoom = 18.5;
+
+  /// Kecepatan GPS terakhir (m/s): saat berjalan, arah peta mengikuti arah
+  /// jalan (GPS); saat diam, mengikuti arah HP (kompas).
+  double _speed = 0;
+
+  /// Rute jalan raya (dari peta offline) ke [_roadTarget], untuk bagian yang
+  /// tidak tercakup jejak rekaman — mis. dari posisi sekarang ke titik start.
+  List<LatLng>? _road;
+  LatLng? _roadTarget;
+  bool _routing = false;
+  DateTime _lastRouteTry = DateTime(2000);
 
   /// true setelah pengguna memilih keluar (lolos dari konfirmasi).
   bool _leaving = false;
@@ -96,6 +122,7 @@ class _DeliverPageState extends State<DeliverPage> {
     super.initState();
     WakelockPlus.enable();
     _compass.start();
+    _compass.heading.addListener(_onHeadingChanged);
     _life = AppLifecycleListener(
       onStateChange: (st) {
         if (st == AppLifecycleState.paused ||
@@ -114,6 +141,10 @@ class _DeliverPageState extends State<DeliverPage> {
   Future<void> _init() async {
     _types = await db.papers();
     _autoAdvance = await db.getSetting(_autoAdvanceKey) == '1';
+    _navView = await db.getSetting(_navViewKey) != '0';
+    _navZoom =
+        (double.tryParse(await db.getSetting(_navZoomKey) ?? '') ?? _navZoom)
+            .clamp(_navZoomMin, _navZoomMax);
     _atStart = _startPoint == null;
     _restore();
     _ready = true;
@@ -128,16 +159,146 @@ class _DeliverPageState extends State<DeliverPage> {
     _persist(); // keluar tanpa lewat dialog (mis. sistem menutup halaman)
     _life.dispose();
     _sub?.cancel();
+    _compass.heading.removeListener(_onHeadingChanged);
     _compass.dispose();
     PipService.instance.setAuto(false);
     WakelockPlus.disable();
     super.dispose();
   }
 
-  void _safeMove(LatLng ll) {
+  /// Arah untuk memutar peta di tampilan navigasi.
+  double? _navHeading() {
+    final gps = travelHeadingFromTrack(_myTrack, lookBackM: 6);
+    if (gps != null && _speed > 1.0) return gps;
+    return _compass.heading.value ?? gps;
+  }
+
+  void _onHeadingChanged() {
+    if (_navView && _follow) _updateCamera();
+  }
+
+  /// Ikuti posisi saya. Tampilan navigasi: peta diputar sehingga arah jalan
+  /// menghadap ke atas, dan posisi saya di ±75% tinggi peta (lebih banyak
+  /// jalan di depan yang terlihat). Tampilan biasa: utara di atas.
+  void _updateCamera() {
+    final me = _me;
+    if (me == null || !_follow) return;
     try {
-      _map.move(ll, _map.camera.zoom);
+      final cam = _map.camera;
+      if (_navView) {
+        final h = _navHeading() ?? -cam.rotation;
+        final z = _navZoom;
+        final mpp =
+            156543.03392 *
+            math.cos(me.latitude * math.pi / 180) /
+            math.pow(2, z);
+        final ahead = cam.nonRotatedSize.height * 0.25 * mpp;
+        _map.moveAndRotate(destinationPoint(me, h, ahead), z, -h);
+      } else if (cam.rotation != 0) {
+        _map.moveAndRotate(me, cam.zoom, 0);
+      } else {
+        _map.move(me, cam.zoom);
+      }
     } catch (_) {}
+  }
+
+  /// Tombol + / −. Tampilan navigasi yang mengikuti posisi: ubah zoom
+  /// navigasi (diingat). Selain itu: zoom peta di tengah layar.
+  void _zoomBy(double d) {
+    if (_navView && _follow) {
+      final z = (_navZoom + d).clamp(_navZoomMin, _navZoomMax);
+      if (z == _navZoom) return;
+      setState(() => _navZoom = z);
+      _updateCamera();
+      db.setSetting(_navZoomKey, '$z');
+      return;
+    }
+    try {
+      final cam = _map.camera;
+      _map.move(cam.center, (cam.zoom + d).clamp(3.0, 20.0));
+    } catch (_) {}
+  }
+
+  Future<void> _toggleNavView() async {
+    final l = L10n.of(context);
+    setState(() {
+      _navView = !_navView;
+      _follow = true;
+    });
+    _updateCamera();
+    await db.setSetting(_navViewKey, _navView ? '1' : '0');
+    if (mounted) toast(context, _navView ? l.navViewOn : l.navViewOff);
+  }
+
+  /// Potongan jejak rekaman yang sedang ditempuh: dari rumah sebelumnya
+  /// (atau titik start untuk rumah pertama) ke rumah berikutnya. Ditampilkan
+  /// dengan warna lain supaya kelihatan bagian rute mana yang sedang dijalani.
+  /// Null bila tidak ada jejak yang menghubungkan keduanya.
+  ((LatLng?, LatLng), List<LatLng>?)? _legCache;
+  List<LatLng>? _legPath() {
+    if (!_atStart || _current == null || widget.plan.segments.isEmpty) {
+      return null;
+    }
+    final seg = _segOf[_idx];
+    final LatLng? from = _idx == 0
+        ? _startPoint
+        : _segOf[_idx - 1] == seg
+        ? _stops[_idx - 1].pos
+        : null; // pindah wilayah: jejaknya beda
+    final key = (from, _current!.pos); // berubah bila rumah diedit/dihapus
+    final cached = _legCache;
+    if (cached != null && cached.$1 == key) return cached.$2;
+    List<LatLng>? leg;
+    if (from != null) {
+      // Hanya titik-titik jejak rekaman (tanpa garis tambahan ke rumah).
+      final p = trackSlice(
+        from,
+        _current!.pos,
+        widget.plan.segments[seg].area.track,
+      );
+      if (p != null && p.length > 1) leg = p;
+    }
+    _legCache = (key, leg);
+    return leg;
+  }
+
+  /// Garis panduan dari posisi saya ke tujuan, mengikuti jejak wilayahnya.
+  List<LatLng>? _guidePath() {
+    final me = _me, t = _target;
+    if (me == null || t == null) return null;
+    final seg = !_atStart ? 0 : (_current == null ? null : _segOf[_idx]);
+    if (seg == null || widget.plan.segments.isEmpty) return null;
+    // 1) Ikuti jejak rekaman bila posisi & tujuan dekat jejak.
+    final viaTrack = guidePath(me, t, widget.plan.segments[seg].area.track);
+    if (viaTrack.length > 2) return viaTrack;
+    // 2) Ikuti jalan raya (dihitung dari peta offline).
+    final sameTarget =
+        _roadTarget != null && distanceM(_roadTarget!, t) < 1 && _road != null;
+    final road = sameTarget ? remainingAlong(_road!, me) : null;
+    if (road == null) _requestRoute(me, t, retry: !sameTarget);
+    // 3) Sementara / bila tidak ada peta: garis lurus.
+    return road ?? viaTrack;
+  }
+
+  /// Hitung rute jalan raya di latar belakang. Tidak diulang terlalu sering:
+  /// tujuan baru → segera; keluar rute → paling cepat tiap 8 detik.
+  void _requestRoute(LatLng me, LatLng t, {required bool retry}) {
+    if (_routing) return;
+    final wait = retry && _road == null
+        ? const Duration(seconds: 30) // tadi gagal untuk tujuan ini
+        : const Duration(seconds: 8);
+    final newTarget = _roadTarget == null || distanceM(_roadTarget!, t) >= 1;
+    if (!newTarget && DateTime.now().difference(_lastRouteTry) < wait) return;
+    _routing = true;
+    _lastRouteTry = DateTime.now();
+    RoadRouter.instance.route(me, t).catchError((Object _) => null).then((r) {
+      _routing = false;
+      if (!mounted) return;
+      setState(() {
+        _road = r;
+        _roadTarget = t;
+      });
+    });
   }
 
   Stop? get _current => _idx >= 0 && _idx < _stops.length ? _stops[_idx] : null;
@@ -245,6 +406,7 @@ class _DeliverPageState extends State<DeliverPage> {
   void _onPos(Position p) {
     final ll = p.latLng;
     _me = ll;
+    _speed = p.speed.isFinite ? p.speed : 0;
     _compass.position = ll;
     if (p.accuracy < 30) {
       if (_lastWalk != null) _walked += distanceM(_lastWalk!, ll);
@@ -273,7 +435,7 @@ class _DeliverPageState extends State<DeliverPage> {
         _markDone();
       }
     }
-    if (_follow) _safeMove(ll);
+    _updateCamera();
     if (mounted) setState(() {});
   }
 
@@ -402,6 +564,56 @@ class _DeliverPageState extends State<DeliverPage> {
     _unitsSkipped.remove(_stops[i].id);
   });
 
+  /// Edit rumah/gedung ke-[i] langsung dari mode antar. Setelah disimpan,
+  /// data di rute diperbarui (sisi tetap disesuaikan arah jalan); bila
+  /// dihapus, titik itu keluar dari rute.
+  Future<void> _editStop(int i) async {
+    if (i < 0 || i >= _stops.length) return;
+    final cur = _stops[i];
+    final seg = widget.plan.segments[_segOf[i]];
+    final areaId = seg.area.id!;
+    Future<Stop?> load() async =>
+        (await db.stops(areaId)).where((s) => s.id == cur.id).firstOrNull;
+    final original = await load();
+    if (original == null || !mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StopEditPage(areaId: areaId, stop: original),
+      ),
+    );
+    if (!mounted) return;
+    final fresh = await load();
+    if (!mounted) return;
+    _change(() {
+      if (fresh == null) {
+        _stops.removeAt(i);
+        _segOf.removeAt(i);
+        _done.remove(cur.id);
+        _unitsDone.remove(cur.id);
+        _unitsSkipped.remove(cur.id);
+        if (i < _idx) _idx--;
+        _idx = _idx.clamp(0, math.max(0, _stops.length - 1));
+        _arrived = false;
+        return;
+      }
+      _stops[i] = seg.reversed
+          ? fresh.withSide(effectiveSide(fresh.side, true))
+          : fresh;
+      // Kamar bisa berubah: buang indeks kamar yang sudah tidak ada.
+      final n = fresh.activeUnits.length;
+      for (final m in [_unitsDone, _unitsSkipped]) {
+        m[fresh.id!]?.removeWhere((u) => u >= n);
+      }
+      if (_isDoor(fresh) &&
+          n > 0 &&
+          (_unitsDone[fresh.id] ?? const {}).length == n) {
+        _done.add(fresh.id!);
+      }
+    });
+    if (_stops.isEmpty && mounted) await _exit('keep');
+  }
+
   /// Daftar semua titik yang akan dilewati; ketuk untuk loncat ke sana.
   Future<void> _showStopList() async {
     final l = L10n.of(context);
@@ -498,6 +710,10 @@ class _DeliverPageState extends State<DeliverPage> {
           selected: isCurrent,
           selectedTileColor: cs.primaryContainer.withValues(alpha: 0.5),
           onTap: () => Navigator.pop(c, i),
+          onLongPress: () {
+            Navigator.pop(c);
+            _editStop(i);
+          },
           leading: Container(
             width: 40,
             height: 32,
@@ -591,34 +807,12 @@ class _DeliverPageState extends State<DeliverPage> {
     return angleDiff(heading, bearingDeg(me, t));
   }
 
-  void _showPhotos(Stop s, int initial) {
-    final l = L10n.of(context);
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            title: Text(
-              stopTitle(l, s),
-              style: const TextStyle(color: Colors.white),
-            ),
-          ),
-          body: PageView(
-            controller: PageController(initialPage: initial),
-            children: [
-              for (final ph in s.photos)
-                InteractiveViewer(
-                  child: LocalImage(ph.path, fit: BoxFit.contain),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  void _showPhotos(Stop s, int initial) => showPhotoViewer(
+    context,
+    s.photos,
+    initial: initial,
+    title: stopTitle(L10n.of(context), s),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -626,6 +820,9 @@ class _DeliverPageState extends State<DeliverPage> {
     final cs = Theme.of(context).colorScheme;
     final total = _totalHouseholds;
     final segs = widget.plan.segments;
+    final guide = _ready ? _guidePath() : null;
+    final turn = _navView && guide != null ? nextTurn(guide) : null;
+    final fabTop = turn != null ? 104.0 : 64.0;
     return PopScope(
       canPop: _leaving,
       onPopInvokedWithResult: (didPop, _) {
@@ -704,6 +901,7 @@ class _DeliverPageState extends State<DeliverPage> {
                       child: Stack(
                         children: [
                           RouteMap(
+                            guide: guide,
                             controller: _map,
                             stops: _stops,
                             extraTracks: [for (final s in segs) s.area.track],
@@ -717,12 +915,21 @@ class _DeliverPageState extends State<DeliverPage> {
                             doneIds: _done,
                             onStopTap: _jumpTo,
                             heading: _compass.heading,
+                            scalebar: true,
+                            leg: _ready ? _legPath() : null,
                             onUserGesture: () {
                               if (_follow) setState(() => _follow = false);
                             },
                           ),
+                          if (turn != null)
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              right: 8,
+                              child: _turnBanner(turn),
+                            ),
                           Positioned(
-                            top: 64,
+                            top: fabTop,
                             left: 12,
                             child: ValueListenableBuilder<bool>(
                               valueListenable: _compass.needsCalibration,
@@ -744,13 +951,37 @@ class _DeliverPageState extends State<DeliverPage> {
                             ),
                           ),
                           Positioned(
-                            top: 64,
+                            top: fabTop + 52,
+                            right: 12,
+                            child: FloatingActionButton.small(
+                              heroTag: 'navview',
+                              tooltip: _navView ? l.navViewOff : l.navViewOn,
+                              onPressed: _toggleNavView,
+                              child: Icon(
+                                _navView
+                                    ? Icons.explore_outlined
+                                    : Icons.navigation_outlined,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            top: fabTop + 112,
+                            right: 12,
+                            child: _ZoomButtons(
+                              onIn: () => _zoomBy(0.5),
+                              onOut: () => _zoomBy(-0.5),
+                              zoomInTip: l.zoomIn,
+                              zoomOutTip: l.zoomOut,
+                            ),
+                          ),
+                          Positioned(
+                            top: fabTop,
                             right: 12,
                             child: FloatingActionButton.small(
                               heroTag: 'follow',
                               onPressed: () {
                                 setState(() => _follow = true);
-                                if (_me != null) _safeMove(_me!);
+                                _updateCamera();
                               },
                               child: Icon(
                                 _follow
@@ -1161,6 +1392,87 @@ class _DeliverPageState extends State<DeliverPage> {
     );
   }
 
+  /// Petunjuk belok berikutnya (tampilan navigasi), seperti Google Maps.
+  Widget _turnBanner(TurnHint t) {
+    final l = L10n.of(context);
+    final s = _atStart ? _current : null;
+    final (icon, text) = switch (t.dir) {
+      TurnDir.straight => (Icons.straight, l.goStraight),
+      TurnDir.slightLeft => (Icons.turn_slight_left, l.turnSlightLeft),
+      TurnDir.left => (Icons.turn_left, l.turnLeft),
+      TurnDir.sharpLeft => (Icons.turn_sharp_left, l.turnSharpLeft),
+      TurnDir.slightRight => (Icons.turn_slight_right, l.turnSlightRight),
+      TurnDir.right => (Icons.turn_right, l.turnRight),
+      TurnDir.sharpRight => (Icons.turn_sharp_right, l.turnSharpRight),
+      TurnDir.uTurn => (Icons.u_turn_left, l.turnUturn),
+      TurnDir.arrive => (
+        s?.side == Side.left
+            ? Icons.subdirectory_arrow_left
+            : s?.side == Side.right
+            ? Icons.subdirectory_arrow_right
+            : Icons.straight,
+        !_atStart
+            ? l.toStart
+            : s?.side == Side.left
+            ? l.arriveLeft
+            : s?.side == Side.right
+            ? l.arriveRight
+            : l.goStraight,
+      ),
+    };
+    const bg = Color(0xFF0B5C3B); // hijau navigasi
+    return Material(
+      color: bg,
+      elevation: 4,
+      borderRadius: BorderRadius.circular(16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 16, 10),
+        child: Row(
+          children: [
+            Icon(icon, color: Colors.white, size: 52),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    formatDistance(t.distanceM),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      height: 1.05,
+                    ),
+                  ),
+                  Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (t.dir != TurnDir.arrive)
+              Text(
+                l.navTotal(formatDistance(t.totalM)),
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCard() {
     final l = L10n.of(context);
     final cs = Theme.of(context).colorScheme;
@@ -1324,6 +1636,12 @@ class _DeliverPageState extends State<DeliverPage> {
                               fontWeight: FontWeight.w900,
                             ),
                           ),
+                        ),
+                        IconButton(
+                          tooltip: l.editStop,
+                          visualDensity: VisualDensity.compact,
+                          onPressed: () => _editStop(_idx),
+                          icon: const Icon(Icons.edit_outlined),
                         ),
                       ],
                     ),
@@ -1579,4 +1897,46 @@ class _CardShell extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Tombol zoom + / − bertumpuk (gaya Google Maps).
+class _ZoomButtons extends StatelessWidget {
+  const _ZoomButtons({
+    required this.onIn,
+    required this.onOut,
+    required this.zoomInTip,
+    required this.zoomOutTip,
+  });
+  final VoidCallback onIn, onOut;
+  final String zoomInTip, zoomOutTip;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    Widget btn(IconData icon, String tip, VoidCallback onTap) => IconButton(
+      tooltip: tip,
+      onPressed: onTap,
+      icon: Icon(icon, color: cs.onPrimaryContainer),
+      constraints: const BoxConstraints.tightFor(width: 40, height: 44),
+      padding: EdgeInsets.zero,
+    );
+    return Material(
+      color: cs.primaryContainer,
+      elevation: 3,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          btn(Icons.add, zoomInTip, onIn),
+          Container(
+            width: 24,
+            height: 1,
+            color: cs.onPrimaryContainer.withValues(alpha: 0.25),
+          ),
+          btn(Icons.remove, zoomOutTip, onOut),
+        ],
+      ),
+    );
+  }
 }

@@ -404,6 +404,7 @@ class _AreaPageState extends State<AreaPage> {
                           ),
                         const SizedBox(height: 6),
                         PaperChips(papers: s.papers, types: _types),
+                        NoteLine(s.note),
                       ],
                     ),
                   ),

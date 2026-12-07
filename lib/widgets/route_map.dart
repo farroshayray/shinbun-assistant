@@ -11,6 +11,7 @@ import 'package:vector_map_tiles_pmtiles/vector_map_tiles_pmtiles.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/map_service.dart';
+import '../services/route_guide.dart';
 import 'map_download.dart';
 
 /// Peta rute: peta offline (PMTiles) + jejak + titik start + marker rumah.
@@ -34,7 +35,22 @@ class RouteMap extends StatefulWidget {
     this.labels,
     this.fitAll = false,
     this.heading,
+    this.guide,
+    this.scalebar = false,
+    this.leg,
   });
+
+  /// Garis panduan dari posisi sekarang ke tujuan (mode antar): tebal dan
+  /// mencolok, digambar di atas jejak.
+  final List<LatLng>? guide;
+
+  /// Tampilkan skala jarak (mis. ⊢ 20 m ⊣) di kiri bawah peta.
+  final bool scalebar;
+
+  /// Bagian rute yang sedang ditempuh (rumah sebelumnya → rumah berikutnya),
+  /// digambar oranye lebar di bawah [guide] sehingga tampak beda dari
+  /// keseluruhan rute.
+  final List<LatLng>? leg;
 
   /// Jejak tambahan (mis. wilayah lain dalam rute gabungan).
   final List<List<LatLng>> extraTracks;
@@ -177,8 +193,27 @@ class _RouteMapState extends State<RouteMap> {
                           strokeWidth: 5,
                           color: Colors.blue.withValues(alpha: 0.7),
                         ),
+                    if ((widget.leg?.length ?? 0) > 1)
+                      Polyline(
+                        points: widget.leg!,
+                        strokeWidth: 8,
+                        color: legColor,
+                        strokeCap: StrokeCap.round,
+                        strokeJoin: StrokeJoin.round,
+                      ),
+                    if ((widget.guide?.length ?? 0) > 1)
+                      Polyline(
+                        points: widget.guide!,
+                        strokeWidth: 9,
+                        color: const Color(0xFF1A73E8),
+                        borderStrokeWidth: 2.5,
+                        borderColor: Colors.white,
+                        strokeCap: StrokeCap.round,
+                        strokeJoin: StrokeJoin.round,
+                      ),
                   ],
                 ),
+                if ((widget.leg?.length ?? 0) > 1) _LegArrows(widget.leg!),
                 MarkerLayer(
                   markers: [
                     if (widget.start != null)
@@ -186,6 +221,7 @@ class _RouteMapState extends State<RouteMap> {
                         point: widget.start!,
                         width: 44,
                         height: 44,
+                        rotate: true,
                         child: const _StartMarker(),
                       ),
                     for (var i = 0; i < widget.stops.length; i++)
@@ -193,6 +229,7 @@ class _RouteMapState extends State<RouteMap> {
                         point: widget.stops[i].pos,
                         width: i == widget.highlightIndex ? 44 : 32,
                         height: i == widget.highlightIndex ? 44 : 32,
+                        rotate: true, // nomor tetap tegak saat peta berputar
                         child: GestureDetector(
                           onTap: widget.onStopTap == null
                               ? null
@@ -223,6 +260,19 @@ class _RouteMapState extends State<RouteMap> {
                       ),
                   ],
                 ),
+                if (widget.scalebar)
+                  const Scalebar(
+                    alignment: Alignment.bottomLeft,
+                    padding: EdgeInsets.fromLTRB(12, 0, 0, 14),
+                    lineColor: Color(0xFF213456),
+                    strokeWidth: 3,
+                    textStyle: TextStyle(
+                      color: Color(0xFF213456),
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      shadows: [Shadow(color: Colors.white, blurRadius: 3)],
+                    ),
+                  ),
                 const _Attribution(),
               ],
             ),
@@ -442,4 +492,74 @@ class _BeamPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BeamPainter oldDelegate) => false;
+}
+
+/// Warna bagian rute yang sedang ditempuh (rumah sebelumnya → berikutnya).
+const legColor = Color(0xFFF57C00);
+
+/// Panah arah di sepanjang [leg], berjarak ±70 piksel di layar (jaraknya
+/// menyesuaikan zoom). Panah ikut berputar bersama peta, jadi selalu searah
+/// garis.
+class _LegArrows extends StatelessWidget {
+  const _LegArrows(this.leg);
+  final List<LatLng> leg;
+
+  @override
+  Widget build(BuildContext context) {
+    final cam = MapCamera.of(context);
+    // Zoom dibulatkan per 0.5 supaya panah tidak "melompat" saat dicubit.
+    final z = (cam.zoom * 2).round() / 2;
+    final mpp =
+        156543.03392 *
+        math.cos(leg.first.latitude * math.pi / 180) /
+        math.pow(2, z);
+    return MarkerLayer(
+      markers: [
+        for (final (p, brg) in pointsAlong(leg, 70 * mpp))
+          Marker(
+            point: p,
+            width: 18,
+            height: 18,
+            child: Transform.rotate(
+              angle: brg * math.pi / 180,
+              child: const CustomPaint(painter: _ChevronPainter()),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Panah ">" menghadap ke atas (utara sebelum diputar).
+class _ChevronPainter extends CustomPainter {
+  const _ChevronPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final path = ui.Path()
+      ..moveTo(w * 0.18, h * 0.78)
+      ..lineTo(w * 0.5, h * 0.3)
+      ..lineTo(w * 0.82, h * 0.78);
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas
+      ..drawPath(
+        path,
+        stroke
+          ..color = const Color(0xFF7A3500)
+          ..strokeWidth = 5.5,
+      )
+      ..drawPath(
+        path,
+        stroke
+          ..color = Colors.white
+          ..strokeWidth = 3,
+      );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -11,6 +11,7 @@ import '../services/geo.dart';
 import '../services/location_service.dart';
 import '../services/photo_service.dart';
 import '../widgets/common.dart';
+import '../widgets/photo_viewer.dart';
 import '../widgets/paper_counter.dart';
 import '../widgets/units_editor.dart';
 
@@ -255,12 +256,20 @@ class _StopEditPageState extends State<StopEditPage> {
                       padding: const EdgeInsets.only(right: 10),
                       child: Stack(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(14),
-                            child: LocalImage(
-                              ph.thumb,
-                              width: 150,
-                              height: 150,
+                          // Ketuk = lihat foto layar penuh (bisa diperbesar).
+                          GestureDetector(
+                            onTap: () => showPhotoViewer(
+                              context,
+                              _photos,
+                              initial: _photos.indexOf(ph),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: LocalImage(
+                                ph.thumb,
+                                width: 150,
+                                height: 150,
+                              ),
                             ),
                           ),
                           Positioned(

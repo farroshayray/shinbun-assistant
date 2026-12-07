@@ -933,7 +933,8 @@ class L10nId extends L10n {
   String get stopListTitle => 'Daftar titik di rute';
 
   @override
-  String get stopListHint => 'Ketuk titik untuk lanjut dari sana.';
+  String get stopListHint =>
+      'Ketuk titik untuk lanjut dari sana. Tekan lama untuk mengedit.';
 
   @override
   String startFromTitle(String label) {
@@ -1088,4 +1089,54 @@ class L10nId extends L10n {
 
   @override
   String get paletteHaitatsu => 'Haitatsu (merek)';
+
+  @override
+  String get editStop => 'Edit rumah ini';
+
+  @override
+  String get navViewOn => 'Tampilan navigasi (arah jalan di atas)';
+
+  @override
+  String get navViewOff => 'Tampilan peta (utara di atas)';
+
+  @override
+  String get goStraight => 'Lurus terus';
+
+  @override
+  String get turnLeft => 'Belok kiri';
+
+  @override
+  String get turnRight => 'Belok kanan';
+
+  @override
+  String get turnSlightLeft => 'Serong kiri';
+
+  @override
+  String get turnSlightRight => 'Serong kanan';
+
+  @override
+  String get turnSharpLeft => 'Belok tajam ke kiri';
+
+  @override
+  String get turnSharpRight => 'Belok tajam ke kanan';
+
+  @override
+  String get turnUturn => 'Putar balik';
+
+  @override
+  String get arriveLeft => 'Rumah di KIRI';
+
+  @override
+  String get arriveRight => 'Rumah di KANAN';
+
+  @override
+  String navTotal(String dist) {
+    return 'sisa $dist';
+  }
+
+  @override
+  String get zoomIn => 'Perbesar';
+
+  @override
+  String get zoomOut => 'Perkecil';
 }

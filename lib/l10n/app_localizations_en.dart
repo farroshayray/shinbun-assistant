@@ -984,7 +984,8 @@ class L10nEn extends L10n {
   String get stopListTitle => 'Stops on this route';
 
   @override
-  String get stopListHint => 'Tap a stop to continue from there.';
+  String get stopListHint =>
+      'Tap a stop to continue from there. Long-press to edit it.';
 
   @override
   String startFromTitle(String label) {
@@ -1140,4 +1141,54 @@ class L10nEn extends L10n {
 
   @override
   String get paletteHaitatsu => 'Haitatsu (brand)';
+
+  @override
+  String get editStop => 'Edit this house';
+
+  @override
+  String get navViewOn => 'Navigation view (heading up)';
+
+  @override
+  String get navViewOff => 'Map view (north up)';
+
+  @override
+  String get goStraight => 'Go straight';
+
+  @override
+  String get turnLeft => 'Turn left';
+
+  @override
+  String get turnRight => 'Turn right';
+
+  @override
+  String get turnSlightLeft => 'Bear left';
+
+  @override
+  String get turnSlightRight => 'Bear right';
+
+  @override
+  String get turnSharpLeft => 'Sharp left';
+
+  @override
+  String get turnSharpRight => 'Sharp right';
+
+  @override
+  String get turnUturn => 'Turn around';
+
+  @override
+  String get arriveLeft => 'House on the LEFT';
+
+  @override
+  String get arriveRight => 'House on the RIGHT';
+
+  @override
+  String navTotal(String dist) {
+    return '$dist left';
+  }
+
+  @override
+  String get zoomIn => 'Zoom in';
+
+  @override
+  String get zoomOut => 'Zoom out';
 }

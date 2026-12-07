@@ -913,7 +913,7 @@ class L10nJa extends L10n {
   String get stopListTitle => 'ルートの配達先一覧';
 
   @override
-  String get stopListHint => 'タップするとそこから再開します。';
+  String get stopListHint => 'タップするとそこから再開します。長押しで編集。';
 
   @override
   String startFromTitle(String label) {
@@ -1065,4 +1065,54 @@ class L10nJa extends L10n {
 
   @override
   String get paletteHaitatsu => '配達ナビ';
+
+  @override
+  String get editStop => 'この配達先を編集';
+
+  @override
+  String get navViewOn => 'ナビ表示（進行方向が上）';
+
+  @override
+  String get navViewOff => '地図表示（北が上）';
+
+  @override
+  String get goStraight => '直進';
+
+  @override
+  String get turnLeft => '左折';
+
+  @override
+  String get turnRight => '右折';
+
+  @override
+  String get turnSlightLeft => '斜め左';
+
+  @override
+  String get turnSlightRight => '斜め右';
+
+  @override
+  String get turnSharpLeft => '大きく左折';
+
+  @override
+  String get turnSharpRight => '大きく右折';
+
+  @override
+  String get turnUturn => 'Uターン';
+
+  @override
+  String get arriveLeft => '配達先は左側';
+
+  @override
+  String get arriveRight => '配達先は右側';
+
+  @override
+  String navTotal(String dist) {
+    return '残り$dist';
+  }
+
+  @override
+  String get zoomIn => '拡大';
+
+  @override
+  String get zoomOut => '縮小';
 }

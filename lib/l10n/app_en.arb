@@ -567,7 +567,7 @@
   },
   "exitFinishHere": "Finish here",
   "stopListTitle": "Stops on this route",
-  "stopListHint": "Tap a stop to continue from there.",
+  "stopListHint": "Tap a stop to continue from there. Long-press to edit it.",
   "startFromTitle": "Continue from no. {label}?",
   "startFromBody": "If you already delivered up to here (e.g. after leaving by accident), mark the earlier stops as delivered.",
   "startFromMarkBefore": "Mark earlier as delivered",
@@ -683,5 +683,28 @@
       }
     }
   },
-  "paletteHaitatsu": "Haitatsu (brand)"
+  "paletteHaitatsu": "Haitatsu (brand)",
+  "editStop": "Edit this house",
+  "navViewOn": "Navigation view (heading up)",
+  "navViewOff": "Map view (north up)",
+  "goStraight": "Go straight",
+  "turnLeft": "Turn left",
+  "turnRight": "Turn right",
+  "turnSlightLeft": "Bear left",
+  "turnSlightRight": "Bear right",
+  "turnSharpLeft": "Sharp left",
+  "turnSharpRight": "Sharp right",
+  "turnUturn": "Turn around",
+  "arriveLeft": "House on the LEFT",
+  "arriveRight": "House on the RIGHT",
+  "navTotal": "{dist} left",
+  "@navTotal": {
+    "placeholders": {
+      "dist": {
+        "type": "String"
+      }
+    }
+  },
+  "zoomIn": "Zoom in",
+  "zoomOut": "Zoom out"
 }

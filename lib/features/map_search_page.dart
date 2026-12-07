@@ -293,6 +293,7 @@ class _MapSearchPageState extends State<MapSearchPage> {
             const SizedBox(height: 4),
             PaperChips(papers: s.papers, types: _types),
           ],
+          NoteLine(s.note, maxLines: 1),
         ],
       ),
       onTap: () => _openStop(s),

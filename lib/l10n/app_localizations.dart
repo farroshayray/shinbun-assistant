@@ -1698,7 +1698,7 @@ abstract class L10n {
   /// No description provided for @stopListHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap a stop to continue from there.'**
+  /// **'Tap a stop to continue from there. Long-press to edit it.'**
   String get stopListHint;
 
   /// No description provided for @startFromTitle.
@@ -1964,6 +1964,102 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Haitatsu (brand)'**
   String get paletteHaitatsu;
+
+  /// No description provided for @editStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this house'**
+  String get editStop;
+
+  /// No description provided for @navViewOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation view (heading up)'**
+  String get navViewOn;
+
+  /// No description provided for @navViewOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Map view (north up)'**
+  String get navViewOff;
+
+  /// No description provided for @goStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Go straight'**
+  String get goStraight;
+
+  /// No description provided for @turnLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn left'**
+  String get turnLeft;
+
+  /// No description provided for @turnRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn right'**
+  String get turnRight;
+
+  /// No description provided for @turnSlightLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear left'**
+  String get turnSlightLeft;
+
+  /// No description provided for @turnSlightRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Bear right'**
+  String get turnSlightRight;
+
+  /// No description provided for @turnSharpLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp left'**
+  String get turnSharpLeft;
+
+  /// No description provided for @turnSharpRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharp right'**
+  String get turnSharpRight;
+
+  /// No description provided for @turnUturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn around'**
+  String get turnUturn;
+
+  /// No description provided for @arriveLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'House on the LEFT'**
+  String get arriveLeft;
+
+  /// No description provided for @arriveRight.
+  ///
+  /// In en, this message translates to:
+  /// **'House on the RIGHT'**
+  String get arriveRight;
+
+  /// No description provided for @navTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{dist} left'**
+  String navTotal(String dist);
+
+  /// No description provided for @zoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get zoomIn;
+
+  /// No description provided for @zoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get zoomOut;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
