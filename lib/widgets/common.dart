@@ -268,9 +268,12 @@ class HousePlaceholder extends StatelessWidget {
 
 /// Lencana sisi kiri/kanan.
 class SideBadge extends StatelessWidget {
-  const SideBadge(this.side, {super.key, this.big = false});
+  const SideBadge(this.side, {super.key, this.big = false, this.fontSize});
   final Side? side;
   final bool big;
+
+  /// Ukuran teks khusus (menimpa [big]), mis. 18 di atas foto antar.
+  final double? fontSize;
 
   static const leftColor = Color(0xFF7B1FA2);
   static const rightColor = Color(0xFF00796B);
@@ -278,11 +281,12 @@ class SideBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final fs = fontSize ?? (big ? 28.0 : 12.0);
     if (side == null) {
       return Text(
         '?',
         style: TextStyle(
-          fontSize: big ? 28 : 14,
+          fontSize: fs + 2,
           color: Theme.of(context).colorScheme.outline,
         ),
       );
@@ -292,31 +296,28 @@ class SideBadge extends StatelessWidget {
     final icon = Icon(
       left ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
       color: Colors.white,
-      size: big ? 34 : 14,
+      size: fs * 1.2,
     );
     return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: big ? 14 : 7,
-        vertical: big ? 6 : 2,
-      ),
+      padding: EdgeInsets.symmetric(horizontal: fs * 0.55, vertical: fs * 0.2),
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(big ? 14 : 6),
+        borderRadius: BorderRadius.circular(fs * 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (left) icon,
-          if (left) SizedBox(width: big ? 4 : 2),
+          if (left) SizedBox(width: fs * 0.15),
           Text(
             left ? l.sideLeft : l.sideRight,
             style: TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w900,
-              fontSize: big ? 28 : 12,
+              fontSize: fs,
             ),
           ),
-          if (!left) SizedBox(width: big ? 4 : 2),
+          if (!left) SizedBox(width: fs * 0.15),
           if (!left) icon,
         ],
       ),

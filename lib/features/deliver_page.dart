@@ -1640,7 +1640,7 @@ class _DeliverPageState extends State<DeliverPage> {
         ),
     ];
 
-    final Widget bottom = door && next != null
+    final Widget info = door && next != null
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1651,16 +1651,16 @@ class _DeliverPageState extends State<DeliverPage> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: 18,
                   fontWeight: FontWeight.w900,
                   shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
                 ),
               ),
               const SizedBox(height: 4),
-              PaperChips(papers: units[next].papers, types: _types, big: true),
+              PaperChips(papers: units[next].papers, types: _types),
             ],
           )
-        : PaperChips(papers: s.papers, types: _types, big: true);
+        : PaperChips(papers: s.papers, types: _types);
 
     return Material(
       color: _arrived
@@ -1703,9 +1703,9 @@ class _DeliverPageState extends State<DeliverPage> {
                   pills: pills,
                   arrived: _arrived,
                   arrivedColor: arrivalColor,
-                  side: SideBadge(s.side, big: true),
+                  side: SideBadge(s.side, fontSize: 18),
                   distance: Container(
-                    padding: const EdgeInsets.fromLTRB(4, 2, 12, 2),
+                    padding: const EdgeInsets.fromLTRB(4, 3, 10, 3),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.55),
                       borderRadius: BorderRadius.circular(24),
@@ -1713,20 +1713,20 @@ class _DeliverPageState extends State<DeliverPage> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _directionArrow(color: Colors.white, size: 34),
+                        _directionArrow(color: Colors.white, size: 22),
                         const SizedBox(width: 2),
                         Text(
                           dist == null ? 'GPS…' : formatDistance(dist),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 22,
+                            fontSize: 17,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  bottom: bottom,
+                  info: info,
                   editTooltip: l.editStop,
                   onEdit: () => _editStop(_idx),
                   onOpenPhoto: (i) => _showPhotos(s, i),

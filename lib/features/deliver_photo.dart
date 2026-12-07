@@ -21,7 +21,7 @@ class DeliverPhotoHero extends StatefulWidget {
     this.arrivedColor = const Color(0xFF2E7D32),
     required this.side,
     required this.distance,
-    required this.bottom,
+    required this.info,
     required this.onEdit,
     required this.onOpenPhoto,
     this.editTooltip,
@@ -35,7 +35,10 @@ class DeliverPhotoHero extends StatefulWidget {
   final List<Widget> pills;
   final bool arrived;
   final Color arrivedColor;
-  final Widget side, distance, bottom;
+  final Widget side, distance;
+
+  /// Info di bawah judul (koran, atau kamar berikutnya untuk gedung).
+  final Widget info;
   final VoidCallback onEdit;
   final ValueChanged<int> onOpenPhoto;
   final String? editTooltip;
@@ -120,14 +123,14 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: c.maxHeight * (compact ? 0.5 : 0.42),
+                  height: c.maxHeight * (compact ? 0.55 : 0.42),
                   child: _gradient(top: true),
                 ),
                 Positioned(
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  height: c.maxHeight * (compact ? 0.6 : 0.5),
+                  height: c.maxHeight * 0.24,
                   child: _gradient(top: false),
                 ),
 
@@ -191,6 +194,8 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 6),
+                      w.info,
                       if (w.pills.isNotEmpty) ...[
                         const SizedBox(height: 6),
                         Wrap(spacing: 6, runSpacing: 4, children: w.pills),
@@ -259,26 +264,17 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                     ),
                   ),
 
-                // ---- Bawah: sisi, arah + jarak, koran ----
+                // ---- Bawah: satu baris tipis — sisi & arah + jarak ----
                 Positioned(
                   left: 10,
                   right: 10,
                   bottom: 10,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(child: w.side),
-                          const SizedBox(width: 8),
-                          w.distance,
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      w.bottom,
+                      Flexible(child: w.side),
+                      const SizedBox(width: 8),
+                      w.distance,
                     ],
                   ),
                 ),
