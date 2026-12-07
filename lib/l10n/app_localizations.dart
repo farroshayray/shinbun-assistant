@@ -2060,6 +2060,30 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get zoomOut;
+
+  /// No description provided for @snapTrackTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tidy route along roads'**
+  String get snapTrackTip;
+
+  /// No description provided for @snapTrackOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Route tidied to follow roads (original recording unchanged)'**
+  String get snapTrackOn;
+
+  /// No description provided for @snapTrackOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the original recorded route'**
+  String get snapTrackOff;
+
+  /// No description provided for @snapTrackNoMap.
+  ///
+  /// In en, this message translates to:
+  /// **'No offline map for this area: route can\'t be tidied'**
+  String get snapTrackNoMap;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

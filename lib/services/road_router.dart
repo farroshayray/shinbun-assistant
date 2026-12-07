@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:vector_map_tiles/vector_map_tiles.dart';
 
 import 'map_service.dart';
+import 'route_guide.dart';
 import 'tile_math.dart';
 
 /// Rute mengikuti jalan, dihitung **offline** dari data jalan di peta yang
@@ -45,6 +46,268 @@ class RoadRouter {
     if (data.isEmpty) return null;
     return Isolate.run(() => routeFromTiles(data, z, from, to));
   }
+
+  /// Batas tile untuk merapikan rute.
+  static const maxTrackTiles = 200;
+
+  /// Ruas rute yang dirapikan mengikuti jalan di peta offline (lihat
+  /// [buildLegs]). Null bila peta offline tidak ada / tidak mencakup.
+  Future<List<List<LatLng>>?> legs(
+    List<LatLng> points,
+    List<List<LatLng>> tracks,
+    List<int> legTrack,
+  ) async {
+    if (points.length < 2) return null;
+    final provider = await MapService.instance.provider();
+    if (provider == null) return null;
+    final z = math.min(zoom, provider.maximumZoom);
+    final tiles = tilesForTrack([...points, for (final t in tracks) ...t], z);
+    if (tiles.isEmpty || tiles.length > maxTrackTiles) return null;
+    final data = <(int, int, Uint8List)>[];
+    for (final t in tiles) {
+      try {
+        data.add((t.x, t.y, await provider.provide(TileIdentity(z, t.x, t.y))));
+      } catch (_) {}
+    }
+    if (data.isEmpty) return null;
+    return Isolate.run(() => legsFromTiles(data, z, points, tracks, legTrack));
+  }
+}
+
+/// Tile yang mencakup seluruh [track] + ±100 m.
+List<TileXYZ> tilesForTrack(List<LatLng> track, int z) {
+  var minLat = 90.0, maxLat = -90.0, minLng = 180.0, maxLng = -180.0;
+  for (final p in track) {
+    minLat = math.min(minLat, p.latitude);
+    maxLat = math.max(maxLat, p.latitude);
+    minLng = math.min(minLng, p.longitude);
+    maxLng = math.max(maxLng, p.longitude);
+  }
+  const mLat = 0.0009, mLng = 0.0011;
+  final x0 = lonToTileX(minLng - mLng, z), x1 = lonToTileX(maxLng + mLng, z);
+  final y0 = latToTileY(maxLat + mLat, z), y1 = latToTileY(minLat - mLat, z);
+  return [
+    for (var x = x0; x <= x1; x++)
+      for (var y = y0; y <= y1; y++) (z: z, x: x, y: y),
+  ];
+}
+
+/// Dijalankan di isolate: baca tile → graf → ruas (lihat [buildLegs]).
+List<List<LatLng>> legsFromTiles(
+  List<(int, int, Uint8List)> tiles,
+  int z,
+  List<LatLng> points,
+  List<List<LatLng>> tracks,
+  List<int> legTrack,
+) {
+  final g = points.isEmpty
+      ? null
+      : RoadGraph.build(roadLinesFromTiles(tiles), z, points.first.latitude);
+  return buildLegs(g, points, tracks, legTrack);
+}
+
+// ---------------------------------------------------------------------------
+// Merapikan rute: ruas antar rumah.
+
+typedef _P = (double, double);
+
+double _d(_P a, _P b) =>
+    math.sqrt(math.pow(a.$1 - b.$1, 2) + math.pow(a.$2 - b.$2, 2));
+
+/// Buang "taji": jejak yang keluar sebentar lalu kembali ke titik yang sama
+/// (naik-turun sepeda, jalan ke pintu rumah lalu balik, GPS mundur-maju).
+/// [closePx]: jarak kembali; [minOutPx]: minimal keluar lebih jauh dari
+/// titik kembalinya; [maxOutPx]: batas seberapa jauh keluar;
+/// [maxPathPx]: panjang maksimal taji.
+List<_P> _removeSpurs(
+  List<_P> p, {
+  required double closePx,
+  required double minOutPx,
+  required double maxOutPx,
+  required double maxPathPx,
+}) {
+  final out = <_P>[];
+  var i = 0;
+  while (i < p.length) {
+    out.add(p[i]);
+    var best = -1;
+    var len = 0.0, maxEx = 0.0;
+    for (var j = i + 1; j < p.length; j++) {
+      len += _d(p[j - 1], p[j]);
+      if (len > maxPathPx) break;
+      final dij = _d(p[i], p[j]);
+      if (dij > maxEx) maxEx = dij;
+      if (maxEx > maxOutPx) break;
+      // Benar-benar keluar lalu kembali (bukan sekadar maju lurus).
+      if (dij <= closePx && maxEx - dij >= minOutPx) best = j;
+    }
+    i = best > 0 ? best : i + 1;
+  }
+  return out;
+}
+
+/// Douglas–Peucker dalam piksel.
+List<_P> _simplify(List<_P> p, double tol) {
+  if (p.length < 3) return p;
+  final keep = List.filled(p.length, false)
+    ..[0] = true
+    ..[p.length - 1] = true;
+  final stack = [(0, p.length - 1)];
+  while (stack.isNotEmpty) {
+    final (a, b) = stack.removeLast();
+    if (b - a < 2) continue;
+    var far = -1.0, idx = -1;
+    for (var i = a + 1; i < b; i++) {
+      final (_, _, d, _) = _project(p[i], p[a].$1, p[a].$2, p[b].$1, p[b].$2);
+      if (d > far) {
+        far = d;
+        idx = i;
+      }
+    }
+    if (far > tol) {
+      keep[idx] = true;
+      stack
+        ..add((a, idx))
+        ..add((idx, b));
+    }
+  }
+  return [
+    for (var i = 0; i < p.length; i++)
+      if (keep[i]) p[i],
+  ];
+}
+
+/// Ruas-ruas rute yang dirapikan, dari titik ke titik berurutan
+/// ([points]: start lalu rumah-rumah). Ruas k menghubungkan points[k] ke
+/// points[k+1] dan **selalu diawali & diakhiri tepat di kedua titik itu**,
+/// jadi rangkaian ruas tidak pernah putus.
+///
+/// Bentuk tiap ruas:
+/// - **ikut jalan di peta** (A) bila jalur di jalan memang pendek (rumah
+///   bersebelahan, tidak perlu memutar), atau bila jejak rekaman memang
+///   menyusuri jalan itu;
+/// - **jejak asli** (B, taji/bolak-balik dibuang & dihaluskan) bila jejak
+///   lewat tempat yang tidak ada di peta (jalan tembus, gang);
+/// - garis lurus bila tidak ada keduanya.
+/// Penghubung rumah → jalan terdekat sama untuk ruas masuk & keluar, jadi
+/// keluar dari pintu (mis. apartemen) mengikuti garis masuknya.
+///
+/// [tracks]: jejak tiap wilayah; [legTrack] k: indeks jejak untuk ruas k
+/// (-1 = tidak ada jejak, mis. pindah wilayah).
+List<List<LatLng>> buildLegs(
+  RoadGraph? g,
+  List<LatLng> points,
+  List<List<LatLng>> tracks,
+  List<int> legTrack,
+) {
+  final legs = <List<LatLng>>[];
+  for (var k = 0; k + 1 < points.length; k++) {
+    final ti = k < legTrack.length ? legTrack[k] : -1;
+    legs.add(
+      _buildLeg(
+        g,
+        points[k],
+        points[k + 1],
+        ti >= 0 && ti < tracks.length ? tracks[ti] : const [],
+      ),
+    );
+  }
+  return legs;
+}
+
+/// Jarak [p] ke garis [path] (piksel).
+double _distToPath(_P p, List<_P> path) {
+  var best = double.infinity;
+  for (var i = 0; i + 1 < path.length; i++) {
+    final (_, _, d, _) = _project(
+      p,
+      path[i].$1,
+      path[i].$2,
+      path[i + 1].$1,
+      path[i + 1].$2,
+    );
+    if (d < best) best = d;
+  }
+  return path.length == 1 ? _d(p, path.first) : best;
+}
+
+double _len(List<_P> p) {
+  var s = 0.0;
+  for (var i = 1; i < p.length; i++) {
+    s += _d(p[i - 1], p[i]);
+  }
+  return s;
+}
+
+List<LatLng> _buildLeg(
+  RoadGraph? g,
+  LatLng from,
+  LatLng to,
+  List<LatLng> track,
+) {
+  final straight = [from, to];
+  final z = g?.z ?? 15;
+  final m = g == null ? 4.0 : 1 / g.mpp; // piksel per meter
+  final pf = _toPx(from, z), pt = _toPx(to, z);
+  final straightPx = _d(pf, pt);
+  if (straightPx < 0.5 * m) return straight;
+
+  // Jejak asli antara kedua titik (taji dibuang).
+  final slice = trackSlice(from, to, track);
+  List<_P>? raw;
+  if (slice != null && slice.length > 1) {
+    raw = _removeSpurs(
+      [for (final p in slice) _toPx(p, z)],
+      closePx: 7 * m,
+      minOutPx: 6 * m,
+      maxOutPx: 35 * m,
+      maxPathPx: 120 * m,
+    );
+  }
+  final rawLen = raw == null
+      ? null
+      : _d(pf, raw.first) + _len(raw) + _d(raw.last, pt);
+
+  // A: lewat jalan.
+  List<_P>? road;
+  if (g != null) {
+    final sf = g.snapNear(pf, 25 * m), st = g.snapNear(pt, 25 * m);
+    if (sf != null && st != null) {
+      final limit = math.max(
+        straightPx * 3 + 60 * m,
+        (rawLen ?? 0) * 1.5 + 40 * m,
+      );
+      final path = g.pathBetween(sf, st, maxPx: limit);
+      if (path != null) road = [pf, ...path, pt];
+    }
+  }
+  final roadLen = road == null ? null : _len(road);
+
+  List<LatLng> out(List<_P> pts) => [
+    from,
+    for (var i = 1; i < pts.length - 1; i++) _toLatLng(pts[i], z),
+    to,
+  ];
+
+  if (road != null) {
+    // Jalur di jalan sudah pendek: tidak perlu memutar.
+    if (roadLen! <= straightPx * 1.3 + 15 * m) {
+      return out(_simplify(road, 0.5 * m));
+    }
+    if (raw != null) {
+      // Jejak memang menyusuri jalan itu.
+      final near = raw.where((p) => _distToPath(p, road!) <= 15 * m).length;
+      if (near >= raw.length * 0.85 && roadLen <= rawLen! * 1.3 + 20 * m) {
+        return out(_simplify(road, 0.5 * m));
+      }
+    } else if (roadLen <= straightPx * 2 + 30 * m) {
+      return out(_simplify(road, 0.5 * m));
+    }
+  }
+  if (raw != null) {
+    return out(_simplify([pf, ...raw, pt], 2.5 * m));
+  }
+  return straight;
 }
 
 /// Tile yang mencakup kotak dari [a] ke [b], diperluas supaya jalan memutar
@@ -331,142 +594,212 @@ List<LatLng>? routeOnRoads(
   LatLng to, {
   double snapM = 80,
 }) {
-  if (roads.isEmpty) return null;
-  // Meter per piksel global di lintang ini.
-  final mpp =
-      40075016.686 *
-      math.cos(from.latitude * math.pi / 180) /
-      (4096.0 * (1 << z));
+  final g = RoadGraph.build(roads, z, from.latitude);
+  if (g == null) return null;
+  final pf = _toPx(from, z), pt = _toPx(to, z);
+  final sf = g.snapAll(pf), st = g.snapAll(pt);
+  if (sf == null || st == null) return null;
+  if (sf.d * g.mpp > snapM || st.d * g.mpp > snapM) return null;
+  final path = g.pathBetween(sf, st);
+  if (path == null) return null;
+  return [from, for (final p in path) _toLatLng(p, z), to];
+}
 
-  // 1) Segmen unik (tile bertetangga menyimpan potongan yang sama di tepi).
-  final segs = <_Seg>[];
-  final seen = <String>{};
-  String k2(double x, double y) => '${(x * 4).round()},${(y * 4).round()}';
-  for (var li = 0; li < roads.length; li++) {
-    final p = roads[li].pts;
-    for (var i = 0; i + 1 < p.length; i++) {
-      final (ax, ay) = p[i];
-      final (bx, by) = p[i + 1];
-      if (ax == bx && ay == by) continue;
-      final a = k2(ax, ay), b = k2(bx, by);
-      final key = a.compareTo(b) < 0 ? '$a|$b' : '$b|$a';
-      if (!seen.add(key)) continue;
-      segs.add(_Seg(ax, ay, bx, by, li, roads[li].layered));
-    }
-  }
-  if (segs.isEmpty) return null;
+/// Titik di jalan hasil "tempel": edge (u, v), posisi (x, y), jarak ke titik
+/// asal (piksel).
+typedef RoadSnap = ({int u, int v, double x, double y, double d});
 
-  // 2) Persimpangan tanpa titik bersama (titik hilang karena penyederhanaan
-  //    tile, atau ujung jalan yang menempel di tengah jalan lain).
-  const cell = 64.0; // ±15 m
-  final grid = <int, List<int>>{};
-  int ck(int cx, int cy) => cx * 1000003 + cy;
-  for (var i = 0; i < segs.length; i++) {
-    final s = segs[i];
-    final cx0 = (math.min(s.ax, s.bx) / cell).floor();
-    final cx1 = (math.max(s.ax, s.bx) / cell).floor();
-    final cy0 = (math.min(s.ay, s.by) / cell).floor();
-    final cy1 = (math.max(s.ay, s.by) / cell).floor();
-    for (var cx = cx0; cx <= cx1; cx++) {
-      for (var cy = cy0; cy <= cy1; cy++) {
-        (grid[ck(cx, cy)] ??= []).add(i);
-      }
-    }
-  }
-  final tolPx = 1.5 / mpp; // ujung jalan ≤1.5 m dari jalan lain = tersambung
-  final checked = <int>{};
-  final links = <_Link>[];
-  for (final list in grid.values) {
-    for (var a = 0; a < list.length; a++) {
-      for (var b = a + 1; b < list.length; b++) {
-        final i = list[a], j = list[b];
-        final pairKey = i < j ? i * segs.length + j : j * segs.length + i;
-        if (!checked.add(pairKey)) continue;
-        _intersect(segs[i], segs[j], tolPx, links);
-      }
-    }
-  }
+/// Graf jaringan jalan dalam piksel global (zoom [z], extent 4096).
+class RoadGraph {
+  RoadGraph._(this.z, this.mpp);
+  final int z;
 
-  // 3) Graf: node = titik (dibulatkan ¼ piksel), edge = potongan segmen.
-  final ids = <String, int>{};
+  /// Meter per piksel global.
+  final double mpp;
   final xs = <double>[], ys = <double>[];
   final adj = <List<(int, double)>>[];
-  int node(double x, double y) => ids.putIfAbsent(k2(x, y), () {
-    xs.add(x);
-    ys.add(y);
-    adj.add([]);
-    return xs.length - 1;
-  });
-  void edge(int u, int v) {
-    if (u == v) return;
-    final d = math.sqrt(
-      math.pow(xs[u] - xs[v], 2) + math.pow(ys[u] - ys[v], 2),
+  final edges = <(int, int)>[];
+
+  /// Indeks ruang untuk edge (sel [_cell] piksel).
+  static const _cell = 64.0;
+  final _grid = <int, List<int>>{};
+  static int _ck(int cx, int cy) => cx * 1000003 + cy;
+
+  static RoadGraph? build(List<RoadLine> roads, int z, double lat) {
+    if (roads.isEmpty) return null;
+    final g = RoadGraph._(
+      z,
+      40075016.686 * math.cos(lat * math.pi / 180) / (4096.0 * (1 << z)),
     );
+    final mpp = g.mpp;
+
+    // 1) Segmen unik (tile bertetangga menyimpan potongan yang sama di tepi).
+    final segs = <_Seg>[];
+    final seen = <String>{};
+    String k2(double x, double y) => '${(x * 4).round()},${(y * 4).round()}';
+    for (var li = 0; li < roads.length; li++) {
+      final p = roads[li].pts;
+      for (var i = 0; i + 1 < p.length; i++) {
+        final (ax, ay) = p[i];
+        final (bx, by) = p[i + 1];
+        if (ax == bx && ay == by) continue;
+        final a = k2(ax, ay), b = k2(bx, by);
+        final key = a.compareTo(b) < 0 ? '$a|$b' : '$b|$a';
+        if (!seen.add(key)) continue;
+        segs.add(_Seg(ax, ay, bx, by, li, roads[li].layered));
+      }
+    }
+    if (segs.isEmpty) return null;
+
+    // 2) Persimpangan tanpa titik bersama (titik hilang karena
+    //    penyederhanaan tile, atau ujung jalan yang menempel di tengah jalan
+    //    lain).
+    final grid = <int, List<int>>{};
+    for (var i = 0; i < segs.length; i++) {
+      final s = segs[i];
+      for (final c in _cells(s.ax, s.ay, s.bx, s.by)) {
+        (grid[c] ??= []).add(i);
+      }
+    }
+    final tolPx = 1.5 / mpp; // ujung jalan ≤1.5 m dari jalan lain = tersambung
+    final checked = <int>{};
+    final links = <_Link>[];
+    for (final list in grid.values) {
+      for (var a = 0; a < list.length; a++) {
+        for (var b = a + 1; b < list.length; b++) {
+          final i = list[a], j = list[b];
+          final pairKey = i < j ? i * segs.length + j : j * segs.length + i;
+          if (!checked.add(pairKey)) continue;
+          _intersect(segs[i], segs[j], tolPx, links);
+        }
+      }
+    }
+
+    // 3) Graf: node = titik (dibulatkan ¼ piksel), edge = potongan segmen.
+    final ids = <String, int>{};
+    int node(double x, double y) => ids.putIfAbsent(k2(x, y), () {
+      g.xs.add(x);
+      g.ys.add(y);
+      g.adj.add([]);
+      return g.xs.length - 1;
+    });
+    for (final s in segs) {
+      final ts = [0.0, ...s.cuts, 1.0]..sort();
+      var prev = node(s.ax, s.ay);
+      for (final t in ts.skip(1)) {
+        final cur = node(s.ax + (s.bx - s.ax) * t, s.ay + (s.by - s.ay) * t);
+        if (cur != prev) g._addEdge(prev, cur);
+        prev = cur;
+      }
+    }
+    for (final (x1, y1, x2, y2) in links) {
+      g._addEdge(node(x1, y1), node(x2, y2));
+    }
+    return g;
+  }
+
+  static Iterable<int> _cells(
+    double ax,
+    double ay,
+    double bx,
+    double by,
+  ) sync* {
+    final cx0 = (math.min(ax, bx) / _cell).floor();
+    final cx1 = (math.max(ax, bx) / _cell).floor();
+    final cy0 = (math.min(ay, by) / _cell).floor();
+    final cy1 = (math.max(ay, by) / _cell).floor();
+    for (var cx = cx0; cx <= cx1; cx++) {
+      for (var cy = cy0; cy <= cy1; cy++) {
+        yield _ck(cx, cy);
+      }
+    }
+  }
+
+  double _dist(int u, int v) =>
+      math.sqrt(math.pow(xs[u] - xs[v], 2) + math.pow(ys[u] - ys[v], 2));
+
+  void _link(int u, int v) {
+    final d = _dist(u, v);
     adj[u].add((v, d));
     adj[v].add((u, d));
   }
 
-  final edges = <(int, int)>[];
-  for (final s in segs) {
-    final ts = [0.0, ...s.cuts, 1.0]..sort();
-    var prev = node(s.ax, s.ay);
-    for (final t in ts.skip(1)) {
-      final cur = node(s.ax + (s.bx - s.ax) * t, s.ay + (s.by - s.ay) * t);
-      if (cur != prev) {
-        edge(prev, cur);
-        edges.add((prev, cur));
-      }
-      prev = cur;
+  void _addEdge(int u, int v) {
+    if (u == v) return;
+    _link(u, v);
+    edges.add((u, v));
+    for (final c in _cells(xs[u], ys[u], xs[v], ys[v])) {
+      (_grid[c] ??= []).add(edges.length - 1);
     }
   }
 
-  for (final (x1, y1, x2, y2) in links) {
-    edge(node(x1, y1), node(x2, y2));
+  RoadSnap? _snapEdge(int e, (double, double) p) {
+    final (u, v) = edges[e];
+    final (qx, qy, d, _) = _project(p, xs[u], ys[u], xs[v], ys[v]);
+    return (u: u, v: v, x: qx, y: qy, d: d);
   }
 
-  // 4) Tempelkan titik awal & tujuan ke jalan terdekat.
-  (int, int, double, double, double)? snap((double, double) p) {
-    var best = double.infinity;
-    (int, int, double, double, double)? res;
-    for (final (u, v) in edges) {
-      final (qx, qy, d, _) = _project(p, xs[u], ys[u], xs[v], ys[v]);
-      if (d < best) {
-        best = d;
-        res = (u, v, qx, qy, d);
+  /// Jalan terdekat dari [p] (piksel) dalam radius [maxPx] (cepat, pakai
+  /// indeks ruang).
+  RoadSnap? snapNear((double, double) p, double maxPx) {
+    final r = (maxPx / _cell).ceil();
+    final cx = (p.$1 / _cell).floor(), cy = (p.$2 / _cell).floor();
+    RoadSnap? best;
+    final seen = <int>{};
+    for (var x = cx - r; x <= cx + r; x++) {
+      for (var y = cy - r; y <= cy + r; y++) {
+        for (final e in _grid[_ck(x, y)] ?? const <int>[]) {
+          if (!seen.add(e)) continue;
+          final s = _snapEdge(e, p)!;
+          if (s.d <= maxPx && (best == null || s.d < best.d)) best = s;
+        }
       }
     }
-    return res;
+    return best;
   }
 
-  final pf = _toPx(from, z), pt = _toPx(to, z);
-  final sf = snap(pf), st = snap(pt);
-  if (sf == null || st == null) return null;
-  if (sf.$5 * mpp > snapM || st.$5 * mpp > snapM) return null;
-
-  final start = xs.length;
-  xs.add(sf.$3);
-  ys.add(sf.$4);
-  adj.add([]);
-  final goal = xs.length;
-  xs.add(st.$3);
-  ys.add(st.$4);
-  adj.add([]);
-  edge(start, sf.$1);
-  edge(start, sf.$2);
-  edge(goal, st.$1);
-  edge(goal, st.$2);
-  final sameEdge = {sf.$1, sf.$2}.containsAll([st.$1, st.$2]) && sf.$1 != sf.$2;
-  if (sameEdge) edge(start, goal);
-
-  // 5) A*.
-  final path = _astar(start, goal, xs, ys, adj);
-  if (path == null) return null;
-  final out = <LatLng>[from];
-  for (final n in path) {
-    out.add(_toLatLng((xs[n], ys[n]), z));
+  /// Jalan terdekat dari [p] di seluruh graf.
+  RoadSnap? snapAll((double, double) p) {
+    RoadSnap? best;
+    for (var e = 0; e < edges.length; e++) {
+      final s = _snapEdge(e, p)!;
+      if (best == null || s.d < best.d) best = s;
+    }
+    return best;
   }
-  out.add(to);
-  return out;
+
+  /// Jalur di jalan dari titik tempel [a] ke [b] (piksel), termasuk kedua
+  /// ujungnya. [maxPx]: batas panjang (pencarian dihentikan lebih awal).
+  List<(double, double)>? pathBetween(RoadSnap a, RoadSnap b, {double? maxPx}) {
+    final start = xs.length, goal = start + 1;
+    xs
+      ..add(a.x)
+      ..add(b.x);
+    ys
+      ..add(a.y)
+      ..add(b.y);
+    adj
+      ..add([])
+      ..add([]);
+    final touched = {a.u, a.v, b.u, b.v};
+    _link(start, a.u);
+    _link(start, a.v);
+    _link(goal, b.u);
+    _link(goal, b.v);
+    final sameEdge = {a.u, a.v}.containsAll([b.u, b.v]);
+    if (sameEdge) _link(start, goal);
+    try {
+      final path = _astar(start, goal, xs, ys, adj, maxCost: maxPx);
+      return path == null ? null : [for (final n in path) (xs[n], ys[n])];
+    } finally {
+      for (final n in touched) {
+        adj[n].removeWhere((e) => e.$1 >= start);
+      }
+      xs.removeRange(start, xs.length);
+      ys.removeRange(start, ys.length);
+      adj.removeRange(start, adj.length);
+    }
+  }
 }
 
 /// Titik terdekat pada segmen AB dari p: (x, y, jarak, t).
@@ -545,8 +878,9 @@ List<int>? _astar(
   int goal,
   List<double> xs,
   List<double> ys,
-  List<List<(int, double)>> adj,
-) {
+  List<List<(int, double)>> adj, {
+  double? maxCost,
+}) {
   double h(int n) =>
       math.sqrt(math.pow(xs[n] - xs[goal], 2) + math.pow(ys[n] - ys[goal], 2));
   final g = <int, double>{start: 0};
@@ -565,6 +899,7 @@ List<int>? _astar(
       return path.reversed.toList();
     }
     if (!closed.add(cur)) continue;
+    if (maxCost != null && g[cur]! + h(cur) > maxCost) return null;
     for (final (nb, w) in adj[cur]) {
       final ng = g[cur]! + w;
       if (ng < (g[nb] ?? double.infinity)) {

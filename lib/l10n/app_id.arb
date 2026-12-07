@@ -326,5 +326,9 @@
   "arriveRight": "Rumah di KANAN",
   "navTotal": "sisa {dist}",
   "zoomIn": "Perbesar",
-  "zoomOut": "Perkecil"
+  "zoomOut": "Perkecil",
+  "snapTrackTip": "Rapikan rute mengikuti jalan",
+  "snapTrackOn": "Rute dirapikan mengikuti jalan (rekaman asli tetap)",
+  "snapTrackOff": "Menampilkan rute asli hasil rekam",
+  "snapTrackNoMap": "Belum ada peta offline di area ini: rute tidak bisa dirapikan"
 }

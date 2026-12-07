@@ -326,5 +326,9 @@
   "arriveRight": "配達先は右側",
   "navTotal": "残り{dist}",
   "zoomIn": "拡大",
-  "zoomOut": "縮小"
+  "zoomOut": "縮小",
+  "snapTrackTip": "ルートを道路に合わせる",
+  "snapTrackOn": "ルートを道路に合わせて整えました（記録はそのまま）",
+  "snapTrackOff": "記録したままのルートを表示",
+  "snapTrackNoMap": "この地域のオフライン地図がないため、ルートを整えられません"
 }

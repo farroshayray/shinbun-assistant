@@ -1139,4 +1139,18 @@ class L10nId extends L10n {
 
   @override
   String get zoomOut => 'Perkecil';
+
+  @override
+  String get snapTrackTip => 'Rapikan rute mengikuti jalan';
+
+  @override
+  String get snapTrackOn =>
+      'Rute dirapikan mengikuti jalan (rekaman asli tetap)';
+
+  @override
+  String get snapTrackOff => 'Menampilkan rute asli hasil rekam';
+
+  @override
+  String get snapTrackNoMap =>
+      'Belum ada peta offline di area ini: rute tidak bisa dirapikan';
 }

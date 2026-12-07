@@ -1191,4 +1191,18 @@ class L10nEn extends L10n {
 
   @override
   String get zoomOut => 'Zoom out';
+
+  @override
+  String get snapTrackTip => 'Tidy route along roads';
+
+  @override
+  String get snapTrackOn =>
+      'Route tidied to follow roads (original recording unchanged)';
+
+  @override
+  String get snapTrackOff => 'Showing the original recorded route';
+
+  @override
+  String get snapTrackNoMap =>
+      'No offline map for this area: route can\'t be tidied';
 }

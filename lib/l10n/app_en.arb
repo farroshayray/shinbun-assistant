@@ -706,5 +706,9 @@
     }
   },
   "zoomIn": "Zoom in",
-  "zoomOut": "Zoom out"
+  "zoomOut": "Zoom out",
+  "snapTrackTip": "Tidy route along roads",
+  "snapTrackOn": "Route tidied to follow roads (original recording unchanged)",
+  "snapTrackOff": "Showing the original recorded route",
+  "snapTrackNoMap": "No offline map for this area: route can't be tidied"
 }

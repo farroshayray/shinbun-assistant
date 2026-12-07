@@ -1115,4 +1115,16 @@ class L10nJa extends L10n {
 
   @override
   String get zoomOut => '縮小';
+
+  @override
+  String get snapTrackTip => 'ルートを道路に合わせる';
+
+  @override
+  String get snapTrackOn => 'ルートを道路に合わせて整えました（記録はそのまま）';
+
+  @override
+  String get snapTrackOff => '記録したままのルートを表示';
+
+  @override
+  String get snapTrackNoMap => 'この地域のオフライン地図がないため、ルートを整えられません';
 }

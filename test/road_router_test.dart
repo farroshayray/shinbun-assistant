@@ -194,4 +194,109 @@ void main() {
     expect(tiles.any((t) => t.x == _tx && t.y == _ty), isTrue);
     expect(tiles.length, inInclusiveRange(4, 25));
   });
+
+  group('ruas antar rumah', () {
+    // Jalan lurus barat→timur di y=1000 lalu belok ke selatan di x=3000.
+    final bytes = _tile([
+      (
+        pts: [(0, 1000), (3000, 1000), (3000, 4000)],
+        kind: 'minor_road',
+        bridge: false,
+      ),
+    ]);
+    double offRoad(LatLng p) {
+      final (x, y) = _px(p);
+      final d1 = x <= 3000 ? (y - 1000).abs() : double.infinity;
+      final d2 = y >= 1000 ? (x - 3000).abs() : double.infinity;
+      return math.min(d1, d2) * 0.245; // meter
+    }
+
+    List<List<LatLng>> legs(List<LatLng> points, List<LatLng> track) =>
+        legsFromTiles(
+          [(_tx, _ty, bytes)],
+          _z,
+          points,
+          [track],
+          List.filled(points.length - 1, 0),
+        );
+
+    test('rumah bersebelahan: ikut jalan, jejak melingkar diabaikan', () {
+      final a = _ll(1000, 1010), b = _ll(1100, 1010); // ±25 m
+      // Jejak: dari a melingkar jauh ke utara lalu ke b.
+      final track = [
+        for (var t = 0; t <= 20; t++)
+          _ll(1000 + 100 * t / 20, 1010 - 300 * math.sin(math.pi * t / 20)),
+      ];
+      final r = legs([a, b], track).single;
+      expect(r.first, a);
+      expect(r.last, b);
+      expect(pathLength(r), lessThan(distanceM(a, b) * 1.3 + 15));
+    });
+
+    test('jalan tembus jauh dari jalan: jejak asli dipakai', () {
+      final a = _ll(500, 1000), b = _ll(3000, 3500);
+      final track = <LatLng>[
+        for (var t = 0; t <= 20; t++)
+          _ll(500 + 2500 * t / 20, 1000 + 2500 * t / 20),
+      ];
+      final r = legs([a, b], track).single;
+      expect(remainingAlong(r, _ll(1750, 2250), maxOffM: 1), isNotNull);
+    });
+
+    test('jejak menyusuri jalan yang berbelok: ikut jalan', () {
+      final a = _ll(1500, 1000), b = _ll(3000, 2500);
+      final rnd = math.Random(3);
+      final track = <LatLng>[
+        for (var x = 1500.0; x <= 3000; x += 20)
+          _ll(x, 1000 + (rnd.nextDouble() - 0.5) * 60),
+        for (var y = 1020.0; y <= 2500; y += 20)
+          _ll(3000 + (rnd.nextDouble() - 0.5) * 60, y),
+      ];
+      final r = legs([a, b], track).single;
+      for (final p in r) {
+        expect(offRoad(p), lessThan(1.0), reason: '$p');
+      }
+    });
+
+    test('pintu jauh dari jalan: masuk & keluar lewat penghubung yang sama', () {
+      final h1 = _ll(1000, 1000), door = _ll(1500, 920), h3 = _ll(2000, 1000);
+      final r = legs([h1, door, h3], const []);
+      expect(r, hasLength(2));
+      // Titik sebelum pintu di ruas masuk = titik setelah pintu di ruas keluar.
+      expect(r[0].last, door);
+      expect(r[1].first, door);
+      expect(r[0][r[0].length - 2], r[1][1]);
+      expect(offRoad(r[1][1]), lessThan(1.0));
+    });
+
+    test('rangkaian ruas selalu tersambung di setiap rumah', () {
+      final pts = [
+        _ll(200, 1000),
+        _ll(900, 1010),
+        _ll(1600, 990),
+        _ll(3010, 1600),
+        _ll(3700, 3700), // jauh dari jalan & jejak → garis lurus
+      ];
+      final track = [
+        for (var x = 200.0; x <= 3000; x += 25) _ll(x, 1000),
+        for (var y = 1000.0; y <= 1600; y += 25) _ll(3000, y),
+      ];
+      final r = legs(pts, track);
+      expect(r, hasLength(pts.length - 1));
+      for (var k = 0; k < r.length; k++) {
+        expect(r[k].first, pts[k]);
+        expect(r[k].last, pts[k + 1]);
+      }
+    });
+  });
+}
+
+(double, double) _px(LatLng p) {
+  final n = 4096.0 * (1 << _z);
+  final x = (p.longitude + 180) / 360 * n - _tx * 4096;
+  final lat = p.latitude * math.pi / 180;
+  final y =
+      (1 - math.log(math.tan(lat) + 1 / math.cos(lat)) / math.pi) / 2 * n -
+      _ty * 4096;
+  return (x, y);
 }

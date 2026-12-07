@@ -92,6 +92,103 @@ class _DeliverPageState extends State<DeliverPage> {
   static const _navViewKey = 'nav_view';
   bool _navView = true;
 
+  /// Rute dirapikan mengikuti jalan di peta offline (jejak asli tetap
+  /// tersimpan; ini hanya tampilan saat antar). Diingat di pengaturan.
+  static const _snapKey = 'snap_track';
+  bool _snapTrack = false;
+  bool _snapping = false;
+
+  /// Ruas rute yang dirapikan (start → rumah 1 → rumah 2 → …, lihat
+  /// [buildLegs]). Disimpan per susunan rute selama aplikasi terbuka.
+  static final _legsCache = <String, List<List<LatLng>>>{};
+  List<List<LatLng>>? _legs;
+  String? _legsKey;
+  List<LatLng>? _chain; // semua ruas digabung (untuk garis & panduan)
+
+  /// Titik-titik rute sekarang: start (bila ada) lalu semua rumah.
+  List<LatLng> get _chainPoints => [
+    if (_startPoint != null) _startPoint,
+    for (final s in _stops) s.pos,
+  ];
+
+  String _chainKey() {
+    final segs = widget.plan.segments;
+    return [
+      for (final p in _chainPoints)
+        '${p.latitude.toStringAsFixed(6)},${p.longitude.toStringAsFixed(6)}',
+      for (final s in segs)
+        '${s.area.id}:${s.area.track.length}:'
+            '${s.area.track.isEmpty ? '' : s.area.track.last}',
+    ].join('|');
+  }
+
+  /// Ruas yang masih sesuai susunan rute sekarang (null bila rumah diedit
+  /// dan ruasnya belum dihitung ulang).
+  List<List<LatLng>>? get _validLegs =>
+      _snapTrack && _legs != null && _legsKey == _chainKey() ? _legs : null;
+
+  /// Jejak segmen [seg] untuk tampilan & panduan. Saat rute dirapikan:
+  /// gabungan semua ruas.
+  List<LatLng> _trackOf(int seg) {
+    if (_validLegs != null && _chain != null) return _chain!;
+    return widget.plan.segments[seg].area.track;
+  }
+
+  /// Hitung ruas rapi untuk susunan rute sekarang.
+  /// Hasil: false bila tidak bisa (tidak ada peta offline).
+  Future<bool> _loadSnapped() async {
+    final key = _chainKey();
+    var legs = _legsCache[key];
+    if (legs == null) {
+      setState(() => _snapping = true);
+      final offset = _startPoint != null ? 1 : 0;
+      // Ruas k menuju titik k+1; titik ke-(k+1) = rumah (k+1-offset).
+      final legTrack = <int>[
+        for (var k = 0; k + 1 < _chainPoints.length; k++)
+          () {
+            final to = k + 1 - offset;
+            final from = k - offset;
+            if (from < 0) return _segOf[to]; // start → rumah pertama
+            return _segOf[from] == _segOf[to] ? _segOf[to] : -1;
+          }(),
+      ];
+      try {
+        legs = await RoadRouter.instance.legs(_chainPoints, [
+          for (final s in widget.plan.segments) s.area.track,
+        ], legTrack);
+      } catch (_) {
+        legs = null;
+      }
+      if (legs != null) _legsCache[key] = legs;
+    }
+    if (!mounted) return legs != null;
+    setState(() {
+      _snapping = false;
+      if (legs != null) {
+        _legs = legs;
+        _legsKey = key;
+        _chain = [
+          for (var k = 0; k < legs.length; k++)
+            ...k == 0 ? legs[k] : legs[k].skip(1),
+        ];
+      }
+    });
+    return legs != null;
+  }
+
+  Future<void> _toggleSnap() async {
+    final l = L10n.of(context);
+    setState(() => _snapTrack = !_snapTrack);
+    await db.setSetting(_snapKey, _snapTrack ? '1' : '0');
+    if (!mounted) return;
+    if (!_snapTrack) {
+      toast(context, l.snapTrackOff);
+      return;
+    }
+    final ok = await _loadSnapped();
+    if (mounted) toast(context, ok ? l.snapTrackOn : l.snapTrackNoMap);
+  }
+
   /// Zoom tampilan navigasi (tombol + / −), diingat di pengaturan.
   static const _navZoomKey = 'nav_zoom';
   static const _navZoomMin = 15.0, _navZoomMax = 20.0;
@@ -142,12 +239,14 @@ class _DeliverPageState extends State<DeliverPage> {
     _types = await db.papers();
     _autoAdvance = await db.getSetting(_autoAdvanceKey) == '1';
     _navView = await db.getSetting(_navViewKey) != '0';
+    _snapTrack = await db.getSetting(_snapKey) == '1';
     _navZoom =
         (double.tryParse(await db.getSetting(_navZoomKey) ?? '') ?? _navZoom)
             .clamp(_navZoomMin, _navZoomMax);
     _atStart = _startPoint == null;
     _restore();
     _ready = true;
+    if (_snapTrack) unawaited(_loadSnapped());
     _issue = await LocationService.ensurePermission();
     if (mounted) setState(() {});
     if (_issue != null) return;
@@ -234,10 +333,15 @@ class _DeliverPageState extends State<DeliverPage> {
   /// (atau titik start untuk rumah pertama) ke rumah berikutnya. Ditampilkan
   /// dengan warna lain supaya kelihatan bagian rute mana yang sedang dijalani.
   /// Null bila tidak ada jejak yang menghubungkan keduanya.
-  ((LatLng?, LatLng), List<LatLng>?)? _legCache;
+  ((LatLng?, LatLng, List<LatLng>), List<LatLng>?)? _legCache;
   List<LatLng>? _legPath() {
     if (!_atStart || _current == null || widget.plan.segments.isEmpty) {
       return null;
+    }
+    final legs = _validLegs;
+    if (legs != null) {
+      final k = _idx + (_startPoint != null ? 1 : 0) - 1;
+      return k >= 0 && k < legs.length ? legs[k] : null;
     }
     final seg = _segOf[_idx];
     final LatLng? from = _idx == 0
@@ -245,17 +349,15 @@ class _DeliverPageState extends State<DeliverPage> {
         : _segOf[_idx - 1] == seg
         ? _stops[_idx - 1].pos
         : null; // pindah wilayah: jejaknya beda
-    final key = (from, _current!.pos); // berubah bila rumah diedit/dihapus
+    final track = _trackOf(seg);
+    // Berubah bila rumah diedit/dihapus atau rute dirapikan.
+    final key = (from, _current!.pos, track);
     final cached = _legCache;
     if (cached != null && cached.$1 == key) return cached.$2;
     List<LatLng>? leg;
     if (from != null) {
       // Hanya titik-titik jejak rekaman (tanpa garis tambahan ke rumah).
-      final p = trackSlice(
-        from,
-        _current!.pos,
-        widget.plan.segments[seg].area.track,
-      );
+      final p = trackSlice(from, _current!.pos, track);
       if (p != null && p.length > 1) leg = p;
     }
     _legCache = (key, leg);
@@ -269,7 +371,7 @@ class _DeliverPageState extends State<DeliverPage> {
     final seg = !_atStart ? 0 : (_current == null ? null : _segOf[_idx]);
     if (seg == null || widget.plan.segments.isEmpty) return null;
     // 1) Ikuti jejak rekaman bila posisi & tujuan dekat jejak.
-    final viaTrack = guidePath(me, t, widget.plan.segments[seg].area.track);
+    final viaTrack = guidePath(me, t, _trackOf(seg));
     if (viaTrack.length > 2) return viaTrack;
     // 2) Ikuti jalan raya (dihitung dari peta offline).
     final sameTarget =
@@ -611,7 +713,11 @@ class _DeliverPageState extends State<DeliverPage> {
         _done.add(fresh.id!);
       }
     });
-    if (_stops.isEmpty && mounted) await _exit('keep');
+    if (_stops.isEmpty && mounted) {
+      await _exit('keep');
+      return;
+    }
+    if (_snapTrack && mounted) unawaited(_loadSnapped());
   }
 
   /// Daftar semua titik yang akan dilewati; ketuk untuk loncat ke sana.
@@ -904,7 +1010,9 @@ class _DeliverPageState extends State<DeliverPage> {
                             guide: guide,
                             controller: _map,
                             stops: _stops,
-                            extraTracks: [for (final s in segs) s.area.track],
+                            extraTracks: _validLegs != null && _chain != null
+                                ? [_chain!]
+                                : [for (final s in segs) s.area.track],
                             start: _startPoint,
                             me: _me,
                             labels: [
@@ -962,6 +1070,30 @@ class _DeliverPageState extends State<DeliverPage> {
                                     ? Icons.explore_outlined
                                     : Icons.navigation_outlined,
                               ),
+                            ),
+                          ),
+                          Positioned(
+                            top: fabTop + 212,
+                            right: 12,
+                            child: FloatingActionButton.small(
+                              heroTag: 'snaptrack',
+                              tooltip: l.snapTrackTip,
+                              backgroundColor: _snapTrack ? cs.primary : null,
+                              foregroundColor: _snapTrack ? cs.onPrimary : null,
+                              onPressed: _snapping ? null : _toggleSnap,
+                              child: _snapping
+                                  ? SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: _snapTrack ? cs.onPrimary : null,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _snapTrack
+                                          ? Icons.auto_fix_high
+                                          : Icons.auto_fix_off,
+                                    ),
                             ),
                           ),
                           Positioned(
