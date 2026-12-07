@@ -2114,6 +2114,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Photos taken before dawn are shown brighter. The original photo files are not changed.'**
   String get photoAutoLightSub;
+
+  /// No description provided for @splitHandleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to resize map / photo (double-tap to reset)'**
+  String get splitHandleTip;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

@@ -335,5 +335,6 @@
   "photoBrightnessAuto": "Otomatis",
   "photoBrightnessOriginal": "Asli",
   "photoAutoLight": "Terangkan foto gelap otomatis",
-  "photoAutoLightSub": "Foto yang diambil dini hari ditampilkan lebih terang. File foto asli tidak diubah."
+  "photoAutoLightSub": "Foto yang diambil dini hari ditampilkan lebih terang. File foto asli tidak diubah.",
+  "splitHandleTip": "Geser untuk mengatur ukuran peta / foto (ketuk 2× = semula)"
 }

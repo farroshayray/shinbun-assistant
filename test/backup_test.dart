@@ -11,6 +11,7 @@ import 'package:haitatsu_navi/services/backup_service.dart';
 import 'package:haitatsu_navi/services/drive_backup.dart';
 import 'package:haitatsu_navi/services/map_service.dart';
 import 'package:haitatsu_navi/theme.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -50,7 +51,27 @@ void main() {
     'backup → ubah data → pulihkan: data, foto & pengaturan kembali',
     () async {
       // Data + pengaturan + foto.
-      await db.saveCompany(Company(name: 'Yomiuri Chuo'));
+      final cId = await db.saveCompany(Company(name: 'Yomiuri Chuo'));
+      final aId = await db.saveArea(Area(companyId: cId, name: 'A'));
+      await db.saveStop(
+        Stop(
+          areaId: aId,
+          seq: 1,
+          pos: const LatLng(35, 139),
+          photos: [
+            StopPhoto(
+              path: 'photos/a.jpg',
+              thumb: 'photos/a.jpg',
+              bytes: 4,
+              luma: 0.07,
+              light: 2.6, // kecerahan yang diatur pengguna
+            ),
+          ],
+        ),
+      );
+      await setPhotoAutoLight(false);
+      await db.setSetting('deliver_split', '0.55');
+      await db.setSetting('snap_track', '1');
       await db.setSetting('auto_advance', '1');
       await setLocale('ja');
       await setThemeMode(ThemeMode.dark);
@@ -67,6 +88,11 @@ void main() {
 
       // Setelah backup, data & pengaturan berubah.
       await db.saveCompany(Company(name: 'Asahi'));
+      final st = (await db.stops(aId)).single;
+      await db.setPhotoLight(st.photos.single.id!, null);
+      await setPhotoAutoLight(true);
+      await db.setSetting('deliver_split', '0.3');
+      await db.setSetting('snap_track', '0');
       await db.setSetting('auto_advance', '0');
       await setLocale('en');
       await setThemeMode(ThemeMode.light);
@@ -78,6 +104,13 @@ void main() {
 
       expect((await db.companies()).map((c) => c.name), ['Yomiuri Chuo']);
       expect(await db.getSetting('auto_advance'), '1');
+      // Kecerahan foto & pengaturan tampilan antar ikut kembali.
+      final ph = (await db.stops(aId)).single.photos.single;
+      expect(ph.light, 2.6);
+      expect(ph.luma, closeTo(0.07, 1e-9));
+      expect(photoAutoLight.value, isFalse, reason: 'langsung berlaku');
+      expect(await db.getSetting('deliver_split'), '0.55');
+      expect(await db.getSetting('snap_track'), '1');
       expect(appLocale.value, const Locale('ja'), reason: 'langsung berlaku');
       expect(appLook.value.mode, ThemeMode.dark);
       expect(File('${photos.path}/a.jpg').readAsBytesSync(), [1, 2, 3, 4]);

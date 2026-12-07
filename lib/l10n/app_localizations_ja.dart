@@ -1142,4 +1142,7 @@ class L10nJa extends L10n {
 
   @override
   String get photoAutoLightSub => '早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。';
+
+  @override
+  String get splitHandleTip => 'ドラッグで地図/写真の大きさを調整（ダブルタップで元に戻す）';
 }

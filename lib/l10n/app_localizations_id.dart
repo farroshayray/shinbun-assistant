@@ -1169,4 +1169,8 @@ class L10nId extends L10n {
   @override
   String get photoAutoLightSub =>
       'Foto yang diambil dini hari ditampilkan lebih terang. File foto asli tidak diubah.';
+
+  @override
+  String get splitHandleTip =>
+      'Geser untuk mengatur ukuran peta / foto (ketuk 2× = semula)';
 }

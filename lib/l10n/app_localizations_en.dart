@@ -1221,4 +1221,8 @@ class L10nEn extends L10n {
   @override
   String get photoAutoLightSub =>
       'Photos taken before dawn are shown brighter. The original photo files are not changed.';
+
+  @override
+  String get splitHandleTip =>
+      'Drag to resize map / photo (double-tap to reset)';
 }

@@ -22,6 +22,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/route_map.dart';
+import 'deliver_photo.dart';
 import 'plan_page.dart';
 import 'stop_edit_page.dart';
 
@@ -189,6 +190,12 @@ class _DeliverPageState extends State<DeliverPage> {
     if (mounted) toast(context, ok ? l.snapTrackOn : l.snapTrackNoMap);
   }
 
+  /// Pembagian layar antar: tinggi peta (bagian dari layar), sisanya foto
+  /// rumah. Bisa digeser; diingat di pengaturan.
+  static const _splitKey = 'deliver_split';
+  static const _splitDefault = 0.45, _splitMin = 0.25, _splitMax = 0.65;
+  double _split = _splitDefault;
+
   /// Zoom tampilan navigasi (tombol + / −), diingat di pengaturan.
   static const _navZoomKey = 'nav_zoom';
   static const _navZoomMin = 15.0, _navZoomMax = 20.0;
@@ -240,6 +247,8 @@ class _DeliverPageState extends State<DeliverPage> {
     _autoAdvance = await db.getSetting(_autoAdvanceKey) == '1';
     _navView = await db.getSetting(_navViewKey) != '0';
     _snapTrack = await db.getSetting(_snapKey) == '1';
+    _split = (double.tryParse(await db.getSetting(_splitKey) ?? '') ?? _split)
+        .clamp(_splitMin, _splitMax);
     _navZoom =
         (double.tryParse(await db.getSetting(_navZoomKey) ?? '') ?? _navZoom)
             .clamp(_navZoomMin, _navZoomMax);
@@ -1030,151 +1039,140 @@ class _DeliverPageState extends State<DeliverPage> {
           ),
           body: !_ready
               ? const Center(child: CircularProgressIndicator())
-              : Column(
-                  children: [
-                    Expanded(
-                      child: Stack(
-                        children: [
-                          RouteMap(
-                            guide: guide,
-                            controller: _map,
-                            stops: _stops,
-                            extraTracks: _validLegs != null && _chain != null
-                                ? [_chain!]
-                                : [for (final s in segs) s.area.track],
-                            start: _startPoint,
-                            me: _me,
-                            labels: [
-                              for (var i = 0; i < _stops.length; i++) _label(i),
-                            ],
-                            markerColor: _multi ? _colorOf : null,
-                            highlightIndex: _atStart ? _idx : null,
-                            doneIds: _done,
-                            onStopTap: _jumpTo,
-                            heading: _compass.heading,
-                            scalebar: true,
-                            leg: _ready ? _legPath() : null,
-                            onUserGesture: () {
-                              if (_follow) setState(() => _follow = false);
-                            },
-                          ),
-                          if (turn != null)
-                            Positioned(
-                              top: 8,
-                              left: 8,
-                              right: 8,
-                              child: _turnBanner(turn),
-                            ),
-                          Positioned(
-                            top: fabTop,
-                            left: 12,
-                            child: ValueListenableBuilder<bool>(
-                              valueListenable: _compass.needsCalibration,
-                              builder: (context, bad, _) => !bad
-                                  ? const SizedBox.shrink()
-                                  : FloatingActionButton.small(
-                                      heroTag: 'calibrate',
-                                      tooltip: L10n.of(
-                                        context,
-                                      ).compassCalibrate,
-                                      backgroundColor: Theme.of(
-                                        context,
-                                      ).colorScheme.errorContainer,
-                                      onPressed: _showCalibration,
-                                      child: const Icon(
-                                        Icons.explore_off_outlined,
-                                      ),
-                                    ),
-                            ),
-                          ),
-                          Positioned(
-                            top: fabTop + 52,
-                            right: 12,
-                            child: FloatingActionButton.small(
-                              heroTag: 'navview',
-                              tooltip: _navView ? l.navViewOff : l.navViewOn,
-                              onPressed: _toggleNavView,
-                              child: Icon(
-                                _navView
-                                    ? Icons.explore_outlined
-                                    : Icons.navigation_outlined,
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            top: fabTop + 212,
-                            right: 12,
-                            child: FloatingActionButton.small(
-                              heroTag: 'snaptrack',
-                              tooltip: l.snapTrackTip,
-                              backgroundColor: _snapTrack ? cs.primary : null,
-                              foregroundColor: _snapTrack ? cs.onPrimary : null,
-                              onPressed: _snapping ? null : _toggleSnap,
-                              child: _snapping
-                                  ? SizedBox.square(
-                                      dimension: 20,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2.5,
-                                        color: _snapTrack ? cs.onPrimary : null,
-                                      ),
-                                    )
-                                  : Icon(
-                                      _snapTrack
-                                          ? Icons.auto_fix_high
-                                          : Icons.auto_fix_off,
-                                    ),
-                            ),
-                          ),
-                          Positioned(
-                            top: fabTop + 112,
-                            right: 12,
-                            child: _ZoomButtons(
-                              onIn: () => _zoomBy(0.5),
-                              onOut: () => _zoomBy(-0.5),
-                              zoomInTip: l.zoomIn,
-                              zoomOutTip: l.zoomOut,
-                            ),
-                          ),
-                          Positioned(
-                            top: fabTop,
-                            right: 12,
-                            child: FloatingActionButton.small(
-                              heroTag: 'follow',
-                              onPressed: () {
-                                setState(() => _follow = true);
-                                _updateCamera();
-                              },
-                              child: Icon(
-                                _follow
-                                    ? Icons.my_location
-                                    : Icons.location_searching,
-                              ),
-                            ),
-                          ),
-                          if (_issue != null)
-                            Positioned(
-                              bottom: 8,
-                              left: 8,
-                              right: 8,
-                              child: Material(
-                                color: cs.errorContainer,
-                                borderRadius: BorderRadius.circular(12),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(10),
-                                  child: Text(
-                                    locationIssueText(l, _issue!),
-                                    style: TextStyle(
-                                      color: cs.onErrorContainer,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+              : _splitBody(
+                  Stack(
+                    children: [
+                      RouteMap(
+                        guide: guide,
+                        controller: _map,
+                        stops: _stops,
+                        extraTracks: _validLegs != null && _chain != null
+                            ? [_chain!]
+                            : [for (final s in segs) s.area.track],
+                        start: _startPoint,
+                        me: _me,
+                        labels: [
+                          for (var i = 0; i < _stops.length; i++) _label(i),
                         ],
+                        markerColor: _multi ? _colorOf : null,
+                        highlightIndex: _atStart ? _idx : null,
+                        doneIds: _done,
+                        onStopTap: _jumpTo,
+                        heading: _compass.heading,
+                        scalebar: true,
+                        leg: _ready ? _legPath() : null,
+                        onUserGesture: () {
+                          if (_follow) setState(() => _follow = false);
+                        },
                       ),
-                    ),
-                    _buildCard(),
-                  ],
+                      if (turn != null)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          right: 8,
+                          child: _turnBanner(turn),
+                        ),
+                      Positioned(
+                        top: fabTop,
+                        left: 12,
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _compass.needsCalibration,
+                          builder: (context, bad, _) => !bad
+                              ? const SizedBox.shrink()
+                              : FloatingActionButton.small(
+                                  heroTag: 'calibrate',
+                                  tooltip: L10n.of(context).compassCalibrate,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.errorContainer,
+                                  onPressed: _showCalibration,
+                                  child: const Icon(Icons.explore_off_outlined),
+                                ),
+                        ),
+                      ),
+                      Positioned(
+                        top: fabTop + 52,
+                        right: 12,
+                        child: FloatingActionButton.small(
+                          heroTag: 'navview',
+                          tooltip: _navView ? l.navViewOff : l.navViewOn,
+                          onPressed: _toggleNavView,
+                          child: Icon(
+                            _navView
+                                ? Icons.explore_outlined
+                                : Icons.navigation_outlined,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: fabTop + 212,
+                        right: 12,
+                        child: FloatingActionButton.small(
+                          heroTag: 'snaptrack',
+                          tooltip: l.snapTrackTip,
+                          backgroundColor: _snapTrack ? cs.primary : null,
+                          foregroundColor: _snapTrack ? cs.onPrimary : null,
+                          onPressed: _snapping ? null : _toggleSnap,
+                          child: _snapping
+                              ? SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: _snapTrack ? cs.onPrimary : null,
+                                  ),
+                                )
+                              : Icon(
+                                  _snapTrack
+                                      ? Icons.auto_fix_high
+                                      : Icons.auto_fix_off,
+                                ),
+                        ),
+                      ),
+                      Positioned(
+                        top: fabTop + 112,
+                        right: 12,
+                        child: _ZoomButtons(
+                          onIn: () => _zoomBy(0.5),
+                          onOut: () => _zoomBy(-0.5),
+                          zoomInTip: l.zoomIn,
+                          zoomOutTip: l.zoomOut,
+                        ),
+                      ),
+                      Positioned(
+                        top: fabTop,
+                        right: 12,
+                        child: FloatingActionButton.small(
+                          heroTag: 'follow',
+                          onPressed: () {
+                            setState(() => _follow = true);
+                            _updateCamera();
+                          },
+                          child: Icon(
+                            _follow
+                                ? Icons.my_location
+                                : Icons.location_searching,
+                          ),
+                        ),
+                      ),
+                      if (_issue != null)
+                        Positioned(
+                          bottom: 8,
+                          left: 8,
+                          right: 8,
+                          child: Material(
+                            color: cs.errorContainer,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Text(
+                                locationIssueText(l, _issue!),
+                                style: TextStyle(color: cs.onErrorContainer),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
         ),
       ),
@@ -1384,159 +1382,22 @@ class _DeliverPageState extends State<DeliverPage> {
     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
   );
 
-  /// Daftar kamar di kartu antar.
-  ///  - Kotak surat: total koran + semua kamar (nomor besar + koran).
-  ///  - Ke pintu: kamar berikutnya disorot, sisanya bisa dicentang manual.
-  Widget _unitsPanel(Stop s) {
-    final l = L10n.of(context);
-    final cs = Theme.of(context).colorScheme;
-    final units = s.activeUnits;
-    final door = _isDoor(s);
-    final next = door ? _nextUnit(s) : null;
-    final done = _unitsDone[s.id] ?? const {};
-    final skipped = _unitsSkipped[s.id] ?? const {};
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (door && next != null)
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: cs.primaryContainer,
-              borderRadius: BorderRadius.circular(14),
+  Widget _directionArrow({Color? color, double size = 40}) =>
+      ValueListenableBuilder<double?>(
+        valueListenable: _compass.heading,
+        builder: (context, compass, _) {
+          final rel = _relativeAngle(compass);
+          if (rel == null) return SizedBox(width: size);
+          return Transform.rotate(
+            angle: rel * math.pi / 180,
+            child: Icon(
+              Icons.navigation_rounded,
+              size: size,
+              color: color ?? Theme.of(context).colorScheme.primary,
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      l.nextRoom,
-                      style: TextStyle(
-                        color: cs.onPrimaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      l.roomsLeft(units.length - done.length),
-                      style: TextStyle(color: cs.onPrimaryContainer),
-                    ),
-                  ],
-                ),
-                Text(
-                  unitTitle(l, units[next], next),
-                  style: TextStyle(
-                    color: cs.onPrimaryContainer,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                PaperChips(
-                  papers: units[next].papers,
-                  types: _types,
-                  big: true,
-                ),
-                if (units[next].note.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      units[next].note,
-                      style: TextStyle(color: cs.onPrimaryContainer),
-                    ),
-                  ),
-              ],
-            ),
-          )
-        else if (!door)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: PaperChips(papers: s.papers, types: _types, big: true),
-          ),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxHeight: 150),
-          child: SingleChildScrollView(
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var i = 0; i < units.length; i++)
-                  _UnitChip(
-                    unit: units[i],
-                    title: unitTitle(l, units[i], i),
-                    types: _types,
-                    done: done.contains(i),
-                    skipped: skipped.contains(i),
-                    current: i == next,
-                    onTap: door ? () => _toggleUnit(s, i) : null,
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Nama wilayah rumah saat ini; disorot saat baru masuk wilayah lain.
-  Widget _areaStrip() {
-    final l = L10n.of(context);
-    final seg = widget.plan.segments[_segOf[_idx]];
-    final boundary = _idx > 0 && _segOf[_idx] != _segOf[_idx - 1];
-    final color = _colorOf(_idx);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: boundary ? color : color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            boundary ? Icons.flag_circle_outlined : Icons.place_outlined,
-            size: 18,
-            color: boundary ? onColor(color) : color,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              boundary ? l.newArea(seg.area.name) : seg.area.name,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontWeight: FontWeight.w700,
-                color: boundary ? onColor(color) : null,
-              ),
-            ),
-          ),
-          if (seg.reversed)
-            Icon(
-              Icons.swap_horiz_rounded,
-              size: 18,
-              color: boundary ? onColor(color) : color,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _directionArrow() => ValueListenableBuilder<double?>(
-    valueListenable: _compass.heading,
-    builder: (context, compass, _) {
-      final rel = _relativeAngle(compass);
-      if (rel == null) return const SizedBox(width: 40);
-      return Transform.rotate(
-        angle: rel * math.pi / 180,
-        child: Icon(
-          Icons.navigation_rounded,
-          size: 40,
-          color: Theme.of(context).colorScheme.primary,
-        ),
+          );
+        },
       );
-    },
-  );
 
   void _showCalibration() {
     final l = L10n.of(context);
@@ -1689,253 +1550,294 @@ class _DeliverPageState extends State<DeliverPage> {
       );
     }
 
-    return _CardShell(
-      color: _arrived
-          ? Color.alphaBlend(arrivalColor.withValues(alpha: 0.18), cs.surface)
-          : null,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    return _photoCard(s);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Layar antar terbagi: peta di atas, foto rumah besar di bawah.
+
+  Widget _splitBody(Widget map) {
+    final s = _current;
+    if (!_atStart || s == null) {
+      return Column(
         children: [
-          if (_arrived)
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(
-                color: arrivalColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.where_to_vote, color: Colors.white),
-                  const SizedBox(width: 6),
-                  Text(
-                    l.arrivedHere,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (_multi) _areaStrip(),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Foto rumah
-              GestureDetector(
-                onTap: s.photos.isEmpty ? null : () => _showPhotos(s, 0),
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: s.photos.isEmpty
-                          ? const HousePlaceholder(width: 140, height: 140)
-                          : PhotoImage(s.photos.first, width: 140, height: 140),
-                    ),
-                    if (s.photos.length > 1)
-                      Positioned(
-                        right: 6,
-                        bottom: 6,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black54,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '+${s.photos.length - 1}',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                  ],
+          Expanded(child: map),
+          _buildCard(),
+        ],
+      );
+    }
+    return LayoutBuilder(
+      builder: (context, c) {
+        final h = c.maxHeight;
+        // Foto minimal ±250 px supaya info di atasnya tidak bertumpuk.
+        final maxMap = math.max(
+          120.0,
+          h - 360 - (s.isBuilding && s.activeUnits.isNotEmpty ? 48 : 0),
+        );
+        final mapH = (h * _split).clamp(120.0, maxMap);
+        return Column(
+          children: [
+            SizedBox(height: mapH, child: map),
+            _SplitHandle(
+              tooltip: L10n.of(context).splitHandleTip,
+              onDrag: (dy) => setState(
+                () => _split = ((mapH + dy).clamp(120.0, maxMap) / h).clamp(
+                  _splitMin,
+                  _splitMax,
                 ),
               ),
-              const SizedBox(width: 12),
+              onEnd: () => db.setSetting(_splitKey, _split.toStringAsFixed(3)),
+              onReset: () {
+                setState(() => _split = _splitDefault);
+                db.setSetting(_splitKey, '$_splitDefault');
+              },
+            ),
+            Expanded(child: _photoCard(s)),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Kartu rumah: foto besar dengan info di atasnya, daftar kamar (gedung),
+  /// lalu tombol.
+  Widget _photoCard(Stop s) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final dist = (_me != null && _target != null)
+        ? distanceM(_me!, _target!)
+        : null;
+    final door = _isDoor(s);
+    final next = door ? _nextUnit(s) : null;
+    final units = s.activeUnits;
+    final seg = widget.plan.segments[_segOf[_idx]];
+    final boundary = _idx > 0 && _segOf[_idx] != _segOf[_idx - 1];
+    final areaColor = _colorOf(_idx);
+
+    final pills = <Widget>[
+      if (_arrived)
+        HeroPill(
+          icon: Icons.where_to_vote,
+          text: l.arrivedHere,
+          color: arrivalColor,
+        ),
+      if (_multi)
+        HeroPill(
+          icon: boundary ? Icons.flag_circle_outlined : Icons.place_outlined,
+          text: boundary ? l.newArea(seg.area.name) : seg.area.name,
+          color: boundary ? areaColor : Colors.black.withValues(alpha: 0.55),
+          fg: boundary ? onColor(areaColor) : Colors.white,
+        ),
+      if (s.isBuilding)
+        HeroPill(
+          icon: door
+              ? Icons.door_front_door_outlined
+              : Icons.markunread_mailbox_outlined,
+          text:
+              '${door ? l.dropDoor : l.dropMailbox} · '
+              '${l.roomsCount(units.length)}',
+          color: Colors.black.withValues(alpha: 0.55),
+        ),
+    ];
+
+    final Widget bottom = door && next != null
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${l.nextRoom}: ${unitTitle(l, units[next], next)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  shadows: [Shadow(color: Colors.black87, blurRadius: 6)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              PaperChips(papers: units[next].papers, types: _types, big: true),
+            ],
+          )
+        : PaperChips(papers: s.papers, types: _types, big: true);
+
+    return Material(
+      color: _arrived
+          ? Color.alphaBlend(arrivalColor.withValues(alpha: 0.14), cs.surface)
+          : cs.surface,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _colorOf(_idx),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            _label(_idx),
-                            style: TextStyle(
-                              color: onColor(_colorOf(_idx)),
-                              fontWeight: FontWeight.w900,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            s.isBuilding ? s.namePlate : s.houseNo,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: l.editStop,
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () => _editStop(_idx),
-                          icon: const Icon(Icons.edit_outlined),
-                        ),
-                      ],
+                child: DeliverPhotoHero(
+                  key: ValueKey('hero-${s.id}'),
+                  photos: s.photos,
+                  badge: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
                     ),
-                    if ((s.isBuilding ? s.houseNo : s.namePlate).isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          s.isBuilding ? s.houseNo : s.namePlate,
-                          style: tt.titleMedium?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
+                    decoration: BoxDecoration(
+                      color: areaColor,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      _label(_idx),
+                      style: TextStyle(
+                        color: onColor(areaColor),
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
                       ),
-                    if (s.isBuilding) ...[
-                      const SizedBox(height: 6),
-                      _BuildingModeChip(stop: s),
-                    ],
-                    const SizedBox(height: 8),
-                    SideBadge(s.side, big: true),
-                    const SizedBox(height: 6),
-                    Row(
+                    ),
+                  ),
+                  title: (s.isBuilding ? s.namePlate : s.houseNo).isNotEmpty
+                      ? (s.isBuilding ? s.namePlate : s.houseNo)
+                      : stopTitle(l, s),
+                  subtitle: (s.isBuilding ? s.houseNo : s.namePlate),
+                  note: s.note,
+                  pills: pills,
+                  arrived: _arrived,
+                  arrivedColor: arrivalColor,
+                  side: SideBadge(s.side, big: true),
+                  distance: Container(
+                    padding: const EdgeInsets.fromLTRB(4, 2, 12, 2),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        _directionArrow(),
-                        const SizedBox(width: 4),
+                        _directionArrow(color: Colors.white, size: 34),
+                        const SizedBox(width: 2),
                         Text(
                           dist == null ? 'GPS…' : formatDistance(dist),
                           style: const TextStyle(
+                            color: Colors.white,
                             fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                       ],
                     ),
-                  ],
+                  ),
+                  bottom: bottom,
+                  editTooltip: l.editStop,
+                  onEdit: () => _editStop(_idx),
+                  onOpenPhoto: (i) => _showPhotos(s, i),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (s.isBuilding)
-            _unitsPanel(s)
-          else
-            PaperChips(papers: s.papers, types: _types, big: true),
-          if (s.note.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.sticky_note_2_outlined, size: 18),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(s.note, style: const TextStyle(fontSize: 16)),
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              IconButton.outlined(
-                tooltip: l.previous,
-                onPressed: _idx > 0 ? _prev : null,
-                icon: const Icon(Icons.undo),
-              ),
-              const SizedBox(width: 8),
-              OutlinedButton(onPressed: _skip, child: Text(l.skip)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-                  onPressed: _markDone,
-                  icon: const Icon(Icons.check_rounded, size: 28),
-                  label: FittedBox(
-                    child: Text(
-                      _isDoor(s) && _nextUnit(s) != null
-                          ? '${l.done} · ${unitTitle(l, s.activeUnits[_nextUnit(s)!], _nextUnit(s)!)}'
-                          : l.done,
-                      style: const TextStyle(fontSize: 20),
+              if (s.isBuilding && units.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 40,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: units.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (_, i) => Center(
+                      child: _UnitChip(
+                        unit: units[i],
+                        title: unitTitle(l, units[i], i),
+                        types: _types,
+                        done: (_unitsDone[s.id] ?? const {}).contains(i),
+                        skipped: (_unitsSkipped[s.id] ?? const {}).contains(i),
+                        current: i == next,
+                        onTap: door ? () => _toggleUnit(s, i) : null,
+                      ),
                     ),
                   ),
                 ),
-              ),
+              ],
+              const SizedBox(height: 10),
+              _actionRow(s),
             ],
           ),
-        ],
+        ),
       ),
+    );
+  }
+
+  /// Kembali · Lewati · Selesai (selalu di tempat yang sama).
+  Widget _actionRow(Stop s) {
+    final l = L10n.of(context);
+    return Row(
+      children: [
+        IconButton.outlined(
+          tooltip: l.previous,
+          onPressed: _idx > 0 ? _prev : null,
+          icon: const Icon(Icons.undo),
+        ),
+        const SizedBox(width: 8),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
+          onPressed: _skip,
+          child: Text(l.skip),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton.icon(
+            key: const ValueKey('deliver-done'),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
+            onPressed: _markDone,
+            icon: const Icon(Icons.check_rounded, size: 28),
+            label: FittedBox(
+              child: Text(
+                _isDoor(s) && _nextUnit(s) != null
+                    ? '${l.done} · ${unitTitle(l, s.activeUnits[_nextUnit(s)!], _nextUnit(s)!)}'
+                    : l.done,
+                style: const TextStyle(fontSize: 20),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-/// Label cara antar gedung + jumlah kamar.
-class _BuildingModeChip extends StatelessWidget {
-  const _BuildingModeChip({required this.stop});
-  final Stop stop;
+/// Pegangan di antara peta dan foto: geser naik/turun untuk mengatur
+/// ukuran, ketuk dua kali untuk kembali ke ukuran awal.
+class _SplitHandle extends StatelessWidget {
+  const _SplitHandle({
+    required this.onDrag,
+    required this.onEnd,
+    required this.onReset,
+    this.tooltip,
+  });
+  final ValueChanged<double> onDrag;
+  final VoidCallback onEnd, onReset;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
-    final l = L10n.of(context);
     final cs = Theme.of(context).colorScheme;
-    final door = stop.dropMode == DropMode.door;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: cs.tertiaryContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            door
-                ? Icons.door_front_door_outlined
-                : Icons.markunread_mailbox_outlined,
-            size: 16,
-            color: cs.onTertiaryContainer,
+    final handle = GestureDetector(
+      key: const ValueKey('split-handle'),
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) => onDrag(d.delta.dy),
+      onVerticalDragEnd: (_) => onEnd(),
+      onDoubleTap: onReset,
+      child: Container(
+        height: 22,
+        color: cs.surface,
+        alignment: Alignment.center,
+        child: Container(
+          width: 44,
+          height: 5,
+          decoration: BoxDecoration(
+            color: cs.outline,
+            borderRadius: BorderRadius.circular(3),
           ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              '${door ? l.dropDoor : l.dropMailbox} · '
-              '${l.roomsCount(stop.activeUnits.length)}',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: cs.onTertiaryContainer,
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
+    return tooltip == null ? handle : Tooltip(message: tooltip!, child: handle);
   }
 }
 

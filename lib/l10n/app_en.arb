@@ -715,5 +715,6 @@
   "photoBrightnessAuto": "Auto",
   "photoBrightnessOriginal": "Original",
   "photoAutoLight": "Brighten dark photos automatically",
-  "photoAutoLightSub": "Photos taken before dawn are shown brighter. The original photo files are not changed."
+  "photoAutoLightSub": "Photos taken before dawn are shown brighter. The original photo files are not changed.",
+  "splitHandleTip": "Drag to resize map / photo (double-tap to reset)"
 }

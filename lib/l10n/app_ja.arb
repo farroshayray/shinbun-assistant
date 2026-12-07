@@ -335,5 +335,6 @@
   "photoBrightnessAuto": "自動",
   "photoBrightnessOriginal": "元の明るさ",
   "photoAutoLight": "暗い写真を自動で明るく",
-  "photoAutoLightSub": "早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。"
+  "photoAutoLightSub": "早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。",
+  "splitHandleTip": "ドラッグで地図/写真の大きさを調整（ダブルタップで元に戻す）"
 }
