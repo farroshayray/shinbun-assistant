@@ -256,6 +256,11 @@ class _DeliverPageState extends State<DeliverPage> {
   @override
   void dispose() {
     _persist(); // keluar tanpa lewat dialog (mis. sistem menutup halaman)
+    // Kecerahan foto yang belum sempat tersimpan: simpan sekarang.
+    for (final t in _lightTimers.values) {
+      t.cancel();
+    }
+    _pendingLight.forEach((id, light) => db.setPhotoLight(id, light));
     _life.dispose();
     _sub?.cancel();
     _compass.heading.removeListener(_onHeadingChanged);
@@ -918,7 +923,31 @@ class _DeliverPageState extends State<DeliverPage> {
     s.photos,
     initial: initial,
     title: stopTitle(L10n.of(context), s),
+    // Kecerahan bisa diatur langsung saat antar; tersimpan otomatis.
+    onLightChanged: (i, light) => _setPhotoLight(s.id, i, light),
   );
+
+  final _lightTimers = <int, Timer>{};
+  final _pendingLight = <int, double?>{};
+
+  void _setPhotoLight(int? stopId, int i, double? light) {
+    final at = _stops.indexWhere((x) => x.id == stopId);
+    if (at < 0 || i >= _stops[at].photos.length) return;
+    final ph = _stops[at].photos[i].copyWith(light: light);
+    setState(() {
+      _stops[at] = _stops[at].withPhotos([..._stops[at].photos]..[i] = ph);
+    });
+    final id = ph.id;
+    if (id == null) return;
+    // Slider mengirim banyak nilai: simpan setelah berhenti digeser.
+    _pendingLight[id] = light;
+    _lightTimers[id]?.cancel();
+    _lightTimers[id] = Timer(const Duration(milliseconds: 400), () {
+      _lightTimers.remove(id);
+      _pendingLight.remove(id);
+      db.setPhotoLight(id, light);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1705,11 +1734,7 @@ class _DeliverPageState extends State<DeliverPage> {
                       borderRadius: BorderRadius.circular(14),
                       child: s.photos.isEmpty
                           ? const HousePlaceholder(width: 140, height: 140)
-                          : LocalImage(
-                              s.photos.first.path,
-                              width: 140,
-                              height: 140,
-                            ),
+                          : PhotoImage(s.photos.first, width: 140, height: 140),
                     ),
                     if (s.photos.length > 1)
                       Positioned(

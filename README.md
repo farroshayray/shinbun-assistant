@@ -79,6 +79,8 @@ Warna merek: navy `#213456`, emas `#CD9959`, oranye `#C7774E`, krem `#F9F9F4`. T
 ## Foto
 Setiap foto disimpan ±1280 px JPEG 70% (≈100–250 KB) + thumbnail 320 px, tanpa EXIF. File sementara kamera dihapus.
 
+**Foto gelap** (diambil dini hari) otomatis **ditampilkan lebih terang** di semua tempat. Saat foto diambil, aplikasi mengukur tingkat terangnya. Foto lama diukur saat pertama kali ditampilkan. File foto asli tidak diubah: yang disimpan hanya angka kecerahan, jadi bisa dikembalikan kapan saja dan ikut ter-backup. Di layar edit, ketuk foto lalu tombol ☀ untuk mengatur kecerahan per foto (**Otomatis**, slider, atau **Asli**). Simpan rumah untuk menyimpannya. Saat **mode antar**, ketuk foto di kartu lalu ☀: perubahan langsung tersimpan tanpa tombol Simpan. Fitur otomatis bisa dimatikan di **Pengaturan → Terangkan foto gelap otomatis**.
+
 ## Struktur
 - `lib/data/` — SQLite (sqflite) & model
 - `lib/services/` — geo (kiri/kanan, jarak), foto, peta, lokasi, backup

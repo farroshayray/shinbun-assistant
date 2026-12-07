@@ -181,6 +181,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _pickLanguage,
                   ),
+                  const Divider(height: 1),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: photoAutoLight,
+                    builder: (context, on, _) => SwitchListTile(
+                      secondary: const Icon(Icons.wb_sunny_outlined),
+                      title: Text(l.photoAutoLight),
+                      subtitle: Text(l.photoAutoLightSub),
+                      value: on,
+                      onChanged: setPhotoAutoLight,
+                    ),
+                  ),
                 ],
               ),
 

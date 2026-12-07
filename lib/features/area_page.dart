@@ -316,8 +316,9 @@ class _AreaPageState extends State<AreaPage> {
                         borderRadius: BorderRadius.circular(10),
                         child: s.photos.isEmpty
                             ? const HousePlaceholder(width: 64, height: 64)
-                            : LocalImage(
-                                s.photos.first.thumb,
+                            : PhotoImage(
+                                s.photos.first,
+                                thumb: true,
                                 width: 64,
                                 height: 64,
                               ),

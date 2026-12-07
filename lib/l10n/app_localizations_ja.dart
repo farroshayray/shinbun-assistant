@@ -1127,4 +1127,19 @@ class L10nJa extends L10n {
 
   @override
   String get snapTrackNoMap => 'この地域のオフライン地図がないため、ルートを整えられません';
+
+  @override
+  String get photoBrightness => '明るさ';
+
+  @override
+  String get photoBrightnessAuto => '自動';
+
+  @override
+  String get photoBrightnessOriginal => '元の明るさ';
+
+  @override
+  String get photoAutoLight => '暗い写真を自動で明るく';
+
+  @override
+  String get photoAutoLightSub => '早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。';
 }

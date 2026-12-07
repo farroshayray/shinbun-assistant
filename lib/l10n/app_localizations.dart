@@ -2084,6 +2084,36 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'No offline map for this area: route can\'t be tidied'**
   String get snapTrackNoMap;
+
+  /// No description provided for @photoBrightness.
+  ///
+  /// In en, this message translates to:
+  /// **'Brightness'**
+  String get photoBrightness;
+
+  /// No description provided for @photoBrightnessAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get photoBrightnessAuto;
+
+  /// No description provided for @photoBrightnessOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get photoBrightnessOriginal;
+
+  /// No description provided for @photoAutoLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Brighten dark photos automatically'**
+  String get photoAutoLight;
+
+  /// No description provided for @photoAutoLightSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos taken before dawn are shown brighter. The original photo files are not changed.'**
+  String get photoAutoLightSub;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

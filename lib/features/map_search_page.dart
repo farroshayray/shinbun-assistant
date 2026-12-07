@@ -224,7 +224,7 @@ class _MapSearchPageState extends State<MapSearchPage> {
         borderRadius: BorderRadius.circular(8),
         child: s.photos.isEmpty
             ? const HousePlaceholder(width: 48, height: 48)
-            : LocalImage(s.photos.first.thumb, width: 48, height: 48),
+            : PhotoImage(s.photos.first, thumb: true, width: 48, height: 48),
       ),
       title: Row(
         children: [

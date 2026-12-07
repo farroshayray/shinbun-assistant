@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../services/geo.dart';
 import '../services/location_service.dart';
+import '../services/photo_light.dart';
 
 /// Warna teks yang terbaca di atas [bg] (hitam di warna terang, putih di gelap).
 Color onColor(Color bg) =>
@@ -174,6 +176,78 @@ class LocalImage extends StatelessWidget {
     width: width,
     height: height,
     errorBuilder: (_, _, _) => HousePlaceholder(width: width, height: height),
+  );
+}
+
+/// Foto rumah: foto gelap otomatis ditampilkan lebih terang (lihat
+/// [PhotoLight]); kecerahan pilihan pengguna ([StopPhoto.light]) dipakai
+/// bila ada. [light] menimpa keduanya (pratinjau slider).
+class PhotoImage extends StatefulWidget {
+  const PhotoImage(
+    this.photo, {
+    super.key,
+    this.thumb = false,
+    this.fit = BoxFit.cover,
+    this.width,
+    this.height,
+    this.light,
+  });
+  final StopPhoto photo;
+  final bool thumb;
+  final BoxFit fit;
+  final double? width, height;
+  final double? light;
+
+  @override
+  State<PhotoImage> createState() => _PhotoImageState();
+}
+
+class _PhotoImageState extends State<PhotoImage> {
+  double? _luma;
+
+  @override
+  void initState() {
+    super.initState();
+    _measure();
+  }
+
+  @override
+  void didUpdateWidget(PhotoImage old) {
+    super.didUpdateWidget(old);
+    if (old.photo.path != widget.photo.path) {
+      _luma = null;
+      _measure();
+    }
+  }
+
+  void _measure() {
+    final ph = widget.photo;
+    _luma = ph.luma ?? PhotoLight.cached(ph.path);
+    if (_luma != null) return;
+    PhotoLight.ensureLuma(ph).then((l) {
+      if (mounted && l != null) setState(() => _luma = l);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: photoAutoLight,
+    builder: (context, auto, _) {
+      final gain =
+          widget.light ??
+          PhotoLight.gainFor(widget.photo, auto: auto, luma: _luma);
+      final img = LocalImage(
+        widget.thumb ? widget.photo.thumb : widget.photo.path,
+        fit: widget.fit,
+        width: widget.width,
+        height: widget.height,
+      );
+      if ((gain - 1).abs() < 0.01) return img;
+      return ColorFiltered(
+        colorFilter: ColorFilter.matrix(PhotoLight.matrix(gain)),
+        child: img,
+      );
+    },
   );
 }
 

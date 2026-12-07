@@ -8,7 +8,8 @@ import 'paper_presets.dart';
 ///  v3: papers.romaji (cara baca nama koran)
 ///  v4: gedung/apartemen — stops.kind & drop_mode, tabel units & unit_papers
 ///  v5: deliveries.status/state/updated_at — progres belum selesai bisa dilanjut
-const schemaVersion = 5;
+///  v6: photos.luma/light — foto gelap diterangkan (tanpa mengubah file)
+const schemaVersion = 6;
 
 Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE companies(
@@ -32,6 +33,7 @@ Future<void> createSchema(DatabaseExecutor db) async {
   await _createDeliveries(db);
   await migrateV3ToV4(db);
   await migrateV4ToV5(db);
+  await migrateV5ToV6(db);
 }
 
 Future<void> _createAreasStops(
@@ -174,4 +176,11 @@ Future<void> migrateV4ToV5(DatabaseExecutor db) async {
   await db.execute('ALTER TABLE deliveries ADD COLUMN state TEXT');
   await db.execute('ALTER TABLE deliveries ADD COLUMN updated_at INTEGER');
   await db.execute('UPDATE deliveries SET updated_at = finished_at');
+}
+
+/// Migrasi v5 → v6: tingkat terang foto (diukur otomatis) & kecerahan
+/// pilihan pengguna. Foto lama: keduanya null (diukur saat ditampilkan).
+Future<void> migrateV5ToV6(DatabaseExecutor db) async {
+  await db.execute('ALTER TABLE photos ADD COLUMN luma REAL');
+  await db.execute('ALTER TABLE photos ADD COLUMN light REAL');
 }

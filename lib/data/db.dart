@@ -62,6 +62,7 @@ class AppDb {
         if (from < 3) await migrateV2ToV3(db);
         if (from < 4) await migrateV3ToV4(db);
         if (from < 5) await migrateV4ToV5(db);
+        if (from < 6) await migrateV5ToV6(db);
       },
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
@@ -341,17 +342,40 @@ class AppDb {
           await txn.delete('photos', where: 'id=?', whereArgs: [o['id']]);
         }
       }
-      for (final ph in s.photos.where((ph) => ph.id == null)) {
-        await txn.insert('photos', {
-          'stop_id': id,
-          'path': ph.path,
-          'thumb': ph.thumb,
-          'bytes': ph.bytes,
-        });
+      for (final ph in s.photos) {
+        if (ph.id == null) {
+          await txn.insert('photos', {
+            'stop_id': id,
+            'path': ph.path,
+            'thumb': ph.thumb,
+            'bytes': ph.bytes,
+            'luma': ph.luma,
+            'light': ph.light,
+          });
+        } else {
+          await txn.update(
+            'photos',
+            {'light': ph.light, if (ph.luma != null) 'luma': ph.luma},
+            where: 'id=?',
+            whereArgs: [ph.id],
+          );
+        }
       }
       return id;
     });
     return _touch(id);
+  }
+
+  /// Simpan tingkat terang foto lama yang baru diukur. Tanpa memberi tahu
+  /// pendengar [changes] (hanya data bantu tampilan).
+  Future<void> setPhotoLuma(String path, double luma) =>
+      db.update('photos', {'luma': luma}, where: 'path=?', whereArgs: [path]);
+
+  /// Simpan kecerahan pilihan pengguna untuk satu foto (null = otomatis),
+  /// mis. langsung dari mode antar.
+  Future<void> setPhotoLight(int id, double? light) async {
+    await db.update('photos', {'light': light}, where: 'id=?', whereArgs: [id]);
+    _touch(null);
   }
 
   Future<void> deleteStop(Stop s) async {

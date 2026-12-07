@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../app_settings.dart';
 import '../data/db.dart';
 import '../data/models.dart';
+import 'photo_light.dart';
 
 /// Ambil foto dari kamera lalu kompres supaya hemat memori.
 ///  - foto utama: sisi terpanjang ~1280 px, JPEG kualitas 70, EXIF dibuang
@@ -60,7 +61,12 @@ class PhotoService {
     );
 
     final bytes = await main.length() + await thumb.length();
-    return StopPhoto(path: mainRel, thumb: thumbRel, bytes: bytes);
+    return StopPhoto(
+      path: mainRel,
+      thumb: thumbRel,
+      bytes: bytes,
+      luma: await PhotoLight.measureLumaFile(thumb),
+    );
   }
 
   /// Kompres ulang foto yang sudah ada (mis. dari Pengaturan).
@@ -81,13 +87,7 @@ class PhotoService {
     await out.delete();
     final total =
         await File(src).length() + await File(db.abs(ph.thumb)).length();
-    return StopPhoto(
-      id: ph.id,
-      stopId: ph.stopId,
-      path: ph.path,
-      thumb: ph.thumb,
-      bytes: total,
-    );
+    return ph.copyWith(bytes: total);
   }
 
   static Future<File> _compress(

@@ -262,11 +262,18 @@ class _StopEditPageState extends State<StopEditPage> {
                               context,
                               _photos,
                               initial: _photos.indexOf(ph),
+                              // Atur kecerahan (tersimpan saat Simpan).
+                              onLightChanged: (i, light) => setState(
+                                () => _photos[i] = _photos[i].copyWith(
+                                  light: light,
+                                ),
+                              ),
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(14),
-                              child: LocalImage(
-                                ph.thumb,
+                              child: PhotoImage(
+                                ph,
+                                thumb: true,
                                 width: 150,
                                 height: 150,
                               ),

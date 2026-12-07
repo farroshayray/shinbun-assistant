@@ -330,5 +330,10 @@
   "snapTrackTip": "ルートを道路に合わせる",
   "snapTrackOn": "ルートを道路に合わせて整えました（記録はそのまま）",
   "snapTrackOff": "記録したままのルートを表示",
-  "snapTrackNoMap": "この地域のオフライン地図がないため、ルートを整えられません"
+  "snapTrackNoMap": "この地域のオフライン地図がないため、ルートを整えられません",
+  "photoBrightness": "明るさ",
+  "photoBrightnessAuto": "自動",
+  "photoBrightnessOriginal": "元の明るさ",
+  "photoAutoLight": "暗い写真を自動で明るく",
+  "photoAutoLightSub": "早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。"
 }

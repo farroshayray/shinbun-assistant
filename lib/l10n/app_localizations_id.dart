@@ -1153,4 +1153,20 @@ class L10nId extends L10n {
   @override
   String get snapTrackNoMap =>
       'Belum ada peta offline di area ini: rute tidak bisa dirapikan';
+
+  @override
+  String get photoBrightness => 'Kecerahan';
+
+  @override
+  String get photoBrightnessAuto => 'Otomatis';
+
+  @override
+  String get photoBrightnessOriginal => 'Asli';
+
+  @override
+  String get photoAutoLight => 'Terangkan foto gelap otomatis';
+
+  @override
+  String get photoAutoLightSub =>
+      'Foto yang diambil dini hari ditampilkan lebih terang. File foto asli tidak diubah.';
 }

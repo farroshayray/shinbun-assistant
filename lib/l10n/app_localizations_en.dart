@@ -1205,4 +1205,20 @@ class L10nEn extends L10n {
   @override
   String get snapTrackNoMap =>
       'No offline map for this area: route can\'t be tidied';
+
+  @override
+  String get photoBrightness => 'Brightness';
+
+  @override
+  String get photoBrightnessAuto => 'Auto';
+
+  @override
+  String get photoBrightnessOriginal => 'Original';
+
+  @override
+  String get photoAutoLight => 'Brighten dark photos automatically';
+
+  @override
+  String get photoAutoLightSub =>
+      'Photos taken before dawn are shown brighter. The original photo files are not changed.';
 }

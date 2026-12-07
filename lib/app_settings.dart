@@ -46,6 +46,17 @@ Future<void> loadLook() async {
     orElse: () => ThemeMode.system,
   );
   appLook.value = (palette: p, mode: m);
+  photoAutoLight.value = await db.getSetting(_photoAutoLightKey) != '0';
+}
+
+/// Foto gelap (diambil dini hari) otomatis ditampilkan lebih terang.
+/// File foto asli tidak diubah. Default nyala.
+final ValueNotifier<bool> photoAutoLight = ValueNotifier(true);
+const _photoAutoLightKey = 'photo_auto_light';
+
+Future<void> setPhotoAutoLight(bool on) async {
+  await AppDb.instance.setSetting(_photoAutoLightKey, on ? '1' : '0');
+  photoAutoLight.value = on;
 }
 
 Future<void> setPalette(AppPalette p) async {

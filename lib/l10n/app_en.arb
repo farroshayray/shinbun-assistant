@@ -710,5 +710,10 @@
   "snapTrackTip": "Tidy route along roads",
   "snapTrackOn": "Route tidied to follow roads (original recording unchanged)",
   "snapTrackOff": "Showing the original recorded route",
-  "snapTrackNoMap": "No offline map for this area: route can't be tidied"
+  "snapTrackNoMap": "No offline map for this area: route can't be tidied",
+  "photoBrightness": "Brightness",
+  "photoBrightnessAuto": "Auto",
+  "photoBrightnessOriginal": "Original",
+  "photoAutoLight": "Brighten dark photos automatically",
+  "photoAutoLightSub": "Photos taken before dawn are shown brighter. The original photo files are not changed."
 }

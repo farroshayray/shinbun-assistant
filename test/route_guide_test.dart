@@ -124,10 +124,7 @@ void main() {
     expect(s.first, track[8]);
     expect(s.last, track[2]);
     expect(s, hasLength(7));
-    expect(
-      trackSlice(const LatLng(35.01, 139.0), track.last, track),
-      isNull,
-    );
+    expect(trackSlice(const LatLng(35.01, 139.0), track.last, track), isNull);
   });
 
   test('pointsAlong: jarak & arah panah', () {

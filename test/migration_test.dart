@@ -135,6 +135,13 @@ void main() {
     expect(stops.map((s) => s.side), [Side.left, Side.right, Side.left]);
     expect(stops.map((s) => s.papers[1]), [1, 2, 3]);
     expect(stops.every((s) => s.photos.length == 1), isTrue);
+    // v6: foto lama belum diukur & ikut kecerahan otomatis.
+    expect(
+      stops.every(
+        (s) => s.photos.single.luma == null && s.photos.single.light == null,
+      ),
+      isTrue,
+    );
     // v4: rumah lama tetap rumah biasa, tanpa kamar.
     expect(stops.every((s) => !s.isBuilding && s.units.isEmpty), isTrue);
     expect(stops.first.households, 1);

@@ -1,23 +1,35 @@
 import 'package:flutter/material.dart';
 
+import '../app_settings.dart';
 import '../data/models.dart';
+import '../l10n/app_localizations.dart';
+import '../services/photo_light.dart';
 import 'common.dart';
 
+/// Kecerahan foto diubah: [light] null = otomatis.
+typedef PhotoLightChanged = void Function(int index, double? light);
+
 /// Buka foto layar penuh: geser kiri/kanan antar foto, cubit/ketuk dua kali
-/// untuk memperbesar.
+/// untuk memperbesar. Bila [onLightChanged] diisi, ada tombol ☀ untuk
+/// mengatur kecerahan tiap foto (file asli tidak diubah).
 Future<void> showPhotoViewer(
   BuildContext context,
   List<StopPhoto> photos, {
   int initial = 0,
   String? title,
+  PhotoLightChanged? onLightChanged,
 }) {
   if (photos.isEmpty) return Future.value();
   return Navigator.push(
     context,
     MaterialPageRoute(
       fullscreenDialog: true,
-      builder: (_) =>
-          PhotoViewerPage(photos: photos, initial: initial, title: title),
+      builder: (_) => PhotoViewerPage(
+        photos: photos,
+        initial: initial,
+        title: title,
+        onLightChanged: onLightChanged,
+      ),
     ),
   );
 }
@@ -28,10 +40,12 @@ class PhotoViewerPage extends StatefulWidget {
     required this.photos,
     this.initial = 0,
     this.title,
+    this.onLightChanged,
   });
   final List<StopPhoto> photos;
   final int initial;
   final String? title;
+  final PhotoLightChanged? onLightChanged;
 
   @override
   State<PhotoViewerPage> createState() => _PhotoViewerPageState();
@@ -40,6 +54,8 @@ class PhotoViewerPage extends StatefulWidget {
 class _PhotoViewerPageState extends State<PhotoViewerPage> {
   late final _pages = PageController(initialPage: widget.initial);
   late int _index = widget.initial;
+  late final List<StopPhoto> _photos = [...widget.photos];
+  bool _showLight = false;
 
   /// Halaman dikunci saat foto sedang diperbesar (supaya geser = menggeser
   /// foto, bukan pindah foto).
@@ -59,6 +75,17 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
+        actions: [
+          if (widget.onLightChanged != null)
+            IconButton(
+              key: const ValueKey('photo-light'),
+              tooltip: L10n.of(context).photoBrightness,
+              isSelected: _showLight,
+              icon: const Icon(Icons.wb_sunny_outlined),
+              selectedIcon: const Icon(Icons.wb_sunny),
+              onPressed: () => setState(() => _showLight = !_showLight),
+            ),
+        ],
         title: Text(
           [
             if (widget.title != null && widget.title!.isNotEmpty) widget.title!,
@@ -67,6 +94,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
           style: const TextStyle(color: Colors.white),
         ),
       ),
+      bottomNavigationBar: _showLight ? _lightPanel(context) : null,
       body: PageView.builder(
         controller: _pages,
         physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
@@ -76,11 +104,71 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
           _zoomed = false;
         }),
         itemBuilder: (_, i) => _ZoomablePhoto(
-          key: ValueKey(widget.photos[i].path),
-          path: widget.photos[i].path,
+          key: ValueKey(_photos[i].path),
+          photo: _photos[i],
           onZoomChanged: (z) {
             if (z != _zoomed) setState(() => _zoomed = z);
           },
+        ),
+      ),
+    );
+  }
+
+  void _setLight(double? light) {
+    setState(() => _photos[_index] = _photos[_index].copyWith(light: light));
+    widget.onLightChanged?.call(_index, light);
+  }
+
+  /// Panel kecerahan: Otomatis / slider / Asli.
+  Widget _lightPanel(BuildContext context) {
+    final l = L10n.of(context);
+    final ph = _photos[_index];
+    final auto = ph.light == null;
+    final gain = PhotoLight.gainFor(
+      ph,
+      auto: photoAutoLight.value,
+    ).clamp(PhotoLight.minManual, PhotoLight.maxManual);
+    return SafeArea(
+      child: Container(
+        color: Colors.black,
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.brightness_low, color: Colors.white70),
+                Expanded(
+                  child: Slider(
+                    key: const ValueKey('photo-light-slider'),
+                    min: PhotoLight.minManual,
+                    max: PhotoLight.maxManual,
+                    value: gain,
+                    label: '×${gain.toStringAsFixed(1)}',
+                    divisions: 34,
+                    onChanged: _setLight,
+                  ),
+                ),
+                const Icon(Icons.brightness_high, color: Colors.white70),
+              ],
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const ValueKey('photo-light-auto'),
+                  label: Text(l.photoBrightnessAuto),
+                  selected: auto,
+                  onSelected: (_) => _setLight(null),
+                ),
+                ChoiceChip(
+                  label: Text(l.photoBrightnessOriginal),
+                  selected: !auto && (ph.light! - 1).abs() < 0.01,
+                  onSelected: (_) => _setLight(1),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -90,10 +178,10 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
 class _ZoomablePhoto extends StatefulWidget {
   const _ZoomablePhoto({
     super.key,
-    required this.path,
+    required this.photo,
     required this.onZoomChanged,
   });
-  final String path;
+  final StopPhoto photo;
   final ValueChanged<bool> onZoomChanged;
 
   @override
@@ -137,7 +225,7 @@ class _ZoomablePhotoState extends State<_ZoomablePhoto> {
       maxScale: 6,
       onInteractionEnd: (_) => _report(),
       child: SizedBox.expand(
-        child: LocalImage(widget.path, fit: BoxFit.contain),
+        child: PhotoImage(widget.photo, fit: BoxFit.contain),
       ),
     ),
   );

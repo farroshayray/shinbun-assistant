@@ -149,13 +149,41 @@ class StopPhoto {
   final String thumb; // relatif
   final int bytes;
 
+  /// Tingkat terang rata-rata foto (0 = hitam, 1 = putih); null = belum
+  /// diukur. Dipakai untuk menerangkan foto gelap secara otomatis.
+  final double? luma;
+
+  /// Kecerahan pilihan pengguna (pengali, mis. 2.0); null = otomatis.
+  /// File foto asli tidak pernah diubah.
+  final double? light;
+
   StopPhoto({
     this.id,
     this.stopId,
     required this.path,
     required this.thumb,
     required this.bytes,
+    this.luma,
+    this.light,
   });
+
+  static const _keep = Object();
+
+  StopPhoto copyWith({
+    int? id,
+    int? stopId,
+    int? bytes,
+    Object? luma = _keep,
+    Object? light = _keep,
+  }) => StopPhoto(
+    id: id ?? this.id,
+    stopId: stopId ?? this.stopId,
+    path: path,
+    thumb: thumb,
+    bytes: bytes ?? this.bytes,
+    luma: identical(luma, _keep) ? this.luma : (luma as num?)?.toDouble(),
+    light: identical(light, _keep) ? this.light : (light as num?)?.toDouble(),
+  );
 
   Map<String, Object?> toMap() => {
     'id': id,
@@ -163,6 +191,8 @@ class StopPhoto {
     'path': path,
     'thumb': thumb,
     'bytes': bytes,
+    'luma': luma,
+    'light': light,
   };
   factory StopPhoto.fromMap(Map<String, Object?> m) => StopPhoto(
     id: m['id'] as int,
@@ -170,6 +200,8 @@ class StopPhoto {
     path: m['path'] as String,
     thumb: m['thumb'] as String,
     bytes: m['bytes'] as int,
+    luma: (m['luma'] as num?)?.toDouble(),
+    light: (m['light'] as num?)?.toDouble(),
   );
 }
 
@@ -294,6 +326,26 @@ class Stop {
   /// Jumlah rumah tangga yang diantar: kamar aktif untuk gedung, 1 untuk
   /// rumah aktif.
   int get households => !active ? 0 : (isBuilding ? activeUnits.length : 1);
+
+  /// Salinan dengan foto lain (mis. kecerahan diubah saat antar).
+  Stop withPhotos(List<StopPhoto> ph) => withSide(side)._replacePhotos(ph);
+
+  Stop _replacePhotos(List<StopPhoto> ph) => Stop(
+    id: id,
+    areaId: areaId,
+    seq: seq,
+    pos: pos,
+    houseNo: houseNo,
+    namePlate: namePlate,
+    side: side,
+    note: note,
+    active: active,
+    isBuilding: isBuilding,
+    dropMode: dropMode,
+    units: units,
+    papers: papers,
+    photos: ph,
+  );
 
   /// Salinan dengan sisi lain (dipakai saat wilayah dijalani mundur).
   Stop withSide(Side? s) => Stop(
