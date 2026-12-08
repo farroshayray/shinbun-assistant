@@ -1225,4 +1225,44 @@ class L10nEn extends L10n {
   @override
   String get splitHandleTip =>
       'Drag to resize map / photo (double-tap to reset)';
+
+  @override
+  String get pickOnMap => 'Set on map';
+
+  @override
+  String get pickOnMapHint => 'Move the map so the pin is exactly on the house';
+
+  @override
+  String movedFromOld(String d) {
+    return 'Moved $d from the old position';
+  }
+
+  @override
+  String get useThisLocation => 'Use this location';
+
+  @override
+  String get addStopTip => 'Add stop';
+
+  @override
+  String addStopBefore(String name) {
+    return 'Insert a new stop before $name';
+  }
+
+  @override
+  String get addStopFirst => 'Insert a new stop before the first house';
+
+  @override
+  String get addStopEnd => 'Add a new stop at the end of the route';
+
+  @override
+  String get addStopHint =>
+      'Location from current GPS (adjustable on the map). The new stop becomes the next target.';
+
+  @override
+  String addedBefore(String name) {
+    return 'Stop added before $name';
+  }
+
+  @override
+  String get addedEnd => 'Stop added at the end of the route';
 }

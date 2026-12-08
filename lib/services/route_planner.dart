@@ -229,3 +229,44 @@ DeliveryPlan planDelivery(List<(Area, List<Stop>)> input, {LatLng? from}) {
       ),
   ], from: from);
 }
+
+/// Tempat titik baru saat mengantar: [seg] = segmen (wilayah), [seq] = nomor
+/// urut rekaman di DB (titik ≥ [seq] di wilayah itu bergeser +1), [at] =
+/// posisi di daftar antar, [before] = titik yang didahului (null = di akhir).
+typedef StopInsertion = ({int seg, int seq, int at, Stop? before});
+
+/// Titik baru disisipkan **tepat sebelum tujuan** dalam urutan antar.
+/// [idx] = tujuan sekarang; [atStart] false = masih menuju titik start (titik
+/// baru jadi rumah pertama). Bila semua sudah lewat: di akhir rute.
+/// Wilayah yang dijalani mundur: "sebelum" dalam urutan antar = "sesudah"
+/// dalam urutan rekaman.
+StopInsertion insertionFor(
+  List<Segment> segments,
+  List<Stop> stops,
+  List<int> segOf,
+  int idx, {
+  required bool atStart,
+}) {
+  if (stops.isEmpty) return (seg: 0, seq: 1, at: 0, before: null);
+  final t = atStart ? idx : 0;
+  if (t >= stops.length) {
+    final ref = stops.last;
+    final seg = segOf.last;
+    final rev = segments[seg].reversed;
+    return (
+      seg: seg,
+      seq: rev ? ref.seq : ref.seq + 1,
+      at: stops.length,
+      before: null,
+    );
+  }
+  final ref = stops[t < 0 ? 0 : t];
+  final seg = segOf[t < 0 ? 0 : t];
+  final rev = segments[seg].reversed;
+  return (
+    seg: seg,
+    seq: rev ? ref.seq + 1 : ref.seq,
+    at: t < 0 ? 0 : t,
+    before: ref,
+  );
+}

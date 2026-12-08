@@ -683,6 +683,146 @@ class _DeliverPageState extends State<DeliverPage> {
   /// Edit rumah/gedung ke-[i] langsung dari mode antar. Setelah disimpan,
   /// data di rute diperbarui (sisi tetap disesuaikan arah jalan); bila
   /// dihapus, titik itu keluar dari rute.
+  // ---------------------------------------------------------------------------
+  // Tambah titik saat antar: disisipkan tepat sebelum tujuan.
+
+  Future<void> _showAddStop() async {
+    final l = L10n.of(context);
+    final ins = insertionFor(
+      widget.plan.segments,
+      _stops,
+      _segOf,
+      _idx,
+      atStart: _atStart,
+    );
+    final before = ins.before;
+    final where = before == null
+        ? l.addStopEnd
+        : !_atStart
+        ? l.addStopFirst
+        : l.addStopBefore('#${_label(ins.at)} · ${stopTitle(l, before)}');
+    final building = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                where,
+                style: Theme.of(
+                  c,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                l.addStopHint,
+                style: TextStyle(color: Theme.of(c).colorScheme.outline),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      key: const ValueKey('add-house'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 64),
+                      ),
+                      onPressed: () => Navigator.pop(c, false),
+                      icon: const Icon(Icons.home_outlined, size: 28),
+                      label: Text(l.kindHouse),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('add-building'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 64),
+                      ),
+                      onPressed: () => Navigator.pop(c, true),
+                      icon: const Icon(Icons.apartment_outlined, size: 28),
+                      label: Text(l.kindBuilding),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (building == null || !mounted) return;
+    await _addStopHere(ins, building: building);
+  }
+
+  Future<void> _addStopHere(StopInsertion ins, {required bool building}) async {
+    final l = L10n.of(context);
+    final pos = _me ?? await LocationService.current();
+    if (!mounted) return;
+    if (pos == null) {
+      toast(context, l.waitingGps);
+      return;
+    }
+    final seg = widget.plan.segments[ins.seg];
+    // Sisi: arah jalan saya (jejak antar) dibanding arah HP ke rumah.
+    final travel = travelHeadingFromTrack(_myTrack);
+    final facing = _compass.heading.value;
+    final side = (travel != null && facing != null)
+        ? sideFromHeadings(travel, facing)
+        : null;
+    final areaId = seg.area.id!;
+    int? newId;
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StopEditPage(
+          areaId: areaId,
+          newPos: pos,
+          // Sisi ditebak dari arah antar; simpan sebagai sisi rekaman.
+          suggestedSide: effectiveSide(side, seg.reversed),
+          openCamera: true,
+          building: building,
+          insertSeq: ins.seq,
+          onSaved: (id) => newId = id,
+        ),
+      ),
+    );
+    if (newId == null || !mounted) return;
+    final fresh = {for (final x in await db.stops(areaId)) x.id: x};
+    final added = fresh[newId];
+    if (added == null || !mounted) return;
+    Stop forRoute(Stop x) =>
+        seg.reversed ? x.withSide(effectiveSide(x.side, true)) : x;
+    final before = ins.before;
+    _change(() {
+      // Nomor urut di wilayah ini bergeser: perbarui dari DB.
+      for (var i = 0; i < _stops.length; i++) {
+        if (_segOf[i] != ins.seg) continue;
+        final f = fresh[_stops[i].id];
+        if (f != null) _stops[i] = forRoute(f);
+      }
+      _stops.insert(ins.at, forRoute(added));
+      _segOf.insert(ins.at, ins.seg);
+      if (_atStart) {
+        _idx = ins.at;
+        _arrived = false;
+      }
+    });
+    if (_snapTrack) unawaited(_loadSnapped());
+    toast(
+      context,
+      before == null
+          ? l.addedEnd
+          : l.addedBefore(
+              '#${_label(ins.at + 1)} · ${stopTitle(l, _stops[ins.at + 1])}',
+            ),
+    );
+  }
+
   Future<void> _editStop(int i) async {
     if (i < 0 || i >= _stops.length) return;
     final cur = _stops[i];
@@ -1090,68 +1230,83 @@ class _DeliverPageState extends State<DeliverPage> {
                                 ),
                         ),
                       ),
+                      // Tambah titik: kiri bawah, di atas skala jarak (sisi
+                      // kanan sudah penuh tombol tampilan peta).
                       Positioned(
-                        top: fabTop + 52,
-                        right: 12,
+                        left: 12,
+                        bottom: _issue != null ? 84 : 40,
                         child: FloatingActionButton.small(
-                          heroTag: 'navview',
-                          tooltip: _navView ? l.navViewOff : l.navViewOn,
-                          onPressed: _toggleNavView,
-                          child: Icon(
-                            _navView
-                                ? Icons.explore_outlined
-                                : Icons.navigation_outlined,
-                          ),
+                          key: const ValueKey('add-stop'),
+                          heroTag: 'addstop',
+                          tooltip: l.addStopTip,
+                          backgroundColor: cs.tertiaryContainer,
+                          foregroundColor: cs.onTertiaryContainer,
+                          onPressed: _showAddStop,
+                          child: const Icon(Icons.add_location_alt_outlined),
                         ),
                       ),
-                      Positioned(
-                        top: fabTop + 212,
-                        right: 12,
-                        child: FloatingActionButton.small(
-                          heroTag: 'snaptrack',
-                          tooltip: l.snapTrackTip,
-                          backgroundColor: _snapTrack ? cs.primary : null,
-                          foregroundColor: _snapTrack ? cs.onPrimary : null,
-                          onPressed: _snapping ? null : _toggleSnap,
-                          child: _snapping
-                              ? SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: _snapTrack ? cs.onPrimary : null,
-                                  ),
-                                )
-                              : Icon(
-                                  _snapTrack
-                                      ? Icons.auto_fix_high
-                                      : Icons.auto_fix_off,
-                                ),
-                        ),
-                      ),
-                      Positioned(
-                        top: fabTop + 112,
-                        right: 12,
-                        child: _ZoomButtons(
-                          onIn: () => _zoomBy(0.5),
-                          onOut: () => _zoomBy(-0.5),
-                          zoomInTip: l.zoomIn,
-                          zoomOutTip: l.zoomOut,
-                        ),
-                      ),
+                      // Tombol peta kanan: satu kolom; bila peta terlalu
+                      // pendek (pembatas digeser ke atas), sisanya pindah ke
+                      // kolom kedua di sebelah kirinya, tidak saling tumpuk.
                       Positioned(
                         top: fabTop,
                         right: 12,
-                        child: FloatingActionButton.small(
-                          heroTag: 'follow',
-                          onPressed: () {
-                            setState(() => _follow = true);
-                            _updateCamera();
-                          },
-                          child: Icon(
-                            _follow
-                                ? Icons.my_location
-                                : Icons.location_searching,
-                          ),
+                        bottom: 8,
+                        child: Wrap(
+                          direction: Axis.vertical,
+                          textDirection: TextDirection.rtl,
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            FloatingActionButton.small(
+                              heroTag: 'follow',
+                              onPressed: () {
+                                setState(() => _follow = true);
+                                _updateCamera();
+                              },
+                              child: Icon(
+                                _follow
+                                    ? Icons.my_location
+                                    : Icons.location_searching,
+                              ),
+                            ),
+                            FloatingActionButton.small(
+                              heroTag: 'navview',
+                              tooltip: _navView ? l.navViewOff : l.navViewOn,
+                              onPressed: _toggleNavView,
+                              child: Icon(
+                                _navView
+                                    ? Icons.explore_outlined
+                                    : Icons.navigation_outlined,
+                              ),
+                            ),
+                            _ZoomButtons(
+                              onIn: () => _zoomBy(0.5),
+                              onOut: () => _zoomBy(-0.5),
+                              zoomInTip: l.zoomIn,
+                              zoomOutTip: l.zoomOut,
+                            ),
+                            FloatingActionButton.small(
+                              heroTag: 'snaptrack',
+                              tooltip: l.snapTrackTip,
+                              backgroundColor: _snapTrack ? cs.primary : null,
+                              foregroundColor: _snapTrack ? cs.onPrimary : null,
+                              onPressed: _snapping ? null : _toggleSnap,
+                              child: _snapping
+                                  ? SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: _snapTrack ? cs.onPrimary : null,
+                                      ),
+                                    )
+                                  : Icon(
+                                      _snapTrack
+                                          ? Icons.auto_fix_high
+                                          : Icons.auto_fix_off,
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
                       if (_issue != null)

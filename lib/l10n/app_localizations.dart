@@ -2120,6 +2120,72 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Drag to resize map / photo (double-tap to reset)'**
   String get splitHandleTip;
+
+  /// No description provided for @pickOnMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set on map'**
+  String get pickOnMap;
+
+  /// No description provided for @pickOnMapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map so the pin is exactly on the house'**
+  String get pickOnMapHint;
+
+  /// No description provided for @movedFromOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {d} from the old position'**
+  String movedFromOld(String d);
+
+  /// No description provided for @useThisLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this location'**
+  String get useThisLocation;
+
+  /// No description provided for @addStopTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Add stop'**
+  String get addStopTip;
+
+  /// No description provided for @addStopBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert a new stop before {name}'**
+  String addStopBefore(String name);
+
+  /// No description provided for @addStopFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert a new stop before the first house'**
+  String get addStopFirst;
+
+  /// No description provided for @addStopEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new stop at the end of the route'**
+  String get addStopEnd;
+
+  /// No description provided for @addStopHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Location from current GPS (adjustable on the map). The new stop becomes the next target.'**
+  String get addStopHint;
+
+  /// No description provided for @addedBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop added before {name}'**
+  String addedBefore(String name);
+
+  /// No description provided for @addedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop added at the end of the route'**
+  String get addedEnd;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

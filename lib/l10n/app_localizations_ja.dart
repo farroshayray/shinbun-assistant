@@ -1145,4 +1145,43 @@ class L10nJa extends L10n {
 
   @override
   String get splitHandleTip => 'ドラッグで地図/写真の大きさを調整（ダブルタップで元に戻す）';
+
+  @override
+  String get pickOnMap => '地図で設定';
+
+  @override
+  String get pickOnMapHint => 'ピンが家の位置に来るよう地図を動かしてください';
+
+  @override
+  String movedFromOld(String d) {
+    return '元の位置から$d移動';
+  }
+
+  @override
+  String get useThisLocation => 'この位置を使う';
+
+  @override
+  String get addStopTip => '地点を追加';
+
+  @override
+  String addStopBefore(String name) {
+    return '$nameの前に新しい地点を追加';
+  }
+
+  @override
+  String get addStopFirst => '最初の家の前に新しい地点を追加';
+
+  @override
+  String get addStopEnd => 'ルートの最後に新しい地点を追加';
+
+  @override
+  String get addStopHint => '位置は現在のGPS（地図で調整可）。追加した地点がすぐ次の目的地になります。';
+
+  @override
+  String addedBefore(String name) {
+    return '$nameの前に地点を追加しました';
+  }
+
+  @override
+  String get addedEnd => 'ルートの最後に地点を追加しました';
 }

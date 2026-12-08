@@ -336,5 +336,16 @@
   "photoBrightnessOriginal": "元の明るさ",
   "photoAutoLight": "暗い写真を自動で明るく",
   "photoAutoLightSub": "早朝に撮った写真を明るく表示します。元の写真ファイルは変更されません。",
-  "splitHandleTip": "ドラッグで地図/写真の大きさを調整（ダブルタップで元に戻す）"
+  "splitHandleTip": "ドラッグで地図/写真の大きさを調整（ダブルタップで元に戻す）",
+  "pickOnMap": "地図で設定",
+  "pickOnMapHint": "ピンが家の位置に来るよう地図を動かしてください",
+  "movedFromOld": "元の位置から{d}移動",
+  "useThisLocation": "この位置を使う",
+  "addStopTip": "地点を追加",
+  "addStopBefore": "{name}の前に新しい地点を追加",
+  "addStopFirst": "最初の家の前に新しい地点を追加",
+  "addStopEnd": "ルートの最後に新しい地点を追加",
+  "addStopHint": "位置は現在のGPS（地図で調整可）。追加した地点がすぐ次の目的地になります。",
+  "addedBefore": "{name}の前に地点を追加しました",
+  "addedEnd": "ルートの最後に地点を追加しました"
 }

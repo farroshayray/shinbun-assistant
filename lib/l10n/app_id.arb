@@ -336,5 +336,16 @@
   "photoBrightnessOriginal": "Asli",
   "photoAutoLight": "Terangkan foto gelap otomatis",
   "photoAutoLightSub": "Foto yang diambil dini hari ditampilkan lebih terang. File foto asli tidak diubah.",
-  "splitHandleTip": "Geser untuk mengatur ukuran peta / foto (ketuk 2× = semula)"
+  "splitHandleTip": "Geser untuk mengatur ukuran peta / foto (ketuk 2× = semula)",
+  "pickOnMap": "Atur di peta",
+  "pickOnMapHint": "Geser peta supaya pin tepat di titik rumah",
+  "movedFromOld": "Dipindah {d} dari posisi lama",
+  "useThisLocation": "Pakai lokasi ini",
+  "addStopTip": "Tambah titik",
+  "addStopBefore": "Sisipkan titik baru sebelum {name}",
+  "addStopFirst": "Sisipkan titik baru sebelum rumah pertama",
+  "addStopEnd": "Tambahkan titik baru di akhir rute",
+  "addStopHint": "Lokasi dari GPS sekarang (bisa diatur di peta). Titik baru langsung jadi tujuan.",
+  "addedBefore": "Titik ditambahkan sebelum {name}",
+  "addedEnd": "Titik ditambahkan di akhir rute"
 }

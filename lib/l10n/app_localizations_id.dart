@@ -1173,4 +1173,44 @@ class L10nId extends L10n {
   @override
   String get splitHandleTip =>
       'Geser untuk mengatur ukuran peta / foto (ketuk 2× = semula)';
+
+  @override
+  String get pickOnMap => 'Atur di peta';
+
+  @override
+  String get pickOnMapHint => 'Geser peta supaya pin tepat di titik rumah';
+
+  @override
+  String movedFromOld(String d) {
+    return 'Dipindah $d dari posisi lama';
+  }
+
+  @override
+  String get useThisLocation => 'Pakai lokasi ini';
+
+  @override
+  String get addStopTip => 'Tambah titik';
+
+  @override
+  String addStopBefore(String name) {
+    return 'Sisipkan titik baru sebelum $name';
+  }
+
+  @override
+  String get addStopFirst => 'Sisipkan titik baru sebelum rumah pertama';
+
+  @override
+  String get addStopEnd => 'Tambahkan titik baru di akhir rute';
+
+  @override
+  String get addStopHint =>
+      'Lokasi dari GPS sekarang (bisa diatur di peta). Titik baru langsung jadi tujuan.';
+
+  @override
+  String addedBefore(String name) {
+    return 'Titik ditambahkan sebelum $name';
+  }
+
+  @override
+  String get addedEnd => 'Titik ditambahkan di akhir rute';
 }

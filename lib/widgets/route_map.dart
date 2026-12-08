@@ -30,6 +30,8 @@ class RouteMap extends StatefulWidget {
     this.onStopTap,
     this.initialCenter,
     this.onUserGesture,
+    this.onMove,
+    this.initialZoom = 17,
     this.extraTracks = const [],
     this.markerColor,
     this.labels,
@@ -70,6 +72,10 @@ class RouteMap extends StatefulWidget {
 
   /// Dipanggil saat pengguna menggeser/zoom peta dengan jari.
   final VoidCallback? onUserGesture;
+
+  /// Pusat peta berubah (digeser pengguna atau lewat controller).
+  final ValueChanged<LatLng>? onMove;
+  final double initialZoom;
 
   final MapController? controller;
   final List<Stop> stops;
@@ -155,12 +161,13 @@ class _RouteMapState extends State<RouteMap> {
               mapController: widget.controller,
               options: MapOptions(
                 initialCenter: _center,
-                initialZoom: 17,
+                initialZoom: widget.initialZoom,
                 initialCameraFit: _fit(),
                 maxZoom: 20,
                 minZoom: 3,
                 onPositionChanged: (camera, hasGesture) {
                   if (hasGesture) widget.onUserGesture?.call();
+                  widget.onMove?.call(camera.center);
                 },
                 interactionOptions: const InteractionOptions(
                   flags: InteractiveFlag.all & ~InteractiveFlag.rotate,

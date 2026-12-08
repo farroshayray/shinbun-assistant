@@ -277,11 +277,21 @@ class AppDb {
     return out;
   }
 
-  Future<int> saveStop(Stop s) async {
+  /// Simpan titik. Titik baru dengan [insertAt]: disisipkan di nomor urut
+  /// itu; titik di wilayah yang sama dengan nomor ≥ [insertAt] bergeser +1.
+  Future<int> saveStop(Stop s, {int? insertAt}) async {
     final id = await db.transaction((txn) async {
       int id;
       if (s.id == null) {
-        id = await txn.insert('stops', s.toMap()..remove('id'));
+        final m = s.toMap()..remove('id');
+        if (insertAt != null) {
+          await txn.rawUpdate(
+            'UPDATE stops SET seq = seq + 1 WHERE area_id = ? AND seq >= ?',
+            [s.areaId, insertAt],
+          );
+          m['seq'] = insertAt;
+        }
+        id = await txn.insert('stops', m);
       } else {
         id = s.id!;
         await txn.update('stops', s.toMap(), where: 'id=?', whereArgs: [id]);

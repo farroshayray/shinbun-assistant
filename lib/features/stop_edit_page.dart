@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/paper_counter.dart';
 import '../widgets/units_editor.dart';
+import 'location_picker_page.dart';
 
 /// Tambah / ubah data satu rumah atau gedung (apartemen dengan kamar).
 class StopEditPage extends StatefulWidget {
@@ -25,6 +26,8 @@ class StopEditPage extends StatefulWidget {
     this.suggestedSide,
     this.openCamera = false,
     this.building = false,
+    this.insertSeq,
+    this.onSaved,
   });
 
   final int areaId;
@@ -35,6 +38,13 @@ class StopEditPage extends StatefulWidget {
 
   /// Untuk titik baru: langsung sebagai gedung.
   final bool building;
+
+  /// Titik baru disisipkan di nomor urut ini (titik sesudahnya bergeser),
+  /// bukan di akhir. Dipakai saat menambah titik dari mode antar.
+  final int? insertSeq;
+
+  /// Dipanggil dengan id titik setelah disimpan.
+  final ValueChanged<int>? onSaved;
 
   @override
   State<StopEditPage> createState() => _StopEditPageState();
@@ -125,14 +135,44 @@ class _StopEditPageState extends State<StopEditPage> {
     if (p != null) setState(() => _pos = p);
   }
 
+  /// Atur lokasi dengan menggeser peta di bawah pin.
+  Future<void> _pickOnMap() async {
+    final start = _pos ?? await LocationService.current();
+    if (!mounted) return;
+    if (start == null) {
+      toast(context, L10n.of(context).waitingGps);
+      return;
+    }
+    // Patokan: jejak & titik lain di wilayah ini.
+    var track = const <LatLng>[];
+    var stops = const <Stop>[];
+    try {
+      track = (await db.area(widget.areaId)).track;
+      stops = await db.stops(widget.areaId);
+    } catch (_) {}
+    if (!mounted) return;
+    final self = widget.stop?.id == null
+        ? null
+        : stops.indexWhere((x) => x.id == widget.stop!.id);
+    final p = await pickLocationOnMap(
+      context,
+      initial: start,
+      track: track,
+      stops: stops,
+      selfIndex: self != null && self >= 0 ? self : null,
+    );
+    if (p != null && mounted) setState(() => _pos = p);
+  }
+
   Future<void> _save() async {
     if (_pos == null) {
       toast(context, L10n.of(context).needLocation);
       return;
     }
     setState(() => _busy = true);
-    final seq = widget.stop?.seq ?? await db.nextSeq(widget.areaId);
-    await db.saveStop(
+    final insert = widget.stop == null ? widget.insertSeq : null;
+    final seq = widget.stop?.seq ?? insert ?? await db.nextSeq(widget.areaId);
+    final id = await db.saveStop(
       Stop(
         id: widget.stop?.id,
         areaId: widget.areaId,
@@ -149,7 +189,9 @@ class _StopEditPageState extends State<StopEditPage> {
         papers: _isBuilding ? null : _papers,
         photos: _photos,
       ),
+      insertAt: insert,
     );
+    widget.onSaved?.call(id);
     _saved = true;
     if (mounted) Navigator.pop(context, true);
   }
@@ -526,10 +568,28 @@ class _StopEditPageState extends State<StopEditPage> {
                     : '${_pos!.latitude.toStringAsFixed(6)}, '
                           '${_pos!.longitude.toStringAsFixed(6)}',
               ),
-              trailing: TextButton.icon(
-                onPressed: _useMyPosition,
-                icon: const Icon(Icons.my_location, size: 18),
-                label: Text(l.useMyPosition),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _useMyPosition,
+                      icon: const Icon(Icons.my_location, size: 18),
+                      label: Text(l.useMyPosition),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('pick-on-map'),
+                      onPressed: _pickOnMap,
+                      icon: const Icon(Icons.map_outlined, size: 18),
+                      label: Text(l.pickOnMap),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
