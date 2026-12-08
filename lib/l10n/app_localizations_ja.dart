@@ -1184,4 +1184,119 @@ class L10nJa extends L10n {
 
   @override
   String get addedEnd => 'ルートの最後に地点を追加しました';
+
+  @override
+  String get customFields => '追加項目';
+
+  @override
+  String get customFieldsSub => '各家に自由に作れる項目（例：折り方・入れ方）';
+
+  @override
+  String get customFieldAdd => '項目を追加';
+
+  @override
+  String get customFieldNew => '新しい項目';
+
+  @override
+  String get customFieldEdit => '項目を編集';
+
+  @override
+  String get customFieldName => '項目名';
+
+  @override
+  String get fieldKind => '入力の種類';
+
+  @override
+  String get kindSingle => '1つ選ぶ';
+
+  @override
+  String get kindSingleSub => '1つだけ選ぶ（例：折り方）';
+
+  @override
+  String get kindMulti => '複数選ぶ';
+
+  @override
+  String get kindMultiSub => '複数選べる・数量なし';
+
+  @override
+  String get kindQty => '選択＋数量';
+
+  @override
+  String get kindQtySub => '新聞のように選択肢ごとに数量あり';
+
+  @override
+  String get kindText => '自由入力';
+
+  @override
+  String get kindTextSub => '自由に入力（例：ポストの番号）';
+
+  @override
+  String get kindLocked => '使用中のため、自由入力との切り替えはできません';
+
+  @override
+  String get showDeliver => '配達中に表示';
+
+  @override
+  String get showDeliverSub => '家の写真の上に小さく表示';
+
+  @override
+  String get fieldOptions => '選択肢';
+
+  @override
+  String get optionAddHint => '新しい選択肢を入力して Enter';
+
+  @override
+  String get optionRename => '選択肢の名前を変更';
+
+  @override
+  String get noOptionsYet => '選択肢がまだありません';
+
+  @override
+  String get fieldDelete => '項目を削除';
+
+  @override
+  String get templateStart => 'テンプレート';
+
+  @override
+  String get templateBlank => '空の項目';
+
+  @override
+  String get templateFold => '折り方';
+
+  @override
+  String get foldV2 => '縦二つ折り';
+
+  @override
+  String get foldH2 => '横二つ折り';
+
+  @override
+  String get foldH3 => '横三つ折り';
+
+  @override
+  String get foldRoll => '丸める';
+
+  @override
+  String get templateDrop => '入れ方';
+
+  @override
+  String get dropPost => 'ポスト';
+
+  @override
+  String get dropUnder => 'ドアの下';
+
+  @override
+  String get dropFront => 'ドアの前';
+
+  @override
+  String get noCustomFields => '追加項目はまだありません';
+
+  @override
+  String fieldDeleteConfirm(String name, int n) {
+    return '「$name」を削除しますか？$n 件の家・部屋の入力も削除されます。';
+  }
+
+  @override
+  String optionsCount(int n) {
+    return '選択肢 $n';
+  }
 }

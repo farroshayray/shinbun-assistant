@@ -63,6 +63,7 @@ class AppDb {
         if (from < 4) await migrateV3ToV4(db);
         if (from < 5) await migrateV4ToV5(db);
         if (from < 6) await migrateV5ToV6(db);
+        if (from < 7) await migrateV6ToV7(db);
       },
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
@@ -182,6 +183,159 @@ class AppDb {
   Future<void> deletePaper(int id) async {
     await db.delete('papers', where: 'id=?', whereArgs: [id]);
     _touch(null);
+  }
+
+  // ---------- input tambahan (custom fields) ----------
+  /// Input tambahan milik [companyIds] (beserta pilihannya), urut seq.
+  Future<List<CustomField>> customFieldsFor(Iterable<int> companyIds) async {
+    final ids = companyIds.toSet().toList();
+    if (ids.isEmpty) return const [];
+    final inList = List.filled(ids.length, '?').join(',');
+    final rows = await db.query(
+      'custom_fields',
+      where: 'company_id IN ($inList)',
+      whereArgs: ids,
+      orderBy: 'company_id, seq, id',
+    );
+    if (rows.isEmpty) return const [];
+    final fids = rows.map((r) => r['id'] as int).toList();
+    final optRows = await db.query(
+      'custom_options',
+      where: 'field_id IN (${List.filled(fids.length, '?').join(',')})',
+      whereArgs: fids,
+      orderBy: 'seq, id',
+    );
+    final opts = <int, List<CustomOption>>{};
+    for (final r in optRows) {
+      (opts[r['field_id'] as int] ??= []).add(CustomOption.fromMap(r));
+    }
+    return [
+      for (final r in rows)
+        CustomField.fromMap(r, options: opts[r['id']] ?? const []),
+    ];
+  }
+
+  Future<List<CustomField>> customFields(int companyId) =>
+      customFieldsFor([companyId]);
+
+  /// Input tambahan untuk wilayah [areaId] (milik perusahaannya).
+  Future<List<CustomField>> customFieldsOfArea(int areaId) async {
+    final r = await db.query(
+      'areas',
+      columns: ['company_id'],
+      where: 'id=?',
+      whereArgs: [areaId],
+    );
+    if (r.isEmpty) return const [];
+    return customFields(r.first['company_id'] as int);
+  }
+
+  /// Simpan input beserta pilihannya (urutan pilihan = urutan daftar).
+  /// Pilihan yang tidak ada lagi di daftar dihapus. Input baru ditaruh
+  /// paling bawah.
+  Future<int> saveCustomField(CustomField f) async {
+    final id = await db.transaction((txn) async {
+      int id;
+      if (f.id == null) {
+        final r = await txn.rawQuery(
+          'SELECT COALESCE(MAX(seq),0)+1 AS n FROM custom_fields '
+          'WHERE company_id=?',
+          [f.companyId],
+        );
+        final m = f.toMap()
+          ..remove('id')
+          ..['seq'] = r.first['n'] as int;
+        id = await txn.insert('custom_fields', m);
+      } else {
+        id = f.id!;
+        await txn.update(
+          'custom_fields',
+          f.toMap(),
+          where: 'id=?',
+          whereArgs: [id],
+        );
+      }
+      final keep = f.options.where((o) => o.id != null).map((o) => o.id);
+      final old = await txn.query(
+        'custom_options',
+        columns: ['id'],
+        where: 'field_id=?',
+        whereArgs: [id],
+      );
+      for (final o in old) {
+        if (!keep.contains(o['id'])) {
+          await txn.delete(
+            'custom_options',
+            where: 'id=?',
+            whereArgs: [o['id']],
+          );
+        }
+      }
+      for (var i = 0; i < f.options.length; i++) {
+        final o = f.options[i];
+        final m = {
+          'field_id': id,
+          'seq': i + 1,
+          'name': o.name,
+          'color': o.color,
+        };
+        if (o.id == null) {
+          await txn.insert('custom_options', m);
+        } else {
+          await txn.update(
+            'custom_options',
+            m,
+            where: 'id=?',
+            whereArgs: [o.id],
+          );
+        }
+      }
+      return id;
+    });
+    return _touch(id);
+  }
+
+  Future<void> deleteCustomField(int id) async {
+    await db.delete('custom_fields', where: 'id=?', whereArgs: [id]);
+    _touch(null);
+  }
+
+  /// Urutkan input sesuai [ids].
+  Future<void> reorderCustomFields(List<int> ids) async {
+    await db.transaction((txn) async {
+      for (var i = 0; i < ids.length; i++) {
+        await txn.update(
+          'custom_fields',
+          {'seq': i + 1},
+          where: 'id=?',
+          whereArgs: [ids[i]],
+        );
+      }
+    });
+    _touch(null);
+  }
+
+  /// Jumlah rumah & kamar yang sudah mengisi input [f].
+  Future<int> customFieldUse(CustomField f) async {
+    if (f.id == null) return 0;
+    final rows = [
+      ...await db.rawQuery(
+        'SELECT s.extras FROM stops s JOIN areas a ON a.id = s.area_id '
+        'WHERE a.company_id = ? AND s.extras IS NOT NULL',
+        [f.companyId],
+      ),
+      ...await db.rawQuery(
+        'SELECT u.extras FROM units u JOIN stops s ON s.id = u.stop_id '
+        'JOIN areas a ON a.id = s.area_id '
+        'WHERE a.company_id = ? AND u.extras IS NOT NULL',
+        [f.companyId],
+      ),
+    ];
+    return rows
+        .where(
+          (r) => Extras.decode(r['extras'] as String?).fieldIds.contains(f.id),
+        )
+        .length;
   }
 
   // ---------- stops ----------

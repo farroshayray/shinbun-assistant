@@ -1213,4 +1213,121 @@ class L10nId extends L10n {
 
   @override
   String get addedEnd => 'Titik ditambahkan di akhir rute';
+
+  @override
+  String get customFields => 'Input tambahan';
+
+  @override
+  String get customFieldsSub =>
+      'Isian buatan sendiri untuk tiap rumah, mis. cara lipat atau cara masuk koran';
+
+  @override
+  String get customFieldAdd => 'Tambah input';
+
+  @override
+  String get customFieldNew => 'Input baru';
+
+  @override
+  String get customFieldEdit => 'Edit input';
+
+  @override
+  String get customFieldName => 'Nama input';
+
+  @override
+  String get fieldKind => 'Jenis isian';
+
+  @override
+  String get kindSingle => 'Pilih satu';
+
+  @override
+  String get kindSingleSub => 'Hanya satu pilihan, mis. cara lipat';
+
+  @override
+  String get kindMulti => 'Pilih beberapa';
+
+  @override
+  String get kindMultiSub => 'Boleh lebih dari satu, tanpa jumlah';
+
+  @override
+  String get kindQty => 'Pilih + jumlah';
+
+  @override
+  String get kindQtySub => 'Tiap pilihan ada jumlahnya, seperti koran';
+
+  @override
+  String get kindText => 'Teks bebas';
+
+  @override
+  String get kindTextSub => 'Ketik bebas, mis. kode kotak pos';
+
+  @override
+  String get kindLocked =>
+      'Sudah dipakai, jadi tidak bisa diganti ke/dari teks bebas';
+
+  @override
+  String get showDeliver => 'Tampilkan saat antar';
+
+  @override
+  String get showDeliverSub => 'Muncul kecil di atas foto rumah';
+
+  @override
+  String get fieldOptions => 'Pilihan';
+
+  @override
+  String get optionAddHint => 'Ketik pilihan baru, lalu Enter';
+
+  @override
+  String get optionRename => 'Ganti nama pilihan';
+
+  @override
+  String get noOptionsYet => 'Belum ada pilihan';
+
+  @override
+  String get fieldDelete => 'Hapus input';
+
+  @override
+  String get templateStart => 'Mulai dari';
+
+  @override
+  String get templateBlank => 'Kosong';
+
+  @override
+  String get templateFold => 'Cara lipat';
+
+  @override
+  String get foldV2 => 'Lipat 2 vertikal';
+
+  @override
+  String get foldH2 => 'Lipat 2 horizontal';
+
+  @override
+  String get foldH3 => 'Lipat 3 horizontal';
+
+  @override
+  String get foldRoll => 'Digulung';
+
+  @override
+  String get templateDrop => 'Cara masuk koran';
+
+  @override
+  String get dropPost => 'Kotak pos';
+
+  @override
+  String get dropUnder => 'Bawah pintu';
+
+  @override
+  String get dropFront => 'Depan pintu';
+
+  @override
+  String get noCustomFields => 'Belum ada input tambahan';
+
+  @override
+  String fieldDeleteConfirm(String name, int n) {
+    return 'Hapus \"$name\"? Sudah diisi di $n rumah/kamar, isiannya ikut terhapus.';
+  }
+
+  @override
+  String optionsCount(int n) {
+    return '$n pilihan';
+  }
 }

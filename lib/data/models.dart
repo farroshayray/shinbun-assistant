@@ -205,6 +205,255 @@ class StopPhoto {
   );
 }
 
+/// Jenis input tambahan: pilih satu, pilih beberapa, pilih beberapa dengan
+/// jumlah (seperti koran), atau teks bebas.
+enum FieldKind {
+  single,
+  multi,
+  qty,
+  text;
+
+  bool get isChoice => this != text;
+
+  static FieldKind fromName(String? n) =>
+      values.firstWhere((k) => k.name == n, orElse: () => single);
+}
+
+/// Satu pilihan dari input tambahan (mis. "Lipat 3 horizontal").
+class CustomOption {
+  final int? id;
+  final String name;
+  final int color;
+
+  const CustomOption({this.id, required this.name, this.color = 0xFF546E7A});
+
+  CustomOption copyWith({String? name, int? color}) =>
+      CustomOption(id: id, name: name ?? this.name, color: color ?? this.color);
+
+  factory CustomOption.fromMap(Map<String, Object?> m) => CustomOption(
+    id: m['id'] as int,
+    name: m['name'] as String,
+    color: m['color'] as int,
+  );
+}
+
+/// Input tambahan buatan pengguna milik satu perusahaan (mis. "Cara lipat").
+class CustomField {
+  final int? id;
+  final int companyId;
+  final int seq;
+  final String name;
+  final FieldKind kind;
+
+  /// Tampil di atas foto saat mode antar.
+  final bool showDeliver;
+  final List<CustomOption> options;
+
+  const CustomField({
+    this.id,
+    required this.companyId,
+    this.seq = 0,
+    required this.name,
+    this.kind = FieldKind.single,
+    this.showDeliver = true,
+    this.options = const [],
+  });
+
+  CustomField copyWith({
+    int? seq,
+    String? name,
+    FieldKind? kind,
+    bool? showDeliver,
+    List<CustomOption>? options,
+  }) => CustomField(
+    id: id,
+    companyId: companyId,
+    seq: seq ?? this.seq,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    showDeliver: showDeliver ?? this.showDeliver,
+    options: options ?? this.options,
+  );
+
+  CustomOption? option(int id) {
+    for (final o in options) {
+      if (o.id == id) return o;
+    }
+    return null;
+  }
+
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'company_id': companyId,
+    'seq': seq,
+    'name': name,
+    'kind': kind.name,
+    'show_deliver': showDeliver ? 1 : 0,
+  };
+
+  factory CustomField.fromMap(
+    Map<String, Object?> m, {
+    List<CustomOption> options = const [],
+  }) => CustomField(
+    id: m['id'] as int,
+    companyId: m['company_id'] as int,
+    seq: m['seq'] as int? ?? 0,
+    name: m['name'] as String,
+    kind: FieldKind.fromName(m['kind'] as String?),
+    showDeliver: (m['show_deliver'] as int? ?? 1) == 1,
+    options: options,
+  );
+}
+
+/// Isian input tambahan satu rumah/kamar: fieldId → (optionId → jumlah)
+/// untuk input pilihan, atau fieldId → teks. Tidak bisa diubah (immutable).
+class Extras {
+  const Extras._(this._m);
+  static const empty = Extras._({});
+
+  final Map<int, Object> _m;
+
+  bool get isEmpty => _m.isEmpty;
+  bool get isNotEmpty => _m.isNotEmpty;
+  Iterable<int> get fieldIds => _m.keys;
+
+  /// Pilihan terisi untuk input [fieldId] (optionId → jumlah).
+  Map<int, int> choices(int fieldId) {
+    final v = _m[fieldId];
+    return v is Map<int, int> ? v : const {};
+  }
+
+  String text(int fieldId) {
+    final v = _m[fieldId];
+    return v is String ? v : '';
+  }
+
+  Extras withChoices(int fieldId, Map<int, int> c) {
+    final clean = {
+      for (final e in c.entries)
+        if (e.value > 0) e.key: e.value,
+    };
+    final m = Map.of(_m);
+    if (clean.isEmpty) {
+      m.remove(fieldId);
+    } else {
+      m[fieldId] = Map<int, int>.unmodifiable(clean);
+    }
+    return Extras._(Map.unmodifiable(m));
+  }
+
+  Extras withText(int fieldId, String t) {
+    final m = Map.of(_m);
+    if (t.trim().isEmpty) {
+      m.remove(fieldId);
+    } else {
+      m[fieldId] = t;
+    }
+    return Extras._(Map.unmodifiable(m));
+  }
+
+  /// Isian [f] menurut jenis input saat ini: pilihan yang sudah dihapus
+  /// dibuang; pilih satu = pilihan pertama; tanpa jumlah = 1.
+  Map<int, int> choicesFor(CustomField f) {
+    if (f.id == null || !f.kind.isChoice) return const {};
+    final c = choices(f.id!);
+    if (c.isEmpty) return const {};
+    final out = <int, int>{};
+    for (final o in f.options) {
+      final q = c[o.id];
+      if (q == null || q <= 0) continue;
+      out[o.id!] = f.kind == FieldKind.qty ? q : 1;
+      if (f.kind == FieldKind.single) break;
+    }
+    return out;
+  }
+
+  String textFor(CustomField f) =>
+      f.id == null || f.kind != FieldKind.text ? '' : text(f.id!).trim();
+
+  /// Hanya isian yang masih sesuai dengan [fields] (dipakai saat menyimpan).
+  Extras prune(Iterable<CustomField> fields) {
+    var out = Extras.empty;
+    for (final f in fields) {
+      if (f.id == null) continue;
+      out = f.kind.isChoice
+          ? out.withChoices(f.id!, choicesFor(f))
+          : out.withText(f.id!, textFor(f));
+    }
+    return out;
+  }
+
+  /// Gabungan isian beberapa kamar: jumlah pilihan dijumlah (pilih satu /
+  /// beberapa = jumlah kamar), teks yang berbeda digabung dengan " / ".
+  static Extras sum(Iterable<Extras> all, Iterable<CustomField> fields) {
+    final m = <int, Object>{};
+    for (final f in fields) {
+      if (f.id == null) continue;
+      if (f.kind.isChoice) {
+        final t = <int, int>{};
+        for (final e in all) {
+          e.choicesFor(f).forEach((k, v) => t[k] = (t[k] ?? 0) + v);
+        }
+        if (t.isNotEmpty) m[f.id!] = Map<int, int>.unmodifiable(t);
+      } else {
+        final texts = {
+          for (final e in all)
+            if (e.textFor(f).isNotEmpty) e.textFor(f),
+        };
+        if (texts.isNotEmpty) m[f.id!] = texts.join(' / ');
+      }
+    }
+    return Extras._(Map.unmodifiable(m));
+  }
+
+  /// JSON untuk kolom database; null bila kosong.
+  String? encode() => _m.isEmpty
+      ? null
+      : jsonEncode({
+          for (final e in _m.entries)
+            '${e.key}': e.value is Map<int, int>
+                ? {
+                    for (final c in (e.value as Map<int, int>).entries)
+                      '${c.key}': c.value,
+                  }
+                : e.value,
+        });
+
+  static Extras decode(String? raw) {
+    if (raw == null || raw.isEmpty) return empty;
+    try {
+      final j = jsonDecode(raw);
+      if (j is! Map) return empty;
+      final m = <int, Object>{};
+      for (final e in j.entries) {
+        final k = int.tryParse('${e.key}');
+        if (k == null) continue;
+        final v = e.value;
+        if (v is String) {
+          if (v.isNotEmpty) m[k] = v;
+        } else if (v is Map) {
+          final c = <int, int>{
+            for (final o in v.entries)
+              if (int.tryParse('${o.key}') != null && o.value is num)
+                int.parse('${o.key}'): (o.value as num).toInt(),
+          }..removeWhere((_, q) => q <= 0);
+          if (c.isNotEmpty) m[k] = Map<int, int>.unmodifiable(c);
+        }
+      }
+      return Extras._(Map.unmodifiable(m));
+    } catch (_) {
+      return empty;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is Extras && other.encode() == encode();
+
+  @override
+  int get hashCode => encode().hashCode;
+}
+
 /// Cara antar di gedung: kotak surat lobi (集合ポスト) atau ke pintu kamar.
 enum DropMode { mailbox, door }
 
@@ -228,7 +477,11 @@ class Unit {
     this.note = '',
     this.active = true,
     this.papers = const {},
+    this.extras = Extras.empty,
   });
+
+  /// Isian input tambahan perusahaan untuk kamar ini.
+  final Extras extras;
 
   Unit copyWith({
     int? seq,
@@ -237,6 +490,7 @@ class Unit {
     String? note,
     bool? active,
     Map<int, int>? papers,
+    Extras? extras,
   }) => Unit(
     id: id,
     seq: seq ?? this.seq,
@@ -245,6 +499,7 @@ class Unit {
     note: note ?? this.note,
     active: active ?? this.active,
     papers: papers ?? this.papers,
+    extras: extras ?? this.extras,
   );
 
   /// Judul kamar: "203 · Tanaka", atau [fallback].
@@ -261,6 +516,7 @@ class Unit {
     'name': name,
     'note': note,
     'active': active ? 1 : 0,
+    'extras': extras.encode(),
   };
 
   factory Unit.fromMap(
@@ -274,6 +530,7 @@ class Unit {
     note: (m['note'] as String?) ?? '',
     active: (m['active'] as int? ?? 1) == 1,
     papers: papers,
+    extras: Extras.decode(m['extras'] as String?),
   );
 }
 
@@ -318,7 +575,11 @@ class Stop {
     this.units = const [],
     Map<int, int>? papers,
     this.photos = const [],
+    this.extras = Extras.empty,
   }) : papers = papers ?? (isBuilding ? unitsCargo(units) : const {});
+
+  /// Isian input tambahan perusahaan (rumah; gedung: per kamar di [units]).
+  final Extras extras;
 
   /// Kamar aktif (berlangganan).
   List<Unit> get activeUnits => units.where((u) => u.active).toList();
@@ -345,6 +606,7 @@ class Stop {
     units: units,
     papers: papers,
     photos: ph,
+    extras: extras,
   );
 
   /// Salinan dengan sisi lain (dipakai saat wilayah dijalani mundur).
@@ -363,6 +625,7 @@ class Stop {
     units: units,
     papers: papers,
     photos: photos,
+    extras: extras,
   );
 
   /// Judul: nomor · nama papan (gedung: nama gedung · alamat), atau
@@ -386,6 +649,7 @@ class Stop {
     'active': active ? 1 : 0,
     'kind': isBuilding ? 'building' : 'house',
     'drop_mode': dropMode.name,
+    'extras': extras.encode(),
   };
 
   factory Stop.fromMap(
@@ -410,6 +674,7 @@ class Stop {
       units: units,
       papers: building ? null : papers,
       photos: photos,
+      extras: Extras.decode(m['extras'] as String?),
     );
   }
 }

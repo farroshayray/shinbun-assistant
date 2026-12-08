@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/papers_editor.dart';
 import 'area_page.dart';
 import 'companies_page.dart';
+import 'custom_field_page.dart';
 import 'plan_page.dart';
 
 /// Detail perusahaan: wilayah, jenis koran, info.
@@ -24,6 +25,7 @@ class _CompanyPageState extends State<CompanyPage> {
   Company? _company;
   List<(Area, List<Stop>)> _areas = [];
   List<NewspaperType> _types = [];
+  List<CustomField> _fields = [];
 
   @override
   void initState() {
@@ -47,11 +49,13 @@ class _CompanyPageState extends State<CompanyPage> {
       areas.add((a, await db.stops(a.id!)));
     }
     final types = await db.papers(companyId: c.id);
+    final fields = await db.customFields(c.id!);
     if (!mounted) return;
     setState(() {
       _company = c;
       _areas = areas;
       _types = types;
+      _fields = fields;
     });
   }
 
@@ -148,6 +152,7 @@ class _CompanyPageState extends State<CompanyPage> {
           // Jenis koran di atas (rak koran horizontal), agar tidak tenggelam
           // di bawah daftar wilayah yang panjang.
           _papersRack(c),
+          _customFields(c),
           _sectionTitle(Icons.map_outlined, l.areas, '${_areas.length}'),
           if (_areas.isEmpty)
             HintText(
@@ -333,6 +338,131 @@ class _CompanyPageState extends State<CompanyPage> {
             ],
           ),
         ),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input tambahan buatan pengguna (cara lipat, cara masuk, dll).
+  Widget _customFields(Company c) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    void edit(CustomField f) => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CustomFieldPage(field: f)),
+    );
+    Widget card(int i) {
+      final f = _fields[i];
+      return Padding(
+        key: ValueKey('field-card-${f.id}'),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Material(
+          color: cs.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          clipBehavior: Clip.antiAlias,
+          child: ReorderableDelayedDragStartListener(
+            index: i,
+            child: InkWell(
+              onTap: () => edit(f),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          fieldKindIcon(f.kind),
+                          size: 20,
+                          color: cs.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            f.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          fieldKindLabel(l, f.kind),
+                          style: TextStyle(
+                            color: cs.onSurfaceVariant,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (f.showDeliver) ...[
+                          const SizedBox(width: 6),
+                          Tooltip(
+                            message: l.showDeliver,
+                            child: Icon(
+                              Icons.visibility_outlined,
+                              size: 18,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        Icon(Icons.chevron_right, color: cs.outline),
+                      ],
+                    ),
+                    if (f.kind.isChoice) ...[
+                      const SizedBox(height: 6),
+                      f.options.isEmpty
+                          ? HintText(l.noOptionsYet)
+                          : Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                for (final o in f.options) _OptionPill(o),
+                              ],
+                            ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionTitle(
+          Icons.tune_rounded,
+          l.customFields,
+          '${_fields.length}',
+          action: TextButton.icon(
+            key: const ValueKey('field-add'),
+            onPressed: () => addCustomField(context, c.id!),
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(l.customFieldAdd),
+          ),
+        ),
+        if (_fields.isEmpty)
+          HintText(
+            l.customFieldsSub,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          )
+        else
+          ReorderableListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            buildDefaultDragHandles: false,
+            onReorderItem: (from, to) {
+              final list = [..._fields];
+              list.insert(to, list.removeAt(from));
+              setState(() => _fields = list);
+              db.reorderCustomFields([for (final f in list) f.id!]);
+            },
+            children: [for (var i = 0; i < _fields.length; i++) card(i)],
+          ),
         const SizedBox(height: 6),
       ],
     );
@@ -609,6 +739,47 @@ class _AddPaperTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Pilihan input tambahan (titik warna + nama).
+class _OptionPill extends StatelessWidget {
+  const _OptionPill(this.o);
+  final CustomOption o;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(7, 2, 9, 2),
+      decoration: BoxDecoration(
+        color: Color(o.color).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Color(o.color).withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.only(right: 5),
+            decoration: BoxDecoration(
+              color: Color(o.color),
+              shape: BoxShape.circle,
+            ),
+          ),
+          Text(
+            o.name,
+            style: TextStyle(
+              color: cs.onSurface,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

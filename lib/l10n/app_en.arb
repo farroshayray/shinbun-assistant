@@ -720,15 +720,87 @@
   "pickOnMap": "Set on map",
   "pickOnMapHint": "Move the map so the pin is exactly on the house",
   "movedFromOld": "Moved {d} from the old position",
-  "@movedFromOld": {"placeholders": {"d": {"type": "String"}}},
+  "@movedFromOld": {
+    "placeholders": {
+      "d": {
+        "type": "String"
+      }
+    }
+  },
   "useThisLocation": "Use this location",
   "addStopTip": "Add stop",
   "addStopBefore": "Insert a new stop before {name}",
-  "@addStopBefore": {"placeholders": {"name": {"type": "String"}}},
+  "@addStopBefore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "addStopFirst": "Insert a new stop before the first house",
   "addStopEnd": "Add a new stop at the end of the route",
   "addStopHint": "Location from current GPS (adjustable on the map). The new stop becomes the next target.",
   "addedBefore": "Stop added before {name}",
-  "@addedBefore": {"placeholders": {"name": {"type": "String"}}},
-  "addedEnd": "Stop added at the end of the route"
+  "@addedBefore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "addedEnd": "Stop added at the end of the route",
+  "customFields": "Extra fields",
+  "customFieldsSub": "Your own fields for each house, e.g. how to fold the paper or where to put it",
+  "customFieldAdd": "Add field",
+  "customFieldNew": "New field",
+  "customFieldEdit": "Edit field",
+  "customFieldName": "Field name",
+  "fieldKind": "Type",
+  "kindSingle": "Pick one",
+  "kindSingleSub": "Only one choice, e.g. how to fold",
+  "kindMulti": "Pick several",
+  "kindMultiSub": "More than one allowed, without quantity",
+  "kindQty": "Pick + quantity",
+  "kindQtySub": "Each choice has a quantity, like newspapers",
+  "kindText": "Free text",
+  "kindTextSub": "Type anything, e.g. a mailbox code",
+  "kindLocked": "Already used, so it can't switch to or from free text",
+  "showDeliver": "Show while delivering",
+  "showDeliverSub": "Shown small on the house photo",
+  "fieldOptions": "Choices",
+  "optionAddHint": "Type a new choice, then Enter",
+  "optionRename": "Rename choice",
+  "noOptionsYet": "No choices yet",
+  "fieldDelete": "Delete field",
+  "templateStart": "Start from",
+  "templateBlank": "Blank",
+  "templateFold": "Folding",
+  "foldV2": "Half fold (vertical)",
+  "foldH2": "Half fold (horizontal)",
+  "foldH3": "Tri-fold (horizontal)",
+  "foldRoll": "Rolled",
+  "templateDrop": "Where to put it",
+  "dropPost": "Mailbox",
+  "dropUnder": "Under the door",
+  "dropFront": "In front of the door",
+  "noCustomFields": "No extra fields yet",
+  "fieldDeleteConfirm": "Delete \"{name}\"? It is filled in at {n} houses/rooms; those entries will be removed too.",
+  "@fieldDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "optionsCount": "{n} choices",
+  "@optionsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

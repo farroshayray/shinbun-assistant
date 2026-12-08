@@ -2186,6 +2186,228 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Stop added at the end of the route'**
   String get addedEnd;
+
+  /// No description provided for @customFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra fields'**
+  String get customFields;
+
+  /// No description provided for @customFieldsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own fields for each house, e.g. how to fold the paper or where to put it'**
+  String get customFieldsSub;
+
+  /// No description provided for @customFieldAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add field'**
+  String get customFieldAdd;
+
+  /// No description provided for @customFieldNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New field'**
+  String get customFieldNew;
+
+  /// No description provided for @customFieldEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit field'**
+  String get customFieldEdit;
+
+  /// No description provided for @customFieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Field name'**
+  String get customFieldName;
+
+  /// No description provided for @fieldKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get fieldKind;
+
+  /// No description provided for @kindSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one'**
+  String get kindSingle;
+
+  /// No description provided for @kindSingleSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Only one choice, e.g. how to fold'**
+  String get kindSingleSub;
+
+  /// No description provided for @kindMulti.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick several'**
+  String get kindMulti;
+
+  /// No description provided for @kindMultiSub.
+  ///
+  /// In en, this message translates to:
+  /// **'More than one allowed, without quantity'**
+  String get kindMultiSub;
+
+  /// No description provided for @kindQty.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick + quantity'**
+  String get kindQty;
+
+  /// No description provided for @kindQtySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Each choice has a quantity, like newspapers'**
+  String get kindQtySub;
+
+  /// No description provided for @kindText.
+  ///
+  /// In en, this message translates to:
+  /// **'Free text'**
+  String get kindText;
+
+  /// No description provided for @kindTextSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Type anything, e.g. a mailbox code'**
+  String get kindTextSub;
+
+  /// No description provided for @kindLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Already used, so it can\'t switch to or from free text'**
+  String get kindLocked;
+
+  /// No description provided for @showDeliver.
+  ///
+  /// In en, this message translates to:
+  /// **'Show while delivering'**
+  String get showDeliver;
+
+  /// No description provided for @showDeliverSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown small on the house photo'**
+  String get showDeliverSub;
+
+  /// No description provided for @fieldOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Choices'**
+  String get fieldOptions;
+
+  /// No description provided for @optionAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a new choice, then Enter'**
+  String get optionAddHint;
+
+  /// No description provided for @optionRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename choice'**
+  String get optionRename;
+
+  /// No description provided for @noOptionsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No choices yet'**
+  String get noOptionsYet;
+
+  /// No description provided for @fieldDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete field'**
+  String get fieldDelete;
+
+  /// No description provided for @templateStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from'**
+  String get templateStart;
+
+  /// No description provided for @templateBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank'**
+  String get templateBlank;
+
+  /// No description provided for @templateFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Folding'**
+  String get templateFold;
+
+  /// No description provided for @foldV2.
+  ///
+  /// In en, this message translates to:
+  /// **'Half fold (vertical)'**
+  String get foldV2;
+
+  /// No description provided for @foldH2.
+  ///
+  /// In en, this message translates to:
+  /// **'Half fold (horizontal)'**
+  String get foldH2;
+
+  /// No description provided for @foldH3.
+  ///
+  /// In en, this message translates to:
+  /// **'Tri-fold (horizontal)'**
+  String get foldH3;
+
+  /// No description provided for @foldRoll.
+  ///
+  /// In en, this message translates to:
+  /// **'Rolled'**
+  String get foldRoll;
+
+  /// No description provided for @templateDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Where to put it'**
+  String get templateDrop;
+
+  /// No description provided for @dropPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Mailbox'**
+  String get dropPost;
+
+  /// No description provided for @dropUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under the door'**
+  String get dropUnder;
+
+  /// No description provided for @dropFront.
+  ///
+  /// In en, this message translates to:
+  /// **'In front of the door'**
+  String get dropFront;
+
+  /// No description provided for @noCustomFields.
+  ///
+  /// In en, this message translates to:
+  /// **'No extra fields yet'**
+  String get noCustomFields;
+
+  /// No description provided for @fieldDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"? It is filled in at {n} houses/rooms; those entries will be removed too.'**
+  String fieldDeleteConfirm(String name, int n);
+
+  /// No description provided for @optionsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} choices'**
+  String optionsCount(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

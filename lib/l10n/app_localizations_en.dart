@@ -1265,4 +1265,121 @@ class L10nEn extends L10n {
 
   @override
   String get addedEnd => 'Stop added at the end of the route';
+
+  @override
+  String get customFields => 'Extra fields';
+
+  @override
+  String get customFieldsSub =>
+      'Your own fields for each house, e.g. how to fold the paper or where to put it';
+
+  @override
+  String get customFieldAdd => 'Add field';
+
+  @override
+  String get customFieldNew => 'New field';
+
+  @override
+  String get customFieldEdit => 'Edit field';
+
+  @override
+  String get customFieldName => 'Field name';
+
+  @override
+  String get fieldKind => 'Type';
+
+  @override
+  String get kindSingle => 'Pick one';
+
+  @override
+  String get kindSingleSub => 'Only one choice, e.g. how to fold';
+
+  @override
+  String get kindMulti => 'Pick several';
+
+  @override
+  String get kindMultiSub => 'More than one allowed, without quantity';
+
+  @override
+  String get kindQty => 'Pick + quantity';
+
+  @override
+  String get kindQtySub => 'Each choice has a quantity, like newspapers';
+
+  @override
+  String get kindText => 'Free text';
+
+  @override
+  String get kindTextSub => 'Type anything, e.g. a mailbox code';
+
+  @override
+  String get kindLocked =>
+      'Already used, so it can\'t switch to or from free text';
+
+  @override
+  String get showDeliver => 'Show while delivering';
+
+  @override
+  String get showDeliverSub => 'Shown small on the house photo';
+
+  @override
+  String get fieldOptions => 'Choices';
+
+  @override
+  String get optionAddHint => 'Type a new choice, then Enter';
+
+  @override
+  String get optionRename => 'Rename choice';
+
+  @override
+  String get noOptionsYet => 'No choices yet';
+
+  @override
+  String get fieldDelete => 'Delete field';
+
+  @override
+  String get templateStart => 'Start from';
+
+  @override
+  String get templateBlank => 'Blank';
+
+  @override
+  String get templateFold => 'Folding';
+
+  @override
+  String get foldV2 => 'Half fold (vertical)';
+
+  @override
+  String get foldH2 => 'Half fold (horizontal)';
+
+  @override
+  String get foldH3 => 'Tri-fold (horizontal)';
+
+  @override
+  String get foldRoll => 'Rolled';
+
+  @override
+  String get templateDrop => 'Where to put it';
+
+  @override
+  String get dropPost => 'Mailbox';
+
+  @override
+  String get dropUnder => 'Under the door';
+
+  @override
+  String get dropFront => 'In front of the door';
+
+  @override
+  String get noCustomFields => 'No extra fields yet';
+
+  @override
+  String fieldDeleteConfirm(String name, int n) {
+    return 'Delete \"$name\"? It is filled in at $n houses/rooms; those entries will be removed too.';
+  }
+
+  @override
+  String optionsCount(int n) {
+    return '$n choices';
+  }
 }

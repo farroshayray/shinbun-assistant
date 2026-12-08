@@ -11,6 +11,7 @@ import '../services/geo.dart';
 import '../services/location_service.dart';
 import '../services/photo_service.dart';
 import '../widgets/common.dart';
+import '../widgets/extras_editor.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/paper_counter.dart';
 import '../widgets/units_editor.dart';
@@ -67,6 +68,9 @@ class _StopEditPageState extends State<StopEditPage> {
   late final List<StopPhoto> _photos = [...?widget.stop?.photos];
   final List<StopPhoto> _newUnsaved = [];
   List<NewspaperType> _types = [];
+  late Extras _extras = widget.stop?.extras ?? Extras.empty;
+  List<CustomField> _fields = [];
+  bool _fieldsLoaded = false;
   bool _busy = false;
   bool _saved = false;
 
@@ -75,10 +79,16 @@ class _StopEditPageState extends State<StopEditPage> {
   @override
   void initState() {
     super.initState();
-    db.area(widget.areaId).then((a) => db.papers(companyId: a.companyId)).then((
-      t,
-    ) {
-      if (mounted) setState(() => _types = t);
+    db.area(widget.areaId).then((a) async {
+      final t = await db.papers(companyId: a.companyId);
+      final f = await db.customFields(a.companyId);
+      if (mounted) {
+        setState(() {
+          _types = t;
+          _fields = f;
+          _fieldsLoaded = true;
+        });
+      }
     });
     if (widget.openCamera) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _takePhoto());
@@ -188,6 +198,13 @@ class _StopEditPageState extends State<StopEditPage> {
         units: _isBuilding ? _units : const [],
         papers: _isBuilding ? null : _papers,
         photos: _photos,
+        // Gedung: isian per kamar. Isian input yang sudah dihapus dibuang
+        // (hanya bila daftar input sudah termuat).
+        extras: _isBuilding
+            ? Extras.empty
+            : _fieldsLoaded
+            ? _extras.prune(_fields)
+            : _extras,
       ),
       insertAt: insert,
     );
@@ -209,9 +226,17 @@ class _StopEditPageState extends State<StopEditPage> {
     if (b == _isBuilding) return;
     _isBuilding = b;
     if (b && _units.isEmpty && _papers.values.any((q) => q > 0)) {
-      _units = [Unit(papers: Map.of(_papers)..removeWhere((_, q) => q <= 0))];
+      _units = [
+        Unit(
+          papers: Map.of(_papers)..removeWhere((_, q) => q <= 0),
+          extras: _extras,
+        ),
+      ];
     } else if (!b && _papers.isEmpty && _units.isNotEmpty) {
       _papers.addAll(unitsCargo(_units));
+    }
+    if (!b && _extras.isEmpty && _units.isNotEmpty) {
+      _extras = _units.first.extras;
     }
   });
 
@@ -516,6 +541,7 @@ class _StopEditPageState extends State<StopEditPage> {
               UnitsEditor(
                 units: _units,
                 types: _types,
+                fields: _fields,
                 onChanged: (u) => setState(() => _units = u),
               ),
             ] else ...[
@@ -536,6 +562,13 @@ class _StopEditPageState extends State<StopEditPage> {
                   ],
                 ),
               ),
+              // ---- Input tambahan perusahaan ----
+              if (_fields.isNotEmpty)
+                ExtrasEditor(
+                  fields: _fields,
+                  value: _extras,
+                  onChanged: (e) => setState(() => _extras = e),
+                ),
             ],
 
             // ---- Catatan ----

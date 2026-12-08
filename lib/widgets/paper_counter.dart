@@ -5,20 +5,34 @@ import 'common.dart';
 
 /// Kartu koran: ketuk untuk +1, tombol − untuk mengurangi.
 class PaperCounter extends StatelessWidget {
-  const PaperCounter({
+  PaperCounter({
     super.key,
-    required this.type,
+    required NewspaperType type,
+    required this.qty,
+    required this.onChanged,
+  }) : name = type.name,
+       romaji = type.romaji,
+       colorValue = type.color;
+
+  /// Penghitung untuk pilihan apa saja (mis. input tambahan + jumlah).
+  const PaperCounter.plain({
+    super.key,
+    required this.name,
+    required this.colorValue,
+    this.romaji = '',
     required this.qty,
     required this.onChanged,
   });
-  final NewspaperType type;
+
+  final String name, romaji;
+  final int colorValue;
   final int qty;
   final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final color = Color(type.color);
+    final color = Color(colorValue);
     final on = qty > 0;
     final fg = on ? onColor(color) : cs.onSurface;
     return Material(
@@ -45,8 +59,8 @@ class PaperCounter extends StatelessWidget {
                   ),
                 ),
               PaperName(
-                type.name,
-                romaji: type.romaji,
+                name,
+                romaji: romaji,
                 style: TextStyle(
                   color: fg,
                   fontWeight: FontWeight.w700,

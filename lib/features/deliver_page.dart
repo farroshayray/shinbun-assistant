@@ -20,6 +20,7 @@ import '../services/route_guide.dart';
 import '../services/route_planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/extras_editor.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/route_map.dart';
 import 'deliver_photo.dart';
@@ -72,6 +73,9 @@ class _DeliverPageState extends State<DeliverPage> {
   bool _closed = false;
   late final AppLifecycleListener _life;
   List<NewspaperType> _types = [];
+
+  /// Input tambahan semua perusahaan di rute (id unik, jadi bisa digabung).
+  List<CustomField> _fields = [];
   final Set<int> _done = {};
 
   /// Gedung mode ke pintu: indeks kamar aktif yang sudah diantar / dilewati.
@@ -244,6 +248,9 @@ class _DeliverPageState extends State<DeliverPage> {
 
   Future<void> _init() async {
     _types = await db.papers();
+    _fields = await db.customFieldsFor(
+      widget.plan.segments.map((s) => s.area.companyId),
+    );
     _autoAdvance = await db.getSetting(_autoAdvanceKey) == '1';
     _navView = await db.getSetting(_navViewKey) != '0';
     _snapTrack = await db.getSetting(_snapKey) == '1';
@@ -1817,6 +1824,33 @@ class _DeliverPageState extends State<DeliverPage> {
           )
         : PaperChips(papers: s.papers, types: _types);
 
+    // Input tambahan yang dinyalakan "Tampilkan saat antar": kamar
+    // berikutnya (antar ke pintu), gabungan semua kamar (kotak pos gedung),
+    // atau isian rumah.
+    final extras = door && next != null
+        ? units[next].extras
+        : s.isBuilding
+        ? Extras.sum(units.map((u) => u.extras), _fields)
+        : s.extras;
+    final Widget infoAll =
+        ExtrasChips.hasAny(extras, _fields, onlyDeliver: true)
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              info,
+              const SizedBox(height: 5),
+              ExtrasChips(
+                key: const ValueKey('deliver-extras'),
+                extras: extras,
+                fields: _fields,
+                onlyDeliver: true,
+                dark: true,
+              ),
+            ],
+          )
+        : info;
+
     return Material(
       color: _arrived
           ? Color.alphaBlend(arrivalColor.withValues(alpha: 0.14), cs.surface)
@@ -1881,7 +1915,7 @@ class _DeliverPageState extends State<DeliverPage> {
                       ],
                     ),
                   ),
-                  info: info,
+                  info: infoAll,
                   editTooltip: l.editStop,
                   onEdit: () => _editStop(_idx),
                   onOpenPhoto: (i) => _showPhotos(s, i),

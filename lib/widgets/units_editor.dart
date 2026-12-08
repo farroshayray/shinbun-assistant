@@ -4,6 +4,7 @@ import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../services/rooms.dart';
 import 'common.dart';
+import 'extras_editor.dart';
 import 'paper_counter.dart';
 
 /// Daftar kamar sebuah gedung + bar tambah cepat.
@@ -17,11 +18,15 @@ class UnitsEditor extends StatefulWidget {
     required this.units,
     required this.types,
     required this.onChanged,
+    this.fields = const [],
   });
 
   final List<Unit> units;
   final List<NewspaperType> types;
   final ValueChanged<List<Unit>> onChanged;
+
+  /// Input tambahan perusahaan (diisi per kamar).
+  final List<CustomField> fields;
 
   @override
   State<UnitsEditor> createState() => _UnitsEditorState();
@@ -39,6 +44,14 @@ class _UnitsEditorState extends State<UnitsEditor> {
   Map<int, int> get _cleanPapers =>
       Map.of(_papers)..removeWhere((_, q) => q <= 0);
 
+  /// Input pilihan untuk kamar berikutnya (disalin dari kamar terakhir).
+  /// Teks bebas tidak disalin (biasanya khas tiap kamar).
+  List<CustomField> get _choiceFields =>
+      widget.fields.where((f) => f.kind.isChoice).toList();
+  late Extras _extras = widget.units.lastOrNull?.extras ?? Extras.empty;
+
+  Extras get _nextExtras => _extras.prune(_choiceFields);
+
   @override
   void dispose() {
     _room.dispose();
@@ -48,7 +61,10 @@ class _UnitsEditorState extends State<UnitsEditor> {
 
   void _add() {
     final room = _room.text.trim();
-    final units = [...widget.units, Unit(room: room, papers: _cleanPapers)];
+    final units = [
+      ...widget.units,
+      Unit(room: room, papers: _cleanPapers, extras: _nextExtras),
+    ];
     widget.onChanged(units);
     setState(() => _room.text = nextRoomNumber(room));
     _roomFocus.requestFocus(); // keyboard tetap terbuka untuk kamar berikutnya
@@ -112,6 +128,10 @@ class _UnitsEditorState extends State<UnitsEditor> {
                   const SizedBox(height: 8),
                   PaperChips(papers: _papers, types: widget.types),
                 ],
+                if (_nextExtras.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  ExtrasChips(extras: _nextExtras, fields: widget.fields),
+                ],
               ],
             ),
             actions: [
@@ -131,7 +151,8 @@ class _UnitsEditorState extends State<UnitsEditor> {
     if (rooms == null || rooms.isEmpty) return;
     widget.onChanged([
       ...widget.units,
-      for (final r in rooms) Unit(room: r, papers: _cleanPapers),
+      for (final r in rooms)
+        Unit(room: r, papers: _cleanPapers, extras: _nextExtras),
     ]);
     setState(() => _room.text = nextRoomNumber(rooms.last));
   }
@@ -141,7 +162,11 @@ class _UnitsEditorState extends State<UnitsEditor> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (_) => _UnitSheet(unit: widget.units[i], types: widget.types),
+      builder: (_) => _UnitSheet(
+        unit: widget.units[i],
+        types: widget.types,
+        fields: widget.fields,
+      ),
     );
     if (result == null) return;
     final units = [...widget.units];
@@ -180,6 +205,7 @@ class _UnitsEditorState extends State<UnitsEditor> {
               index: i,
               unit: units[i],
               types: widget.types,
+              fields: widget.fields,
               onTap: () => _edit(i),
             ),
           ),
@@ -243,6 +269,13 @@ class _UnitsEditorState extends State<UnitsEditor> {
                     ),
                 ],
               ),
+              if (_choiceFields.isNotEmpty)
+                ExtrasEditor(
+                  dense: true,
+                  fields: _choiceFields,
+                  value: _extras,
+                  onChanged: (e) => setState(() => _extras = e),
+                ),
               Row(
                 children: [
                   Expanded(
@@ -274,11 +307,13 @@ class _UnitRow extends StatelessWidget {
     required this.unit,
     required this.types,
     required this.onTap,
+    this.fields = const [],
   });
 
   final int index;
   final Unit unit;
   final List<NewspaperType> types;
+  final List<CustomField> fields;
   final VoidCallback onTap;
 
   @override
@@ -336,6 +371,14 @@ class _UnitRow extends StatelessWidget {
                           ),
                         const SizedBox(height: 2),
                         PaperChips(papers: unit.papers, types: types),
+                        if (ExtrasChips.hasAny(unit.extras, fields))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: ExtrasChips(
+                              extras: unit.extras,
+                              fields: fields,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -362,9 +405,14 @@ class _UnitRow extends StatelessWidget {
 
 /// Lembar ubah kamar. Hasil: (kamar baru,) atau (null,) = dihapus.
 class _UnitSheet extends StatefulWidget {
-  const _UnitSheet({required this.unit, required this.types});
+  const _UnitSheet({
+    required this.unit,
+    required this.types,
+    this.fields = const [],
+  });
   final Unit unit;
   final List<NewspaperType> types;
+  final List<CustomField> fields;
 
   @override
   State<_UnitSheet> createState() => _UnitSheetState();
@@ -376,6 +424,7 @@ class _UnitSheetState extends State<_UnitSheet> {
   late final _note = TextEditingController(text: widget.unit.note);
   late final Map<int, int> _papers = {...widget.unit.papers};
   late bool _active = widget.unit.active;
+  late Extras _extras = widget.unit.extras;
 
   @override
   void dispose() {
@@ -451,6 +500,13 @@ class _UnitSheetState extends State<_UnitSheet> {
                   ),
               ],
             ),
+            if (widget.fields.isNotEmpty)
+              ExtrasEditor(
+                dense: true,
+                fields: widget.fields,
+                value: _extras,
+                onChanged: (e) => setState(() => _extras = e),
+              ),
             const SizedBox(height: 14),
             TextField(
               controller: _note,
@@ -476,6 +532,9 @@ class _UnitSheetState extends State<_UnitSheet> {
                   note: _note.text.trim(),
                   active: _active,
                   papers: Map.of(_papers)..removeWhere((_, q) => q <= 0),
+                  extras: widget.fields.isEmpty
+                      ? _extras
+                      : _extras.prune(widget.fields),
                 ),
               )),
               icon: const Icon(Icons.check),

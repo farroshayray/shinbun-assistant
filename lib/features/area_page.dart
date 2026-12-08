@@ -4,6 +4,7 @@ import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/common.dart';
+import '../widgets/extras_editor.dart';
 import '../widgets/route_map.dart';
 import 'plan_page.dart';
 import 'record_page.dart';
@@ -25,6 +26,7 @@ class _AreaPageState extends State<AreaPage> {
   Area? _route;
   List<Stop> _stops = [];
   List<NewspaperType> _types = [];
+  List<CustomField> _fields = [];
   int _mapVersion = 0;
 
   /// Riwayat wilayah ini: selesai & belum selesai (terbaru dulu).
@@ -65,11 +67,13 @@ class _AreaPageState extends State<AreaPage> {
     if (r == null) return; // sudah dihapus
     final s = await db.stops(widget.areaId);
     final t = await db.papers(companyId: r.companyId);
+    final f = await db.customFields(r.companyId);
     if (!mounted) return;
     setState(() {
       _route = r;
       _stops = s;
       _types = t;
+      _fields = f;
       _mapVersion++;
     });
   }
@@ -405,6 +409,17 @@ class _AreaPageState extends State<AreaPage> {
                           ),
                         const SizedBox(height: 6),
                         PaperChips(papers: s.papers, types: _types),
+                        if (ExtrasChips.hasAny(
+                          extrasOfStop(s, _fields),
+                          _fields,
+                        ))
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: ExtrasChips(
+                              extras: extrasOfStop(s, _fields),
+                              fields: _fields,
+                            ),
+                          ),
                         NoteLine(s.note),
                       ],
                     ),

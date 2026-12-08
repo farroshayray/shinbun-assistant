@@ -144,6 +144,9 @@ void main() {
     );
     // v4: rumah lama tetap rumah biasa, tanpa kamar.
     expect(stops.every((s) => !s.isBuilding && s.units.isEmpty), isTrue);
+    // v7: belum ada input tambahan; isian rumah lama kosong.
+    expect(await db.customFields(cid), isEmpty);
+    expect(stops.every((s) => s.extras.isEmpty), isTrue);
     expect(stops.first.households, 1);
 
     final kita = await db.stops(12);

@@ -5,6 +5,7 @@ import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/common.dart';
+import '../widgets/extras_editor.dart';
 import '../widgets/route_map.dart';
 import 'stop_edit_page.dart';
 
@@ -24,6 +25,7 @@ class _MapSearchPageState extends State<MapSearchPage> {
   Map<int, Area> _areas = {};
   List<Stop> _stops = [];
   List<NewspaperType> _types = [];
+  List<CustomField> _fields = [];
   int? _company; // filter; null = semua
   int _mapVersion = 0;
   bool _loading = true;
@@ -47,6 +49,7 @@ class _MapSearchPageState extends State<MapSearchPage> {
     final areas = {for (final a in await db.areas()) a.id!: a};
     final stops = await db.allStops();
     final types = await db.papers();
+    final fields = await db.customFieldsFor(companies.map((c) => c.id!));
     if (!mounted) return;
     setState(() {
       if (stops.length != _stops.length) _mapVersion++;
@@ -54,6 +57,7 @@ class _MapSearchPageState extends State<MapSearchPage> {
       _areas = areas;
       _stops = stops;
       _types = types;
+      _fields = fields;
       if (_company != null && !companies.any((c) => c.id == _company)) {
         _company = null;
       }
@@ -292,6 +296,10 @@ class _MapSearchPageState extends State<MapSearchPage> {
           if (s.papers.isNotEmpty) ...[
             const SizedBox(height: 4),
             PaperChips(papers: s.papers, types: _types),
+          ],
+          if (ExtrasChips.hasAny(extrasOfStop(s, _fields), _fields)) ...[
+            const SizedBox(height: 4),
+            ExtrasChips(extras: extrasOfStop(s, _fields), fields: _fields),
           ],
           NoteLine(s.note, maxLines: 1),
         ],

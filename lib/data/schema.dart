@@ -9,7 +9,9 @@ import 'paper_presets.dart';
 ///  v4: gedung/apartemen — stops.kind & drop_mode, tabel units & unit_papers
 ///  v5: deliveries.status/state/updated_at — progres belum selesai bisa dilanjut
 ///  v6: photos.luma/light — foto gelap diterangkan (tanpa mengubah file)
-const schemaVersion = 6;
+///  v7: input tambahan per perusahaan (custom_fields/options) +
+///      stops.extras & units.extras (JSON)
+const schemaVersion = 7;
 
 Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE companies(
@@ -34,6 +36,7 @@ Future<void> createSchema(DatabaseExecutor db) async {
   await migrateV3ToV4(db);
   await migrateV4ToV5(db);
   await migrateV5ToV6(db);
+  await migrateV6ToV7(db);
 }
 
 Future<void> _createAreasStops(
@@ -183,4 +186,28 @@ Future<void> migrateV4ToV5(DatabaseExecutor db) async {
 Future<void> migrateV5ToV6(DatabaseExecutor db) async {
   await db.execute('ALTER TABLE photos ADD COLUMN luma REAL');
   await db.execute('ALTER TABLE photos ADD COLUMN light REAL');
+}
+
+/// Migrasi v6 → v7: input tambahan buatan pengguna per perusahaan (mis. cara
+/// lipat, cara masuk koran). Isian titik/kamar disimpan sebagai JSON.
+Future<void> migrateV6ToV7(DatabaseExecutor db) async {
+  await db.execute('''CREATE TABLE custom_fields(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'single',
+    show_deliver INTEGER NOT NULL DEFAULT 1)''');
+  await db.execute('''CREATE TABLE custom_options(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    field_id INTEGER NOT NULL REFERENCES custom_fields(id) ON DELETE CASCADE,
+    seq INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL,
+    color INTEGER NOT NULL)''');
+  await db.execute(
+    'CREATE INDEX custom_fields_company ON custom_fields(company_id)',
+  );
+  await db.execute(
+    'CREATE INDEX custom_options_field ON custom_options(field_id)',
+  );
+  await db.execute('ALTER TABLE stops ADD COLUMN extras TEXT');
+  await db.execute('ALTER TABLE units ADD COLUMN extras TEXT');
 }

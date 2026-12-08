@@ -69,6 +69,44 @@ void main() {
           ],
         ),
       );
+      // Input tambahan perusahaan + isian rumah & kamar gedung.
+      final fId = await db.saveCustomField(
+        CustomField(
+          companyId: cId,
+          name: 'Cara lipat',
+          options: const [
+            CustomOption(name: 'Lipat 3'),
+            CustomOption(name: 'Digulung'),
+          ],
+        ),
+      );
+      final opts = (await db.customFields(cId)).single.options;
+      await db.saveStop(
+        Stop(
+          areaId: aId,
+          seq: 2,
+          pos: const LatLng(35.001, 139),
+          isBuilding: true,
+          units: [
+            Unit(
+              room: '101',
+              extras: Extras.empty.withChoices(fId, {opts[1].id!: 1}),
+            ),
+          ],
+          extras: Extras.empty.withChoices(fId, {opts[0].id!: 1}),
+        ),
+      );
+      final house = (await db.stops(aId)).first;
+      await db.saveStop(
+        Stop(
+          id: house.id,
+          areaId: aId,
+          seq: 1,
+          pos: house.pos,
+          photos: house.photos,
+          extras: Extras.empty.withChoices(fId, {opts[0].id!: 1}),
+        ),
+      );
       await setPhotoAutoLight(false);
       await db.setSetting('deliver_split', '0.55');
       await db.setSetting('snap_track', '1');
@@ -88,7 +126,8 @@ void main() {
 
       // Setelah backup, data & pengaturan berubah.
       await db.saveCompany(Company(name: 'Asahi'));
-      final st = (await db.stops(aId)).single;
+      await db.deleteCustomField(fId);
+      final st = (await db.stops(aId)).first;
       await db.setPhotoLight(st.photos.single.id!, null);
       await setPhotoAutoLight(true);
       await db.setSetting('deliver_split', '0.3');
@@ -104,8 +143,17 @@ void main() {
 
       expect((await db.companies()).map((c) => c.name), ['Yomiuri Chuo']);
       expect(await db.getSetting('auto_advance'), '1');
+      // Input tambahan & isiannya kembali.
+      final restored = (await db.customFields(cId)).single;
+      expect(restored.name, 'Cara lipat');
+      expect(restored.options.map((o) => o.name), ['Lipat 3', 'Digulung']);
+      final rs = await db.stops(aId);
+      expect(rs.first.extras.choicesFor(restored), {opts[0].id!: 1});
+      expect(rs.last.units.single.extras.choicesFor(restored), {
+        opts[1].id!: 1,
+      });
       // Kecerahan foto & pengaturan tampilan antar ikut kembali.
-      final ph = (await db.stops(aId)).single.photos.single;
+      final ph = (await db.stops(aId)).first.photos.single;
       expect(ph.light, 2.6);
       expect(ph.luma, closeTo(0.07, 1e-9));
       expect(photoAutoLight.value, isFalse, reason: 'langsung berlaku');
