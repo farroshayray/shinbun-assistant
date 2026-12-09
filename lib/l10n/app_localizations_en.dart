@@ -1317,12 +1317,6 @@ class L10nEn extends L10n {
       'Already used, so it can\'t switch to or from free text';
 
   @override
-  String get showDeliver => 'Show while delivering';
-
-  @override
-  String get showDeliverSub => 'Shown small on the house photo';
-
-  @override
   String get fieldOptions => 'Choices';
 
   @override
@@ -1382,4 +1376,13 @@ class L10nEn extends L10n {
   String optionsCount(int n) {
     return '$n choices';
   }
+
+  @override
+  String get slideHint => 'Slide to the right to mark as done';
+
+  @override
+  String get holdToSkip => 'Press and hold to skip';
+
+  @override
+  String get holdToToggleRoom => 'Press and hold to mark this room';
 }

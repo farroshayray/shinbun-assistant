@@ -1234,12 +1234,6 @@ class L10nJa extends L10n {
   String get kindLocked => '使用中のため、自由入力との切り替えはできません';
 
   @override
-  String get showDeliver => '配達中に表示';
-
-  @override
-  String get showDeliverSub => '家の写真の上に小さく表示';
-
-  @override
   String get fieldOptions => '選択肢';
 
   @override
@@ -1299,4 +1293,13 @@ class L10nJa extends L10n {
   String optionsCount(int n) {
     return '選択肢 $n';
   }
+
+  @override
+  String get slideHint => '右にスライドして完了';
+
+  @override
+  String get holdToSkip => '長押しでスキップ';
+
+  @override
+  String get holdToToggleRoom => '長押しでこの部屋を切り替え';
 }

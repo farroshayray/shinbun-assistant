@@ -2283,18 +2283,6 @@ abstract class L10n {
   /// **'Already used, so it can\'t switch to or from free text'**
   String get kindLocked;
 
-  /// No description provided for @showDeliver.
-  ///
-  /// In en, this message translates to:
-  /// **'Show while delivering'**
-  String get showDeliver;
-
-  /// No description provided for @showDeliverSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Shown small on the house photo'**
-  String get showDeliverSub;
-
   /// No description provided for @fieldOptions.
   ///
   /// In en, this message translates to:
@@ -2408,6 +2396,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'{n} choices'**
   String optionsCount(int n);
+
+  /// No description provided for @slideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide to the right to mark as done'**
+  String get slideHint;
+
+  /// No description provided for @holdToSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold to skip'**
+  String get holdToSkip;
+
+  /// No description provided for @holdToToggleRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold to mark this room'**
+  String get holdToToggleRoom;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

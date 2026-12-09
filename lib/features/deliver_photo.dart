@@ -43,7 +43,8 @@ class DeliverPhotoHero extends StatefulWidget {
   final ValueChanged<int> onOpenPhoto;
   final String? editTooltip;
 
-  /// Di bawah tinggi ini: catatan disembunyikan, judul lebih kecil.
+  /// Di bawah tinggi ini: tampilan lebih rapat (papan nama sebaris dengan
+  /// judul, catatan 1 baris). Info yang terisi tetap selalu tampil.
   static const compactHeight = 300.0;
 
   @override
@@ -64,6 +65,24 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
     _pages.dispose();
     super.dispose();
   }
+
+  /// Catatan lengkap (bisa panjang; di foto hanya 1–2 baris).
+  void _showNote(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      icon: const Icon(Icons.sticky_note_2_outlined),
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Text(widget.note.trim(), style: const TextStyle(fontSize: 18)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(MaterialLocalizations.of(c).closeButtonLabel),
+        ),
+      ],
+    ),
+  );
 
   Widget _gradient({required bool top}) => IgnorePointer(
     child: DecoratedBox(
@@ -123,7 +142,7 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: c.maxHeight * (compact ? 0.55 : 0.42),
+                  height: c.maxHeight * (compact ? 0.62 : 0.45),
                   child: _gradient(top: true),
                 ),
                 Positioned(
@@ -151,8 +170,22 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  w.title,
+                                Text.rich(
+                                  TextSpan(
+                                    text: w.title,
+                                    children: [
+                                      // Ringkas: papan nama sebaris.
+                                      if (compact && w.subtitle.isNotEmpty)
+                                        TextSpan(
+                                          text: '  ${w.subtitle}',
+                                          style: const TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  key: const ValueKey('hero-title'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -200,32 +233,37 @@ class _DeliverPhotoHeroState extends State<DeliverPhotoHero> {
                         const SizedBox(height: 6),
                         Wrap(spacing: 6, runSpacing: 4, children: w.pills),
                       ],
-                      if (!compact && w.note.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.sticky_note_2_outlined,
-                                size: 16,
-                                color: Colors.white,
-                                shadows: _shadow,
-                              ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  w.note,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    shadows: _shadow,
+                      if (w.note.trim().isNotEmpty)
+                        GestureDetector(
+                          key: const ValueKey('hero-note'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _showNote(context),
+                          child: Padding(
+                            padding: EdgeInsets.only(top: compact ? 4 : 6),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.sticky_note_2_outlined,
+                                  size: 16,
+                                  color: Colors.white,
+                                  shadows: _shadow,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    w.note.trim(),
+                                    maxLines: compact ? 1 : 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      shadows: _shadow,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                     ],

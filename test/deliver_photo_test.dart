@@ -58,11 +58,32 @@ void main() {
     for (final h in [460.0, 250.0]) {
       await pump(tester, height: h, photos: const []);
       expect(tester.takeException(), isNull, reason: 'tinggi $h');
-      expect(find.text('3-5-10'), findsOneWidget);
       expect(find.text('23 m'), findsOneWidget);
-      // Mode ringkas menyembunyikan nama & catatan.
-      expect(find.text('山田'), h < 300 ? findsNothing : findsOneWidget);
+      // Nama & catatan selalu tampil; ringkas = nama sebaris dengan judul.
+      final title = tester.widget<Text>(
+        find.byKey(const ValueKey('hero-title')),
+      );
+      final full = title.textSpan!.toPlainText();
+      if (h < 300) {
+        expect(full, contains('3-5-10'));
+        expect(full, contains('山田'));
+        expect(find.text('山田'), findsNothing);
+      } else {
+        expect(full, '3-5-10');
+        expect(find.text('山田'), findsOneWidget);
+      }
+      expect(
+        find.text('Kotak surat di samping pagar, jangan dilipat'),
+        findsOneWidget,
+      );
     }
+  });
+
+  testWidgets('ketuk catatan = catatan lengkap', (tester) async {
+    await pump(tester, height: 250, photos: const []);
+    await tester.tap(find.byKey(const ValueKey('hero-note')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
   });
 
   testWidgets('ketuk foto = layar penuh, tombol edit berfungsi', (

@@ -149,30 +149,24 @@ Extras extrasOfStop(Stop s, List<CustomField> fields) => s.isBuilding
 
 /// Ringkasan isian input tambahan sebagai chip kecil, urut seperti
 /// [fields]: "Lipat 3 horizontal", "Kotak pos ×2", "Kode: 1234".
-/// [onlyDeliver] = hanya input yang ditampilkan saat antar; [dark] = untuk
+/// [dark] = untuk
 /// di atas foto.
 class ExtrasChips extends StatelessWidget {
   const ExtrasChips({
     super.key,
     required this.extras,
     required this.fields,
-    this.onlyDeliver = false,
     this.dark = false,
   });
   final Extras extras;
   final List<CustomField> fields;
-  final bool onlyDeliver, dark;
+  final bool dark;
 
   /// Ada yang akan ditampilkan?
-  static bool hasAny(
-    Extras extras,
-    List<CustomField> fields, {
-    bool onlyDeliver = false,
-  }) =>
+  static bool hasAny(Extras extras, List<CustomField> fields) =>
       extras.isNotEmpty &&
       fields.any(
         (f) =>
-            (!onlyDeliver || f.showDeliver) &&
             (extras.choicesFor(f).isNotEmpty || extras.textFor(f).isNotEmpty),
       );
 
@@ -180,7 +174,6 @@ class ExtrasChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(String, int?)>[];
     for (final f in fields) {
-      if (onlyDeliver && !f.showDeliver) continue;
       if (f.kind == FieldKind.text) {
         final t = extras.textFor(f);
         if (t.isNotEmpty) items.add(('${f.name}: $t', null));

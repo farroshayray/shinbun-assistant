@@ -245,7 +245,8 @@ class CustomField {
   final String name;
   final FieldKind kind;
 
-  /// Tampil di atas foto saat mode antar.
+  /// (Lama) tampil saat antar. Sekarang semua isian terisi selalu tampil;
+  /// kolomnya dibiarkan agar skema tidak berubah.
   final bool showDeliver;
   final List<CustomOption> options;
 

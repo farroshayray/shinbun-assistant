@@ -113,7 +113,6 @@ class _CustomFieldPageState extends State<CustomFieldPage> {
   final _newOpt = TextEditingController();
   final _newOptFocus = FocusNode();
   late FieldKind _kind = widget.field.kind;
-  late bool _show = widget.field.showDeliver;
   late final List<CustomOption> _opts = [...widget.field.options];
 
   /// Kunci stabil tiap baris pilihan (untuk seret-urutkan).
@@ -189,7 +188,6 @@ class _CustomFieldPageState extends State<CustomFieldPage> {
       widget.field.copyWith(
         name: name,
         kind: _kind,
-        showDeliver: _show,
         options: _kind.isChoice ? _opts : const [],
       ),
     );
@@ -297,14 +295,6 @@ class _CustomFieldPageState extends State<CustomFieldPage> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            key: const ValueKey('field-show'),
-            secondary: const Icon(Icons.visibility_outlined),
-            title: Text(l.showDeliver),
-            subtitle: Text(l.showDeliverSub),
-            value: _show,
-            onChanged: (v) => setState(() => _show = v),
-          ),
           if (_kind.isChoice) ...[
             SectionHeader(
               '${l.fieldOptions} · ${_opts.length}',

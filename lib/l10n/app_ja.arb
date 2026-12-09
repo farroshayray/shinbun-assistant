@@ -364,8 +364,6 @@
   "kindText": "自由入力",
   "kindTextSub": "自由に入力（例：ポストの番号）",
   "kindLocked": "使用中のため、自由入力との切り替えはできません",
-  "showDeliver": "配達中に表示",
-  "showDeliverSub": "家の写真の上に小さく表示",
   "fieldOptions": "選択肢",
   "optionAddHint": "新しい選択肢を入力して Enter",
   "optionRename": "選択肢の名前を変更",
@@ -384,5 +382,8 @@
   "dropFront": "ドアの前",
   "noCustomFields": "追加項目はまだありません",
   "fieldDeleteConfirm": "「{name}」を削除しますか？{n} 件の家・部屋の入力も削除されます。",
-  "optionsCount": "選択肢 {n}"
+  "optionsCount": "選択肢 {n}",
+  "slideHint": "右にスライドして完了",
+  "holdToSkip": "長押しでスキップ",
+  "holdToToggleRoom": "長押しでこの部屋を切り替え"
 }

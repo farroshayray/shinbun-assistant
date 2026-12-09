@@ -1265,12 +1265,6 @@ class L10nId extends L10n {
       'Sudah dipakai, jadi tidak bisa diganti ke/dari teks bebas';
 
   @override
-  String get showDeliver => 'Tampilkan saat antar';
-
-  @override
-  String get showDeliverSub => 'Muncul kecil di atas foto rumah';
-
-  @override
   String get fieldOptions => 'Pilihan';
 
   @override
@@ -1330,4 +1324,13 @@ class L10nId extends L10n {
   String optionsCount(int n) {
     return '$n pilihan';
   }
+
+  @override
+  String get slideHint => 'Geser ke kanan untuk menandai selesai';
+
+  @override
+  String get holdToSkip => 'Tekan lama untuk melewati';
+
+  @override
+  String get holdToToggleRoom => 'Tekan lama untuk menandai kamar ini';
 }

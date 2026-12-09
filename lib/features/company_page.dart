@@ -396,17 +396,6 @@ class _CompanyPageState extends State<CompanyPage> {
                             fontSize: 12,
                           ),
                         ),
-                        if (f.showDeliver) ...[
-                          const SizedBox(width: 6),
-                          Tooltip(
-                            message: l.showDeliver,
-                            child: Icon(
-                              Icons.visibility_outlined,
-                              size: 18,
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
                         Icon(Icons.chevron_right, color: cs.outline),
                       ],
                     ),

@@ -364,8 +364,6 @@
   "kindText": "Teks bebas",
   "kindTextSub": "Ketik bebas, mis. kode kotak pos",
   "kindLocked": "Sudah dipakai, jadi tidak bisa diganti ke/dari teks bebas",
-  "showDeliver": "Tampilkan saat antar",
-  "showDeliverSub": "Muncul kecil di atas foto rumah",
   "fieldOptions": "Pilihan",
   "optionAddHint": "Ketik pilihan baru, lalu Enter",
   "optionRename": "Ganti nama pilihan",
@@ -384,5 +382,8 @@
   "dropFront": "Depan pintu",
   "noCustomFields": "Belum ada input tambahan",
   "fieldDeleteConfirm": "Hapus \"{name}\"? Sudah diisi di {n} rumah/kamar, isiannya ikut terhapus.",
-  "optionsCount": "{n} pilihan"
+  "optionsCount": "{n} pilihan",
+  "slideHint": "Geser ke kanan untuk menandai selesai",
+  "holdToSkip": "Tekan lama untuk melewati",
+  "holdToToggleRoom": "Tekan lama untuk menandai kamar ini"
 }

@@ -259,24 +259,19 @@ void main() {
       expect(value.text(4), '1234');
     });
 
-    testWidgets('ExtrasChips: hanya yang tampil saat antar', (tester) async {
+    testWidgets('ExtrasChips: semua isian terisi tampil', (tester) async {
       final e = Extras.empty
           .withChoices(1, {11: 1})
           .withChoices(3, {31: 2})
           .withText(4, '1234');
       await tester.pumpWidget(
-        _app(ExtrasChips(extras: e, fields: fields, onlyDeliver: true)),
+        _app(ExtrasChips(extras: e, fields: fields, dark: true)),
       );
       expect(find.text('A1'), findsOneWidget);
-      expect(find.text('A3 ×2'), findsNothing, reason: 'input disembunyikan');
-      expect(find.text('Kode: 1234'), findsOneWidget);
-
-      await tester.pumpWidget(_app(ExtrasChips(extras: e, fields: fields)));
       expect(find.text('A3 ×2'), findsOneWidget);
-      expect(
-        ExtrasChips.hasAny(Extras.empty, fields, onlyDeliver: true),
-        isFalse,
-      );
+      expect(find.text('Kode: 1234'), findsOneWidget);
+      expect(ExtrasChips.hasAny(Extras.empty, fields), isFalse);
+      expect(ExtrasChips.hasAny(e, fields), isTrue);
     });
 
     testWidgets(

@@ -765,8 +765,6 @@
   "kindText": "Free text",
   "kindTextSub": "Type anything, e.g. a mailbox code",
   "kindLocked": "Already used, so it can't switch to or from free text",
-  "showDeliver": "Show while delivering",
-  "showDeliverSub": "Shown small on the house photo",
   "fieldOptions": "Choices",
   "optionAddHint": "Type a new choice, then Enter",
   "optionRename": "Rename choice",
@@ -802,5 +800,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "slideHint": "Slide to the right to mark as done",
+  "holdToSkip": "Press and hold to skip",
+  "holdToToggleRoom": "Press and hold to mark this room"
 }

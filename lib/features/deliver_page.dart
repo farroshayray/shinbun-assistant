@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
@@ -21,6 +22,7 @@ import '../services/route_planner.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/extras_editor.dart';
+import '../widgets/slide_confirm.dart';
 import '../widgets/photo_viewer.dart';
 import '../widgets/route_map.dart';
 import 'deliver_photo.dart';
@@ -269,8 +271,28 @@ class _DeliverPageState extends State<DeliverPage> {
     _sub = LocationService.stream().listen(_onPos);
   }
 
+  /// Petunjuk kecil di atas tombol (bukan snackbar, supaya tombol tidak
+  /// tertutup). [_hintText] disimpan agar teks tetap ada saat memudar.
+  bool _hintOn = false;
+  String _hintText = '';
+  Alignment _hintAlign = Alignment.centerRight;
+  Timer? _hintTimer;
+
+  void _showHint(String text, Alignment align) {
+    _hintTimer?.cancel();
+    setState(() {
+      _hintText = text;
+      _hintAlign = align;
+      _hintOn = true;
+    });
+    _hintTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted) setState(() => _hintOn = false);
+    });
+  }
+
   @override
   void dispose() {
+    _hintTimer?.cancel();
     _persist(); // keluar tanpa lewat dialog (mis. sistem menutup halaman)
     // Kecerahan foto yang belum sempat tersimpan: simpan sekarang.
     for (final t in _lightTimers.values) {
@@ -1007,13 +1029,7 @@ class _DeliverPageState extends State<DeliverPage> {
               color: done ? cs.onSurfaceVariant : null,
             ),
           ),
-          subtitle: s.isBuilding
-              ? Text(
-                  _isDoor(s)
-                      ? '${l.roomsCount(s.activeUnits.length)} · $doorDone/${s.activeUnits.length}'
-                      : l.roomsCount(s.activeUnits.length),
-                )
-              : null,
+          subtitle: _stopTileInfo(s, done: done, doorDone: doorDone),
           trailing: done
               ? Icon(Icons.check_circle, color: cs.primary)
               : isCurrent
@@ -1021,6 +1037,51 @@ class _DeliverPageState extends State<DeliverPage> {
               : SideBadge(s.side),
         ),
       ],
+    );
+  }
+
+  /// Isi kecil di daftar ☰: info kamar (gedung), koran, input tambahan,
+  /// dan catatan — hanya yang terisi.
+  Widget? _stopTileInfo(Stop s, {required bool done, required int doorDone}) {
+    final l = L10n.of(context);
+    final extras = extrasOfStop(s, _fields);
+    final hasPapers = s.papers.values.any((q) => q > 0);
+    final hasExtras = ExtrasChips.hasAny(extras, _fields);
+    final note = s.note.trim();
+    if (!s.isBuilding && !hasPapers && !hasExtras && note.isEmpty) {
+      return null;
+    }
+    return Opacity(
+      opacity: done ? 0.55 : 1,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (s.isBuilding)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  _isDoor(s)
+                      ? '${l.roomsCount(s.activeUnits.length)} · $doorDone/${s.activeUnits.length}'
+                      : l.roomsCount(s.activeUnits.length),
+                ),
+              ),
+            if (hasPapers || hasExtras)
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  if (hasPapers) PaperChips(papers: s.papers, types: _types),
+                  if (hasExtras) ExtrasChips(extras: extras, fields: _fields),
+                ],
+              ),
+            if (note.isNotEmpty) NoteLine(note, maxLines: 1),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1832,8 +1893,7 @@ class _DeliverPageState extends State<DeliverPage> {
         : s.isBuilding
         ? Extras.sum(units.map((u) => u.extras), _fields)
         : s.extras;
-    final Widget infoAll =
-        ExtrasChips.hasAny(extras, _fields, onlyDeliver: true)
+    final Widget infoAll = ExtrasChips.hasAny(extras, _fields)
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -1844,7 +1904,6 @@ class _DeliverPageState extends State<DeliverPage> {
                 key: const ValueKey('deliver-extras'),
                 extras: extras,
                 fields: _fields,
-                onlyDeliver: true,
                 dark: true,
               ),
             ],
@@ -1888,7 +1947,13 @@ class _DeliverPageState extends State<DeliverPage> {
                       ? (s.isBuilding ? s.namePlate : s.houseNo)
                       : stopTitle(l, s),
                   subtitle: (s.isBuilding ? s.houseNo : s.namePlate),
-                  note: s.note,
+                  note: [
+                    s.note.trim(),
+                    // Antar ke pintu: catatan kamar berikutnya juga.
+                    if (door && next != null && units[next].note.isNotEmpty)
+                      '${unitTitle(l, units[next], next)}: '
+                          '${units[next].note.trim()}',
+                  ].where((t) => t.isNotEmpty).join('\n'),
                   pills: pills,
                   arrived: _arrived,
                   arrivedColor: arrivalColor,
@@ -1937,7 +2002,13 @@ class _DeliverPageState extends State<DeliverPage> {
                         done: (_unitsDone[s.id] ?? const {}).contains(i),
                         skipped: (_unitsSkipped[s.id] ?? const {}).contains(i),
                         current: i == next,
-                        onTap: door ? () => _toggleUnit(s, i) : null,
+                        onLongPress: door ? () => _toggleUnit(s, i) : null,
+                        onTap: door
+                            ? () => _showHint(
+                                l.holdToToggleRoom,
+                                Alignment.center,
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -1954,6 +2025,50 @@ class _DeliverPageState extends State<DeliverPage> {
 
   /// Kembali · Lewati · Selesai (selalu di tempat yang sama).
   Widget _actionRow(Stop s) {
+    final cs = Theme.of(context).colorScheme;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        _actionButtons(s),
+        // Petunjuk kecil tepat di atas tombol (tidak menutupi tombol).
+        Positioned(
+          left: 0,
+          right: 0,
+          top: -30,
+          child: IgnorePointer(
+            child: AnimatedOpacity(
+              opacity: _hintOn ? 1 : 0,
+              duration: const Duration(milliseconds: 180),
+              child: Align(
+                alignment: _hintAlign,
+                child: Container(
+                  key: const ValueKey('action-hint'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.inverseSurface.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    _hintText,
+                    style: TextStyle(
+                      color: cs.onInverseSurface,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionButtons(Stop s) {
     final l = L10n.of(context);
     return Row(
       children: [
@@ -1963,26 +2078,26 @@ class _DeliverPageState extends State<DeliverPage> {
           icon: const Icon(Icons.undo),
         ),
         const SizedBox(width: 8),
+        // Lewati = tekan lama, Selesai = geser: tidak terpicu tetesan hujan.
         OutlinedButton(
+          key: const ValueKey('deliver-skip'),
           style: OutlinedButton.styleFrom(minimumSize: const Size(0, 56)),
-          onPressed: _skip,
+          onPressed: () => _showHint(l.holdToSkip, Alignment.centerLeft),
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            _skip();
+          },
           child: Text(l.skip),
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: FilledButton.icon(
+          child: SlideToConfirm(
             key: const ValueKey('deliver-done'),
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 56)),
-            onPressed: _markDone,
-            icon: const Icon(Icons.check_rounded, size: 28),
-            label: FittedBox(
-              child: Text(
-                _isDoor(s) && _nextUnit(s) != null
-                    ? '${l.done} · ${unitTitle(l, s.activeUnits[_nextUnit(s)!], _nextUnit(s)!)}'
-                    : l.done,
-                style: const TextStyle(fontSize: 20),
-              ),
-            ),
+            label: _isDoor(s) && _nextUnit(s) != null
+                ? '${l.done} · ${unitTitle(l, s.activeUnits[_nextUnit(s)!], _nextUnit(s)!)}'
+                : l.done,
+            onConfirmed: _markDone,
+            onHint: () => _showHint(l.slideHint, Alignment.centerRight),
           ),
         ),
       ],
@@ -2040,13 +2155,14 @@ class _UnitChip extends StatelessWidget {
     required this.skipped,
     required this.current,
     this.onTap,
+    this.onLongPress,
   });
 
   final Unit unit;
   final String title;
   final List<NewspaperType> types;
   final bool done, skipped, current;
-  final VoidCallback? onTap;
+  final VoidCallback? onTap, onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -2063,6 +2179,7 @@ class _UnitChip extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
           child: Row(
