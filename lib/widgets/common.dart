@@ -27,17 +27,50 @@ String locationIssueText(L10n l, LocationIssue issue) => switch (issue) {
   LocationIssue.denied => l.errLocationDenied,
 };
 
-/// Chip daftar koran: "読売 ×1".
+/// Jumlah lebih dari 1 dibuat mencolok (lencana kuning, angka hitam tebal)
+/// agar pengantar sadar harus memasukkan lebih dari satu.
+class QtyBadge extends StatelessWidget {
+  const QtyBadge(this.qty, {super.key, this.fontSize = 13});
+  final int qty;
+  final double fontSize;
+
+  static const color = Color(0xFFFFD54F);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const ValueKey('qty-badge'),
+    margin: const EdgeInsets.only(left: 5),
+    padding: EdgeInsets.symmetric(horizontal: fontSize * 0.42, vertical: 0),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(fontSize * 0.6),
+      border: Border.all(color: Colors.black87, width: 1.2),
+    ),
+    child: Text(
+      '×$qty',
+      style: TextStyle(
+        color: Colors.black,
+        fontSize: fontSize * 1.12,
+        fontWeight: FontWeight.w900,
+        height: 1.25,
+      ),
+    ),
+  );
+}
+
+/// Chip daftar koran: "読売 ×1". Jumlah > 1 disorot ([QtyBadge]) kecuali
+/// [highlight] = false (mis. total muatan).
 class PaperChips extends StatelessWidget {
   const PaperChips({
     super.key,
     required this.papers,
     required this.types,
     this.big = false,
+    this.highlight = true,
   });
   final Map<int, int> papers;
   final List<NewspaperType> types;
-  final bool big;
+  final bool big, highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +93,7 @@ class PaperChips extends StatelessWidget {
             color: Color(byId[e.key]?.color ?? 0xFF607D8B),
             qty: e.value,
             big: big,
+            highlight: highlight,
           ),
       ],
     );
@@ -117,12 +151,13 @@ class PaperChip extends StatelessWidget {
     this.romaji = '',
     this.qty,
     this.big = false,
+    this.highlight = true,
   });
   final String name;
   final String romaji;
   final Color color;
   final int? qty;
-  final bool big;
+  final bool big, highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +180,9 @@ class PaperChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           PaperName(name, romaji: romaji, style: style),
-          if (qty != null)
+          if (qty != null && qty! > 1 && highlight)
+            QtyBadge(qty!, fontSize: style.fontSize!)
+          else if (qty != null)
             Text(
               ' ×$qty',
               style: style.copyWith(color: fg.withValues(alpha: 0.85)),

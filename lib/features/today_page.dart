@@ -447,7 +447,12 @@ class _TodayPageState extends State<TodayPage> {
               ],
             ),
             const SizedBox(height: 8),
-            PaperChips(papers: _cargo, types: _types, big: true),
+            PaperChips(
+              papers: _cargo,
+              types: _types,
+              big: true,
+              highlight: false,
+            ),
           ],
         ),
       ),

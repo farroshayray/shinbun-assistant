@@ -1085,6 +1085,96 @@ class _DeliverPageState extends State<DeliverPage> {
     );
   }
 
+  /// Daftar rumah yang berdekatan dengan titik [i] (jarak, sisi, koran,
+  /// sudah diantar atau belum).
+  Future<void> _showNearby(int i, List<int> nearby) async {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final me = _stops[i];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(c).size.height * 0.7,
+          ),
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(
+                  l.nearbyTitle(formatDistance(nearbyRadiusM)),
+                  style: Theme.of(c).textTheme.titleMedium,
+                ),
+              ),
+              for (final j in nearby)
+                ListTile(
+                  leading: Container(
+                    width: 40,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _done.contains(_stops[j].id)
+                          ? cs.surfaceContainerHighest
+                          : _colorOf(j),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _label(j),
+                      style: TextStyle(
+                        color: _done.contains(_stops[j].id)
+                            ? cs.onSurfaceVariant
+                            : onColor(_colorOf(j)),
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  title: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          stopTitle(l, _stops[j]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            decoration: _done.contains(_stops[j].id)
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        formatDistance(distanceM(me.pos, _stops[j].pos)),
+                        style: TextStyle(
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  subtitle: _stopTileInfo(
+                    _stops[j],
+                    done: _done.contains(_stops[j].id),
+                    doorDone: _isDoor(_stops[j])
+                        ? (_unitsDone[_stops[j].id]?.length ?? 0)
+                        : 0,
+                  ),
+                  trailing: _done.contains(_stops[j].id)
+                      ? Icon(Icons.check_circle, color: cs.primary)
+                      : SideBadge(_stops[j].side),
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _finishedDialog() async {
     await Future<void>.delayed(Duration.zero);
     if (!mounted) return;
@@ -1837,6 +1927,7 @@ class _DeliverPageState extends State<DeliverPage> {
     final boundary = _idx > 0 && _segOf[_idx] != _segOf[_idx - 1];
     final areaColor = _colorOf(_idx);
 
+    final nearby = nearbyStops(_stops, _idx);
     final pills = <Widget>[
       if (_arrived)
         HeroPill(
@@ -1860,6 +1951,18 @@ class _DeliverPageState extends State<DeliverPage> {
               '${door ? l.dropDoor : l.dropMailbox} · '
               '${l.roomsCount(units.length)}',
           color: Colors.black.withValues(alpha: 0.55),
+        ),
+      // Rumah lain dalam ±20 m (bersebelahan / berseberangan): ketuk untuk
+      // melihat yang mana saja.
+      if (nearby.isNotEmpty)
+        GestureDetector(
+          key: const ValueKey('nearby-pill'),
+          onTap: () => _showNearby(_idx, nearby),
+          child: HeroPill(
+            icon: Icons.holiday_village_outlined,
+            text: l.nearbyHouses(nearby.length),
+            color: const Color(0xFFE65100),
+          ),
         ),
     ];
 
@@ -2225,14 +2328,7 @@ class _UnitChip extends StatelessWidget {
                           ),
                         ),
                         if (unit.papers[t.id]! > 1)
-                          Text(
-                            '×${unit.papers[t.id]}',
-                            style: TextStyle(
-                              color: onColor(Color(t.color)),
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          QtyBadge(unit.papers[t.id]!, fontSize: 11.5),
                       ],
                     ),
                   ),

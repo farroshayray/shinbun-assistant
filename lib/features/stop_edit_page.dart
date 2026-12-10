@@ -536,7 +536,11 @@ class _StopEditPageState extends State<StopEditPage> {
               if (_units.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: PaperChips(papers: unitsCargo(_units), types: _types),
+                  child: PaperChips(
+                    papers: unitsCargo(_units),
+                    types: _types,
+                    highlight: false,
+                  ),
                 ),
               UnitsEditor(
                 units: _units,

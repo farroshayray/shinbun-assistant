@@ -270,3 +270,26 @@ StopInsertion insertionFor(
     before: ref,
   );
 }
+
+/// Jarak "berdekatan": rumah bersebelahan atau berseberangan jalan (±15 m),
+/// cukup jalan kaki tanpa naik sepeda lagi.
+const nearbyRadiusM = 15.0;
+
+/// Titik-titik **berurutan langsung sesudah** [i] (i+1, i+2, …) yang
+/// berjarak ≤ [radiusM] dari titik [i]; berhenti di titik pertama yang
+/// jauh. Titik sebelumnya, dan titik dekat yang baru diantar jauh kemudian
+/// (mis. #6 dekat #45), tidak dihitung karena koran diantar sesuai urutan.
+List<int> nearbyStops(
+  List<Stop> stops,
+  int i, {
+  double radiusM = nearbyRadiusM,
+}) {
+  if (i < 0 || i >= stops.length) return const [];
+  final p = stops[i].pos;
+  final out = <int>[];
+  for (var j = i + 1; j < stops.length; j++) {
+    if (distanceM(p, stops[j].pos) > radiusM) break;
+    out.add(j);
+  }
+  return out;
+}

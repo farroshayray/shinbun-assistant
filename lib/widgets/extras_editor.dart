@@ -172,19 +172,18 @@ class ExtrasChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(String, int?)>[];
+    final items = <(String, int?, int)>[];
     for (final f in fields) {
       if (f.kind == FieldKind.text) {
         final t = extras.textFor(f);
-        if (t.isNotEmpty) items.add(('${f.name}: $t', null));
+        if (t.isNotEmpty) items.add(('${f.name}: $t', null, 1));
         continue;
       }
       final c = extras.choicesFor(f);
       for (final o in f.options) {
         final q = c[o.id];
         if (q == null) continue;
-        final showQty = f.kind == FieldKind.qty || q > 1;
-        items.add((showQty ? '${o.name} ×$q' : o.name, o.color));
+        items.add((o.name, o.color, q));
       }
     }
     if (items.isEmpty) return const SizedBox.shrink();
@@ -193,7 +192,7 @@ class ExtrasChips extends StatelessWidget {
       spacing: 6,
       runSpacing: 4,
       children: [
-        for (final (text, color) in items)
+        for (final (text, color, q) in items)
           Container(
             padding: const EdgeInsets.fromLTRB(7, 2, 9, 2),
             decoration: BoxDecoration(
@@ -244,6 +243,7 @@ class ExtrasChips extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (q > 1) QtyBadge(q, fontSize: 11),
               ],
             ),
           ),

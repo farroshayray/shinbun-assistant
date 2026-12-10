@@ -252,7 +252,11 @@ class _AreaPageState extends State<AreaPage> {
                           ],
                         ),
                         const SizedBox(height: 8),
-                        PaperChips(papers: _cargo, types: _types),
+                        PaperChips(
+                          papers: _cargo,
+                          types: _types,
+                          highlight: false,
+                        ),
                       ],
                     ),
                   ),

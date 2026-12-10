@@ -385,5 +385,7 @@
   "optionsCount": "選択肢 {n}",
   "slideHint": "右にスライドして完了",
   "holdToSkip": "長押しでスキップ",
-  "holdToToggleRoom": "長押しでこの部屋を切り替え"
+  "holdToToggleRoom": "長押しでこの部屋を切り替え",
+  "nearbyHouses": "近くに{n}軒",
+  "nearbyTitle": "近くの家（{m}以内）"
 }

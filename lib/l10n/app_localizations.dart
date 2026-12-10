@@ -2414,6 +2414,18 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Press and hold to mark this room'**
   String get holdToToggleRoom;
+
+  /// No description provided for @nearbyHouses.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} houses nearby'**
+  String nearbyHouses(int n);
+
+  /// No description provided for @nearbyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby houses (within {m})'**
+  String nearbyTitle(String m);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

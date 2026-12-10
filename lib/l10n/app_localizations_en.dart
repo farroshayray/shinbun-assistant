@@ -1385,4 +1385,14 @@ class L10nEn extends L10n {
 
   @override
   String get holdToToggleRoom => 'Press and hold to mark this room';
+
+  @override
+  String nearbyHouses(int n) {
+    return '$n houses nearby';
+  }
+
+  @override
+  String nearbyTitle(String m) {
+    return 'Nearby houses (within $m)';
+  }
 }

@@ -385,5 +385,7 @@
   "optionsCount": "{n} pilihan",
   "slideHint": "Geser ke kanan untuk menandai selesai",
   "holdToSkip": "Tekan lama untuk melewati",
-  "holdToToggleRoom": "Tekan lama untuk menandai kamar ini"
+  "holdToToggleRoom": "Tekan lama untuk menandai kamar ini",
+  "nearbyHouses": "{n} rumah berdekatan",
+  "nearbyTitle": "Rumah berdekatan (≤ {m})"
 }

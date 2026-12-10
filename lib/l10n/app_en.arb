@@ -803,5 +803,21 @@
   },
   "slideHint": "Slide to the right to mark as done",
   "holdToSkip": "Press and hold to skip",
-  "holdToToggleRoom": "Press and hold to mark this room"
+  "holdToToggleRoom": "Press and hold to mark this room",
+  "nearbyHouses": "{n} houses nearby",
+  "@nearbyHouses": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyTitle": "Nearby houses (within {m})",
+  "@nearbyTitle": {
+    "placeholders": {
+      "m": {
+        "type": "String"
+      }
+    }
+  }
 }

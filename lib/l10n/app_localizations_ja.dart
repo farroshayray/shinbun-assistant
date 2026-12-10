@@ -1302,4 +1302,14 @@ class L10nJa extends L10n {
 
   @override
   String get holdToToggleRoom => '長押しでこの部屋を切り替え';
+
+  @override
+  String nearbyHouses(int n) {
+    return '近くに$n軒';
+  }
+
+  @override
+  String nearbyTitle(String m) {
+    return '近くの家（$m以内）';
+  }
 }

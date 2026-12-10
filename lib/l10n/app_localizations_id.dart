@@ -1333,4 +1333,14 @@ class L10nId extends L10n {
 
   @override
   String get holdToToggleRoom => 'Tekan lama untuk menandai kamar ini';
+
+  @override
+  String nearbyHouses(int n) {
+    return '$n rumah berdekatan';
+  }
+
+  @override
+  String nearbyTitle(String m) {
+    return 'Rumah berdekatan (≤ $m)';
+  }
 }

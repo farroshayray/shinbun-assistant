@@ -268,7 +268,8 @@ void main() {
         _app(ExtrasChips(extras: e, fields: fields, dark: true)),
       );
       expect(find.text('A1'), findsOneWidget);
-      expect(find.text('A3 ×2'), findsOneWidget);
+      expect(find.text('A3'), findsOneWidget);
+      expect(find.text('×2'), findsOneWidget, reason: 'jumlah > 1 disorot');
       expect(find.text('Kode: 1234'), findsOneWidget);
       expect(ExtrasChips.hasAny(Extras.empty, fields), isFalse);
       expect(ExtrasChips.hasAny(e, fields), isTrue);
