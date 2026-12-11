@@ -1312,4 +1312,50 @@ class L10nJa extends L10n {
   String nearbyTitle(String m) {
     return '近くの家（$m以内）';
   }
+
+  @override
+  String get officeLocation => '営業所の場所';
+
+  @override
+  String get officeNotSet => '営業所が未設定です。設定すると区域ごとに営業所へ案内します。';
+
+  @override
+  String get officeIsSet => '区域が終わるたびに営業所へ案内します';
+
+  @override
+  String get officeSetAction => '設定';
+
+  @override
+  String get officeRemove => '営業所の場所を削除';
+
+  @override
+  String get officeSaved => '営業所の場所を保存しました';
+
+  @override
+  String get toOffice => '営業所へ戻る';
+
+  @override
+  String get officeLast => 'この後で配達終了';
+
+  @override
+  String get officeArrived => '営業所に到着';
+
+  @override
+  String get slideContinue => '次へ';
+
+  @override
+  String get slideFinish => '配達終了';
+
+  @override
+  String get officeSlideHint => '準備ができたらスライド';
+
+  @override
+  String officeNext(String name) {
+    return '次：$name';
+  }
+
+  @override
+  String areaDoneToOffice(String name) {
+    return '$name 完了 — 営業所へ';
+  }
 }

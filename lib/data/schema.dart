@@ -11,7 +11,8 @@ import 'paper_presets.dart';
 ///  v6: photos.luma/light — foto gelap diterangkan (tanpa mengubah file)
 ///  v7: input tambahan per perusahaan (custom_fields/options) +
 ///      stops.extras & units.extras (JSON)
-const schemaVersion = 7;
+///  v8: companies.office_lat/lng — lokasi kantor (tujuan setelah wilayah)
+const schemaVersion = 8;
 
 Future<void> createSchema(DatabaseExecutor db) async {
   await db.execute('''CREATE TABLE companies(
@@ -37,6 +38,7 @@ Future<void> createSchema(DatabaseExecutor db) async {
   await migrateV4ToV5(db);
   await migrateV5ToV6(db);
   await migrateV6ToV7(db);
+  await migrateV7ToV8(db);
 }
 
 Future<void> _createAreasStops(
@@ -210,4 +212,11 @@ Future<void> migrateV6ToV7(DatabaseExecutor db) async {
   );
   await db.execute('ALTER TABLE stops ADD COLUMN extras TEXT');
   await db.execute('ALTER TABLE units ADD COLUMN extras TEXT');
+}
+
+/// Migrasi v7 → v8: lokasi kantor perusahaan (opsional). Setelah semua
+/// rumah satu wilayah selesai, navigasi diarahkan ke kantor.
+Future<void> migrateV7ToV8(DatabaseExecutor db) async {
+  await db.execute('ALTER TABLE companies ADD COLUMN office_lat REAL');
+  await db.execute('ALTER TABLE companies ADD COLUMN office_lng REAL');
 }

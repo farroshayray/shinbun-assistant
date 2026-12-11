@@ -293,3 +293,12 @@ List<int> nearbyStops(
   }
   return out;
 }
+
+/// Wilayah yang baru selesai saat tujuan pindah dari titik [from] ke [to]
+/// ([segOf] = wilayah tiap titik; [to] = panjang rute bila sudah habis).
+/// Null bila masih di wilayah yang sama.
+int? finishedSegment(List<int> segOf, int from, int to) {
+  if (from < 0 || from >= segOf.length) return null;
+  final seg = segOf[from];
+  return to >= segOf.length || segOf[to] != seg ? seg : null;
+}

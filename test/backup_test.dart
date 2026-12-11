@@ -51,7 +51,9 @@ void main() {
     'backup → ubah data → pulihkan: data, foto & pengaturan kembali',
     () async {
       // Data + pengaturan + foto.
-      final cId = await db.saveCompany(Company(name: 'Yomiuri Chuo'));
+      final cId = await db.saveCompany(
+        Company(name: 'Yomiuri Chuo', office: const LatLng(35.01, 139.02)),
+      );
       final aId = await db.saveArea(Area(companyId: cId, name: 'A'));
       await db.saveStop(
         Stop(
@@ -142,6 +144,11 @@ void main() {
       await BackupService.restoreZip(zip);
 
       expect((await db.companies()).map((c) => c.name), ['Yomiuri Chuo']);
+      expect(
+        (await db.companies()).single.office,
+        const LatLng(35.01, 139.02),
+        reason: 'lokasi kantor ikut backup',
+      );
       expect(await db.getSetting('auto_advance'), '1');
       // Input tambahan & isiannya kembali.
       final restored = (await db.customFields(cId)).single;

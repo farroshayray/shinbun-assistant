@@ -22,18 +22,31 @@ class Company {
   final int color;
   final String note;
 
+  /// Lokasi kantor (opsional): tujuan navigasi setelah satu wilayah selesai.
+  final LatLng? office;
+
   Company({
     this.id,
     required this.name,
     this.color = 0xFF1F4E79,
     this.note = '',
+    this.office,
   });
 
-  Company copyWith({String? name, int? color, String? note}) => Company(
+  static const _keep = Object();
+
+  /// [office]: LatLng baru, null = hapus, tidak diisi = tetap.
+  Company copyWith({
+    String? name,
+    int? color,
+    String? note,
+    Object? office = _keep,
+  }) => Company(
     id: id,
     name: name ?? this.name,
     color: color ?? this.color,
     note: note ?? this.note,
+    office: identical(office, _keep) ? this.office : office as LatLng?,
   );
 
   Map<String, Object?> toMap() => {
@@ -41,13 +54,20 @@ class Company {
     'name': name,
     'color': color,
     'note': note,
+    'office_lat': office?.latitude,
+    'office_lng': office?.longitude,
   };
-  factory Company.fromMap(Map<String, Object?> m) => Company(
-    id: m['id'] as int,
-    name: m['name'] as String,
-    color: (m['color'] as int?) ?? 0xFF1F4E79,
-    note: (m['note'] as String?) ?? '',
-  );
+  factory Company.fromMap(Map<String, Object?> m) {
+    final lat = (m['office_lat'] as num?)?.toDouble();
+    final lng = (m['office_lng'] as num?)?.toDouble();
+    return Company(
+      id: m['id'] as int,
+      name: m['name'] as String,
+      color: (m['color'] as int?) ?? 0xFF1F4E79,
+      note: (m['note'] as String?) ?? '',
+      office: lat != null && lng != null ? LatLng(lat, lng) : null,
+    );
+  }
 }
 
 /// Wilayah (区域): satu rekaman orisinil — titik start, jejak GPS, rumah.
@@ -710,6 +730,9 @@ class DeliveryState {
   final bool atStart;
   final double walked;
 
+  /// Sedang menuju kantor setelah wilayah selesai.
+  final bool toOffice;
+
   const DeliveryState({
     required this.segments,
     this.doneStops = const {},
@@ -718,6 +741,7 @@ class DeliveryState {
     this.currentStopId,
     this.atStart = false,
     this.walked = 0,
+    this.toOffice = false,
   });
 
   static Map<String, List<int>> _encUnits(Map<int, Set<int>> m) => {
@@ -741,6 +765,7 @@ class DeliveryState {
     'current': currentStopId,
     'atStart': atStart,
     'walked': walked,
+    if (toOffice) 'office': true,
   };
 
   factory DeliveryState.fromJson(Map<String, Object?> j) => DeliveryState(
@@ -757,6 +782,7 @@ class DeliveryState {
     currentStopId: j['current'] as int?,
     atStart: j['atStart'] as bool? ?? false,
     walked: (j['walked'] as num?)?.toDouble() ?? 0,
+    toOffice: j['office'] as bool? ?? false,
   );
 
   String encode() => jsonEncode(toJson());

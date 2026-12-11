@@ -64,6 +64,7 @@ class AppDb {
         if (from < 5) await migrateV4ToV5(db);
         if (from < 6) await migrateV5ToV6(db);
         if (from < 7) await migrateV6ToV7(db);
+        if (from < 8) await migrateV7ToV8(db);
       },
       onOpen: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );

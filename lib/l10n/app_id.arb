@@ -387,5 +387,19 @@
   "holdToSkip": "Tekan lama untuk melewati",
   "holdToToggleRoom": "Tekan lama untuk menandai kamar ini",
   "nearbyHouses": "{n} rumah berdekatan",
-  "nearbyTitle": "Rumah berdekatan (≤ {m})"
+  "nearbyTitle": "Rumah berdekatan (≤ {m})",
+  "officeLocation": "Lokasi kantor",
+  "officeNotSet": "Kantor belum diatur. Atur supaya setelah tiap wilayah selesai, navigasi diarahkan ke kantor.",
+  "officeIsSet": "Setelah tiap wilayah selesai, navigasi diarahkan ke kantor",
+  "officeSetAction": "Atur",
+  "officeRemove": "Hapus lokasi kantor",
+  "officeSaved": "Lokasi kantor disimpan",
+  "toOffice": "Kembali ke kantor",
+  "officeLast": "Setelah ini pengantaran selesai",
+  "officeArrived": "Sudah di kantor",
+  "slideContinue": "Lanjut",
+  "slideFinish": "Selesai antar",
+  "officeSlideHint": "Geser bila sudah siap lanjut",
+  "officeNext": "Berikutnya: {name}",
+  "areaDoneToOffice": "{name} selesai — kembali ke kantor"
 }

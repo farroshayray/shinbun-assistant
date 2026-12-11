@@ -1395,4 +1395,52 @@ class L10nEn extends L10n {
   String nearbyTitle(String m) {
     return 'Nearby houses (within $m)';
   }
+
+  @override
+  String get officeLocation => 'Office location';
+
+  @override
+  String get officeNotSet =>
+      'Office not set. Set it to be guided back to the office after each area.';
+
+  @override
+  String get officeIsSet =>
+      'After each area, navigation goes back to the office';
+
+  @override
+  String get officeSetAction => 'Set';
+
+  @override
+  String get officeRemove => 'Remove office location';
+
+  @override
+  String get officeSaved => 'Office location saved';
+
+  @override
+  String get toOffice => 'Back to the office';
+
+  @override
+  String get officeLast => 'Delivery finishes after this';
+
+  @override
+  String get officeArrived => 'At the office';
+
+  @override
+  String get slideContinue => 'Continue';
+
+  @override
+  String get slideFinish => 'Finish delivery';
+
+  @override
+  String get officeSlideHint => 'Slide when ready to continue';
+
+  @override
+  String officeNext(String name) {
+    return 'Next: $name';
+  }
+
+  @override
+  String areaDoneToOffice(String name) {
+    return '$name done — head back to the office';
+  }
 }

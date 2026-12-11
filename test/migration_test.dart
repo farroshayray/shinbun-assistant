@@ -146,6 +146,8 @@ void main() {
     expect(stops.every((s) => !s.isBuilding && s.units.isEmpty), isTrue);
     // v7: belum ada input tambahan; isian rumah lama kosong.
     expect(await db.customFields(cid), isEmpty);
+    // v8: kantor belum diatur.
+    expect((await db.companies()).every((c) => c.office == null), isTrue);
     expect(stops.every((s) => s.extras.isEmpty), isTrue);
     expect(stops.first.households, 1);
 

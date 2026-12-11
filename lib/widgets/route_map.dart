@@ -24,6 +24,7 @@ class RouteMap extends StatefulWidget {
     this.stops = const [],
     this.track = const [],
     this.start,
+    this.office,
     this.me,
     this.highlightIndex,
     this.doneIds = const {},
@@ -81,6 +82,9 @@ class RouteMap extends StatefulWidget {
   final List<Stop> stops;
   final List<LatLng> track;
   final LatLng? start;
+
+  /// Lokasi kantor (tujuan setelah wilayah selesai), bila ada.
+  final LatLng? office;
   final LatLng? me;
   final int? highlightIndex;
   final Set<int> doneIds;
@@ -223,6 +227,14 @@ class _RouteMapState extends State<RouteMap> {
                 if ((widget.leg?.length ?? 0) > 1) _LegArrows(widget.leg!),
                 MarkerLayer(
                   markers: [
+                    if (widget.office != null)
+                      Marker(
+                        point: widget.office!,
+                        width: 44,
+                        height: 44,
+                        rotate: true,
+                        child: const _OfficeMarker(),
+                      ),
                     if (widget.start != null)
                       Marker(
                         point: widget.start!,
@@ -338,6 +350,20 @@ class _Attribution extends StatelessWidget {
         style: TextStyle(fontSize: 9, color: Colors.black54),
       ),
     ),
+  );
+}
+
+class _OfficeMarker extends StatelessWidget {
+  const _OfficeMarker();
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: const Color(0xFF6A1B9A),
+      shape: BoxShape.circle,
+      border: Border.all(color: Colors.white, width: 3),
+      boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 4)],
+    ),
+    child: const Icon(Icons.storefront, color: Colors.white, size: 22),
   );
 }
 

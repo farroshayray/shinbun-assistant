@@ -88,6 +88,18 @@ class _DeliverPageState extends State<DeliverPage> {
   bool _atStart = false; // sudah sampai/lewati titik start
   bool _arrived = false;
 
+  /// Lokasi kantor per perusahaan (yang sudah diatur).
+  final Map<int, LatLng> _offices = {};
+
+  /// Sedang kembali ke kantor setelah wilayah [_officeSeg] selesai. [_idx]
+  /// sudah menunjuk rumah berikutnya (wilayah lain) atau akhir rute.
+  bool _toOffice = false;
+  int _officeSeg = 0;
+
+  LatLng? _officeOf(int seg) =>
+      _offices[widget.plan.segments[seg].area.companyId];
+  LatLng? get _officePos => _toOffice ? _officeOf(_officeSeg) : null;
+
   /// Maju otomatis setelah lewat rumah. Default OFF; selanjutnya mengikuti
   /// pilihan terakhir pengguna (disimpan di pengaturan).
   static const _autoAdvanceKey = 'auto_advance';
@@ -261,6 +273,9 @@ class _DeliverPageState extends State<DeliverPage> {
     _navZoom =
         (double.tryParse(await db.getSetting(_navZoomKey) ?? '') ?? _navZoom)
             .clamp(_navZoomMin, _navZoomMax);
+    for (final c in await db.companies()) {
+      if (c.office != null) _offices[c.id!] = c.office!;
+    }
     _atStart = _startPoint == null;
     _restore();
     _ready = true;
@@ -378,7 +393,10 @@ class _DeliverPageState extends State<DeliverPage> {
   /// Null bila tidak ada jejak yang menghubungkan keduanya.
   ((LatLng?, LatLng, List<LatLng>), List<LatLng>?)? _legCache;
   List<LatLng>? _legPath() {
-    if (!_atStart || _current == null || widget.plan.segments.isEmpty) {
+    if (!_atStart ||
+        _toOffice ||
+        _current == null ||
+        widget.plan.segments.isEmpty) {
       return null;
     }
     final legs = _validLegs;
@@ -411,7 +429,11 @@ class _DeliverPageState extends State<DeliverPage> {
   List<LatLng>? _guidePath() {
     final me = _me, t = _target;
     if (me == null || t == null) return null;
-    final seg = !_atStart ? 0 : (_current == null ? null : _segOf[_idx]);
+    final seg = _toOffice
+        ? _officeSeg
+        : !_atStart
+        ? 0
+        : (_current == null ? null : _segOf[_idx]);
     if (seg == null || widget.plan.segments.isEmpty) return null;
     // 1) Ikuti jejak rekaman bila posisi & tujuan dekat jejak.
     final viaTrack = guidePath(me, t, _trackOf(seg));
@@ -449,7 +471,8 @@ class _DeliverPageState extends State<DeliverPage> {
   Stop? get _current => _idx >= 0 && _idx < _stops.length ? _stops[_idx] : null;
 
   /// Target saat ini: titik start (bila belum sampai) atau rumah berikutnya.
-  LatLng? get _target => !_atStart ? _startPoint : _current?.pos;
+  LatLng? get _target =>
+      _toOffice ? _officePos : (!_atStart ? _startPoint : _current?.pos);
 
   bool get _multi => widget.plan.segments.length > 1;
 
@@ -492,6 +515,14 @@ class _DeliverPageState extends State<DeliverPage> {
       i = _stops.indexWhere((s) => !_done.contains(s.id));
     }
     _idx = i < 0 ? 0 : i;
+    if (st.toOffice) {
+      if (_stops.every((s) => _done.contains(s.id))) _idx = _stops.length;
+      final seg = _idx > 0 ? _segOf[math.min(_idx, _stops.length) - 1] : null;
+      if (seg != null && _officeOf(seg) != null) {
+        _toOffice = true;
+        _officeSeg = seg;
+      }
+    }
   }
 
   bool get _hasProgress => _doneCount > 0 || _idx > 0;
@@ -527,6 +558,7 @@ class _DeliverPageState extends State<DeliverPage> {
         currentStopId: _current?.id,
         atStart: _atStart,
         walked: _walked,
+        toOffice: _toOffice,
       ),
     );
     return _saving = _saving
@@ -561,7 +593,15 @@ class _DeliverPageState extends State<DeliverPage> {
       _myTrack.add(ll);
       if (_myTrack.length > 50) _myTrack.removeAt(0);
     }
-    if (!_atStart) {
+    if (_toOffice) {
+      // Di kantor: hanya penanda sampai; lanjut digeser manual (mis. setelah
+      // mengambil koran untuk wilayah berikutnya).
+      final o = _officePos;
+      if (o != null && !_arrived && distanceM(ll, o) <= startRadius) {
+        _arrived = true;
+        _buzz();
+      }
+    } else if (!_atStart) {
       if (distanceM(ll, _startPoint!) <= startRadius) {
         _atStart = true;
         _buzz();
@@ -651,11 +691,34 @@ class _DeliverPageState extends State<DeliverPage> {
 
   void _goNext() {
     _arrived = false;
+    final from = _idx;
     var i = _idx + 1;
     while (i < _stops.length && _done.contains(_stops[i].id)) {
       i++;
     }
     _idx = i;
+    // Wilayah selesai (pindah wilayah / akhir rute) dan kantornya diatur:
+    // kembali ke kantor dulu.
+    final seg = finishedSegment(_segOf, from, _idx);
+    if (seg != null && _officeOf(seg) != null) {
+      _toOffice = true;
+      _officeSeg = seg;
+      _buzz();
+      final name = widget.plan.segments[seg].area.name;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) toast(context, L10n.of(context).areaDoneToOffice(name));
+      });
+      return;
+    }
+    if (_idx >= _stops.length) _finishedDialog();
+  }
+
+  /// Dari kantor: lanjut ke wilayah berikutnya, atau selesai.
+  void _leaveOffice() {
+    _change(() {
+      _toOffice = false;
+      _arrived = false;
+    });
     if (_idx >= _stops.length) _finishedDialog();
   }
 
@@ -671,6 +734,7 @@ class _DeliverPageState extends State<DeliverPage> {
 
   void _prev() => _change(() {
     _arrived = false;
+    _toOffice = false;
     if (_idx > 0) _idx--;
     final s = _stops[_idx];
     _done.remove(s.id);
@@ -680,6 +744,7 @@ class _DeliverPageState extends State<DeliverPage> {
 
   void _jumpTo(int i) => _change(() {
     _atStart = true;
+    _toOffice = false;
     _arrived = false;
     _idx = i;
     _done.remove(_stops[i].id);
@@ -690,6 +755,7 @@ class _DeliverPageState extends State<DeliverPage> {
   /// titik sebelumnya ditandai sudah diantar (mis. setelah tidak sengaja
   /// keluar padahal sudah sampai titik tertentu).
   void _startFrom(int i, {required bool markBefore}) => _change(() {
+    _toOffice = false;
     if (markBefore) {
       for (var k = 0; k < i; k++) {
         final s = _stops[k];
@@ -1348,12 +1414,17 @@ class _DeliverPageState extends State<DeliverPage> {
                             ? [_chain!]
                             : [for (final s in segs) s.area.track],
                         start: _startPoint,
+                        office: _toOffice
+                            ? _officePos
+                            : _current == null
+                            ? null
+                            : _officeOf(_segOf[_idx]),
                         me: _me,
                         labels: [
                           for (var i = 0; i < _stops.length; i++) _label(i),
                         ],
                         markerColor: _multi ? _colorOf : null,
-                        highlightIndex: _atStart ? _idx : null,
+                        highlightIndex: _atStart && !_toOffice ? _idx : null,
                         doneIds: _done,
                         onStopTap: _jumpTo,
                         heading: _compass.heading,
@@ -1581,7 +1652,24 @@ class _DeliverPageState extends State<DeliverPage> {
     final distText = dist == null ? 'GPS…' : formatDistance(dist);
 
     Widget body;
-    if (!_atStart) {
+    if (_toOffice) {
+      body = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.storefront, size: 48, color: Color(0xFF6A1B9A)),
+          Text(
+            _arrived ? l.officeArrived : l.toOffice,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [_directionArrow(), _pipDistance(distText)],
+          ),
+        ],
+      );
+    } else if (!_atStart) {
       body = Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -1816,6 +1904,9 @@ class _DeliverPageState extends State<DeliverPage> {
         ? distanceM(_me!, _target!)
         : null;
 
+    // ---- Kembali ke kantor (wilayah selesai) ----
+    if (_toOffice) return _officeCard(dist);
+
     // ---- Menuju titik start ----
     if (!_atStart) {
       return _CardShell(
@@ -1871,7 +1962,7 @@ class _DeliverPageState extends State<DeliverPage> {
 
   Widget _splitBody(Widget map) {
     final s = _current;
-    if (!_atStart || s == null) {
+    if (!_atStart || s == null || _toOffice) {
       return Column(
         children: [
           Expanded(child: map),
@@ -2127,12 +2218,95 @@ class _DeliverPageState extends State<DeliverPage> {
   }
 
   /// Kembali · Lewati · Selesai (selalu di tempat yang sama).
-  Widget _actionRow(Stop s) {
+  Widget _actionRow(Stop s) => _withHint(_actionButtons(s));
+
+  /// Kartu menuju kantor: jarak, arah, wilayah berikutnya; geser untuk
+  /// lanjut (atau selesai bila ini wilayah terakhir).
+  Widget _officeCard(double? dist) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    final last = _idx >= _stops.length;
+    final next = last ? null : widget.plan.segments[_segOf[_idx]].area.name;
+    const office = Color(0xFF6A1B9A);
+    return _CardShell(
+      color: _arrived
+          ? Color.alphaBlend(office.withValues(alpha: 0.14), cs.surface)
+          : cs.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const CircleAvatar(
+                radius: 26,
+                backgroundColor: office,
+                child: Icon(Icons.storefront, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _arrived ? l.officeArrived : l.toOffice,
+                      key: const ValueKey('office-title'),
+                      style: tt.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      dist == null ? l.waitingGps : formatDistance(dist),
+                      style: tt.titleLarge,
+                    ),
+                    Text(
+                      next == null ? l.officeLast : l.officeNext(next),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: cs.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              _directionArrow(),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              IconButton.outlined(
+                tooltip: l.previous,
+                onPressed: _idx > 0 ? _prev : null,
+                icon: const Icon(Icons.undo),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _withHint(
+                  SlideToConfirm(
+                    key: const ValueKey('office-continue'),
+                    label: last ? l.slideFinish : l.slideContinue,
+                    icon: last ? Icons.flag_rounded : Icons.arrow_forward,
+                    onConfirmed: _leaveOffice,
+                    onHint: () =>
+                        _showHint(l.officeSlideHint, Alignment.centerRight),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// [child] dengan petunjuk kecil tepat di atasnya (lihat [_showHint]).
+  Widget _withHint(Widget child) {
     final cs = Theme.of(context).colorScheme;
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        _actionButtons(s),
+        child,
         // Petunjuk kecil tepat di atas tombol (tidak menutupi tombol).
         Positioned(
           left: 0,

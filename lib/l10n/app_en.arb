@@ -819,5 +819,33 @@
         "type": "String"
       }
     }
+  },
+  "officeLocation": "Office location",
+  "officeNotSet": "Office not set. Set it to be guided back to the office after each area.",
+  "officeIsSet": "After each area, navigation goes back to the office",
+  "officeSetAction": "Set",
+  "officeRemove": "Remove office location",
+  "officeSaved": "Office location saved",
+  "toOffice": "Back to the office",
+  "officeLast": "Delivery finishes after this",
+  "officeArrived": "At the office",
+  "slideContinue": "Continue",
+  "slideFinish": "Finish delivery",
+  "officeSlideHint": "Slide when ready to continue",
+  "officeNext": "Next: {name}",
+  "@officeNext": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "areaDoneToOffice": "{name} done — head back to the office",
+  "@areaDoneToOffice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -2426,6 +2426,90 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Nearby houses (within {m})'**
   String nearbyTitle(String m);
+
+  /// No description provided for @officeLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Office location'**
+  String get officeLocation;
+
+  /// No description provided for @officeNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Office not set. Set it to be guided back to the office after each area.'**
+  String get officeNotSet;
+
+  /// No description provided for @officeIsSet.
+  ///
+  /// In en, this message translates to:
+  /// **'After each area, navigation goes back to the office'**
+  String get officeIsSet;
+
+  /// No description provided for @officeSetAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get officeSetAction;
+
+  /// No description provided for @officeRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove office location'**
+  String get officeRemove;
+
+  /// No description provided for @officeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Office location saved'**
+  String get officeSaved;
+
+  /// No description provided for @toOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the office'**
+  String get toOffice;
+
+  /// No description provided for @officeLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery finishes after this'**
+  String get officeLast;
+
+  /// No description provided for @officeArrived.
+  ///
+  /// In en, this message translates to:
+  /// **'At the office'**
+  String get officeArrived;
+
+  /// No description provided for @slideContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get slideContinue;
+
+  /// No description provided for @slideFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish delivery'**
+  String get slideFinish;
+
+  /// No description provided for @officeSlideHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide when ready to continue'**
+  String get officeSlideHint;
+
+  /// No description provided for @officeNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {name}'**
+  String officeNext(String name);
+
+  /// No description provided for @areaDoneToOffice.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} done — head back to the office'**
+  String areaDoneToOffice(String name);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

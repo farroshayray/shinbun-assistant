@@ -1343,4 +1343,52 @@ class L10nId extends L10n {
   String nearbyTitle(String m) {
     return 'Rumah berdekatan (≤ $m)';
   }
+
+  @override
+  String get officeLocation => 'Lokasi kantor';
+
+  @override
+  String get officeNotSet =>
+      'Kantor belum diatur. Atur supaya setelah tiap wilayah selesai, navigasi diarahkan ke kantor.';
+
+  @override
+  String get officeIsSet =>
+      'Setelah tiap wilayah selesai, navigasi diarahkan ke kantor';
+
+  @override
+  String get officeSetAction => 'Atur';
+
+  @override
+  String get officeRemove => 'Hapus lokasi kantor';
+
+  @override
+  String get officeSaved => 'Lokasi kantor disimpan';
+
+  @override
+  String get toOffice => 'Kembali ke kantor';
+
+  @override
+  String get officeLast => 'Setelah ini pengantaran selesai';
+
+  @override
+  String get officeArrived => 'Sudah di kantor';
+
+  @override
+  String get slideContinue => 'Lanjut';
+
+  @override
+  String get slideFinish => 'Selesai antar';
+
+  @override
+  String get officeSlideHint => 'Geser bila sudah siap lanjut';
+
+  @override
+  String officeNext(String name) {
+    return 'Berikutnya: $name';
+  }
+
+  @override
+  String areaDoneToOffice(String name) {
+    return '$name selesai — kembali ke kantor';
+  }
 }

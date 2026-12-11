@@ -387,5 +387,19 @@
   "holdToSkip": "長押しでスキップ",
   "holdToToggleRoom": "長押しでこの部屋を切り替え",
   "nearbyHouses": "近くに{n}軒",
-  "nearbyTitle": "近くの家（{m}以内）"
+  "nearbyTitle": "近くの家（{m}以内）",
+  "officeLocation": "営業所の場所",
+  "officeNotSet": "営業所が未設定です。設定すると区域ごとに営業所へ案内します。",
+  "officeIsSet": "区域が終わるたびに営業所へ案内します",
+  "officeSetAction": "設定",
+  "officeRemove": "営業所の場所を削除",
+  "officeSaved": "営業所の場所を保存しました",
+  "toOffice": "営業所へ戻る",
+  "officeLast": "この後で配達終了",
+  "officeArrived": "営業所に到着",
+  "slideContinue": "次へ",
+  "slideFinish": "配達終了",
+  "officeSlideHint": "準備ができたらスライド",
+  "officeNext": "次：{name}",
+  "areaDoneToOffice": "{name} 完了 — 営業所へ"
 }

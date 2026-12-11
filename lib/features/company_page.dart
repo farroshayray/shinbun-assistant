@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
+import 'package:latlong2/latlong.dart';
+
 import '../data/db.dart';
 import '../data/models.dart';
 import '../l10n/app_localizations.dart';
+import '../services/location_service.dart';
 import '../widgets/color_picker.dart';
 import '../widgets/common.dart';
 import '../widgets/papers_editor.dart';
 import 'area_page.dart';
 import 'companies_page.dart';
 import 'custom_field_page.dart';
+import 'location_picker_page.dart';
 import 'plan_page.dart';
 
 /// Detail perusahaan: wilayah, jenis koran, info.
@@ -101,6 +105,96 @@ class _CompanyPageState extends State<CompanyPage> {
     }
   }
 
+  /// Atur lokasi kantor di peta (pin di tengah). Posisi awal: kantor lama,
+  /// titik start / rumah wilayah pertama, atau GPS sekarang.
+  Future<void> _setOffice() async {
+    final l = L10n.of(context);
+    final c = _company!;
+    final stops = [for (final a in _areas) ...a.$2];
+    LatLng? initial =
+        c.office ??
+        _areas.map((a) => a.$1.start).whereType<LatLng>().firstOrNull ??
+        stops.firstOrNull?.pos;
+    initial ??= await LocationService.current();
+    if (!mounted) return;
+    final p = await pickLocationOnMap(
+      context,
+      initial: initial ?? const LatLng(35.681, 139.767),
+      stops: stops,
+    );
+    if (p == null) return;
+    await db.saveCompany(c.copyWith(office: p));
+    if (mounted) toast(context, l.officeSaved);
+  }
+
+  Widget _officeBar(Company c) {
+    final l = L10n.of(context);
+    final cs = Theme.of(context).colorScheme;
+    final set = c.office != null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      child: Material(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          key: const ValueKey('office-bar'),
+          borderRadius: BorderRadius.circular(14),
+          onTap: _setOffice,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: set ? cs.primary : cs.surfaceContainerHigh,
+                  child: Icon(
+                    Icons.storefront,
+                    size: 20,
+                    color: set ? cs.onPrimary : cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l.officeLocation,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        set ? l.officeIsSet : l.officeNotSet,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (set)
+                  IconButton(
+                    tooltip: l.officeRemove,
+                    onPressed: () async {
+                      if (await confirm(context, '${l.officeRemove}?')) {
+                        await db.saveCompany(c.copyWith(office: null));
+                      }
+                    },
+                    icon: const Icon(Icons.close),
+                  )
+                else
+                  TextButton(
+                    onPressed: _setOffice,
+                    child: Text(l.officeSetAction),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _editNote() async {
     final l = L10n.of(context);
     final c = _company!;
@@ -149,6 +243,7 @@ class _CompanyPageState extends State<CompanyPage> {
         children: [
           _hero(c),
           if (c.note.isNotEmpty) _noteBar(c),
+          _officeBar(c),
           // Jenis koran di atas (rak koran horizontal), agar tidak tenggelam
           // di bawah daftar wilayah yang panjang.
           _papersRack(c),
