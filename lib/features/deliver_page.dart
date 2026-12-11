@@ -1976,7 +1976,13 @@ class _DeliverPageState extends State<DeliverPage> {
         // Foto minimal ±250 px supaya info di atasnya tidak bertumpuk.
         final maxMap = math.max(
           120.0,
-          h - 360 - (s.isBuilding && s.activeUnits.isNotEmpty ? 48 : 0),
+          h -
+              360 -
+              (s.isBuilding && s.activeUnits.isNotEmpty
+                  ? (s.activeUnits.any((u) => u.note.trim().isNotEmpty)
+                        ? 64
+                        : 48)
+                  : 0),
         );
         final mapH = (h * _split).clamp(120.0, maxMap);
         return Column(
@@ -2183,7 +2189,7 @@ class _DeliverPageState extends State<DeliverPage> {
               if (s.isBuilding && units.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 40,
+                  height: units.any((u) => u.note.trim().isNotEmpty) ? 56 : 40,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     itemCount: units.length,
@@ -2459,53 +2465,90 @@ class _UnitChip extends StatelessWidget {
         onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
-          child: Row(
+          child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (done)
-                Icon(Icons.check_circle, size: 16, color: cs.primary)
-              else if (skipped)
-                Icon(Icons.skip_next, size: 16, color: cs.error),
-              if (done || skipped) const SizedBox(width: 3),
-              Text(
-                title,
-                style: TextStyle(
-                  color: fg,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                  decoration: done ? TextDecoration.lineThrough : null,
-                ),
-              ),
-              const SizedBox(width: 6),
-              for (final t in types)
-                if ((unit.papers[t.id] ?? 0) > 0)
-                  Container(
-                    margin: const EdgeInsets.only(left: 2),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Color(t.color),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PaperName(
-                          t.name,
-                          romaji: t.romaji,
-                          style: TextStyle(
-                            color: onColor(Color(t.color)),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        if (unit.papers[t.id]! > 1)
-                          QtyBadge(unit.papers[t.id]!, fontSize: 11.5),
-                      ],
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (done)
+                    Icon(Icons.check_circle, size: 16, color: cs.primary)
+                  else if (skipped)
+                    Icon(Icons.skip_next, size: 16, color: cs.error),
+                  if (done || skipped) const SizedBox(width: 3),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                      decoration: done ? TextDecoration.lineThrough : null,
                     ),
                   ),
+                  const SizedBox(width: 6),
+                  for (final t in types)
+                    if ((unit.papers[t.id] ?? 0) > 0)
+                      Container(
+                        margin: const EdgeInsets.only(left: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Color(t.color),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            PaperName(
+                              t.name,
+                              romaji: t.romaji,
+                              style: TextStyle(
+                                color: onColor(Color(t.color)),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (unit.papers[t.id]! > 1)
+                              QtyBadge(unit.papers[t.id]!, fontSize: 11.5),
+                          ],
+                        ),
+                      ),
+                ],
+              ),
+              // Catatan kamar: kecil di bawah.
+              if (unit.note.trim().isNotEmpty)
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 220),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.sticky_note_2_outlined,
+                        size: 12,
+                        color: fg.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 3),
+                      Flexible(
+                        child: Text(
+                          unit.note.trim(),
+                          key: ValueKey('unit-note-${unit.id}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: fg.withValues(alpha: 0.85),
+                            fontSize: 11.5,
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w600,
+                            height: 1.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
             ],
           ),
         ),
